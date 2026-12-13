@@ -1,0 +1,272 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, Header, ProgressBar, RankBadge, Screen, SectionLabel, Segmented, type IconName } from '../../components/ui';
+import { currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
+import { nextRank, rankProgress } from '../../lib/ranks';
+import { useStore, xpSince } from '../../lib/store';
+import { colors, radius, space, type } from '../../lib/theme';
+import { XP_BY_DIFFICULTY, XP_GOAL_COMPLETE, XP_MILESTONE, type Difficulty, type Goal, type Habit } from '../../lib/types';
+
+/** Habits & goals tracker: the screen people open every day. */
+export default function Track() {
+  const { user, habits, goals, totalXp, xpLog } = useStore();
+  const [tab, setTab] = useState<'habits' | 'goals'>('habits');
+  const today = dayKey();
+  const doneToday = habits.filter((h) => h.completions.includes(today)).length;
+  const next = nextRank(totalXp);
+
+  return (
+    <Screen>
+      <Header eyebrow={greeting()} title={user?.name ?? 'Welcome'} right={<RankBadge xp={totalXp} />} />
+
+      <Card style={{ gap: space.md }}>
+        <View style={styles.row}>
+          <View>
+            <Text style={type.label}>Today</Text>
+            <Text style={styles.bigNumber}>
+              +{xpSince(xpLog, startOfDay())} <Text style={styles.unit}>XP</Text>
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={type.label}>Habits done</Text>
+            <Text style={styles.bigNumber}>
+              {doneToday}
+              <Text style={styles.unit}>/{habits.length}</Text>
+            </Text>
+          </View>
+        </View>
+        <ProgressBar value={rankProgress(totalXp)} />
+        <Text style={type.small}>
+          {next ? `${totalXp.toLocaleString()} XP · ${(next.minXp - totalXp).toLocaleString()} to ${next.name}` : `${totalXp.toLocaleString()} XP · Max rank`}
+        </Text>
+      </Card>
+
+      <Segmented
+        options={[
+          { value: 'habits', label: 'Habits' },
+          { value: 'goals', label: 'Goals' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab === 'habits' ? <HabitList habits={habits} /> : <GoalList goals={goals} />}
+    </Screen>
+  );
+}
+
+function confirm(title: string, onYes: () => void) {
+  if (Platform.OS === 'web') {
+    if (globalThis.confirm?.(title)) onYes();
+    return;
+  }
+  Alert.alert(title, undefined, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: onYes },
+  ]);
+}
+
+function HabitList({ habits }: { habits: Habit[] }) {
+  const { toggleHabit, addHabit, removeHabit } = useStore();
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const today = dayKey();
+
+  return (
+    <View style={{ gap: space.sm }}>
+      {habits.length === 0 ? <Text style={type.small}>No habits yet. Add your first one below.</Text> : null}
+      {habits.map((h) => {
+        const done = h.completions.includes(today);
+        const streak = currentStreak(h.completions);
+        return (
+          <Pressable
+            key={h.id}
+            onPress={() => toggleHabit(h.id)}
+            onLongPress={() => confirm(`Delete "${h.title}"?`, () => removeHabit(h.id))}
+            style={({ pressed }) => [styles.habit, done && styles.habitDone, pressed && { opacity: 0.85 }]}
+          >
+            <View style={[styles.habitIcon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
+              <Ionicons name={(done ? 'checkmark' : h.icon) as IconName} size={18} color={done ? colors.success : colors.accent} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[type.heading, done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>{h.title}</Text>
+              <Text style={type.small}>
+                {streak > 0 ? `🔥 ${streak} day streak · ` : ''}
+                {h.difficulty}
+              </Text>
+            </View>
+            <Text style={[styles.xp, done && { color: colors.success }]}>+{XP_BY_DIFFICULTY[h.difficulty]}</Text>
+          </Pressable>
+        );
+      })}
+
+      {adding ? (
+        <Card style={{ gap: space.md }}>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="New habit, e.g. Read 10 pages"
+            placeholderTextColor={colors.textFaint}
+            style={styles.input}
+            autoFocus
+            maxLength={60}
+          />
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
+              <Chip key={d} label={`${d} · ${XP_BY_DIFFICULTY[d]} XP`} selected={difficulty === d} onPress={() => setDifficulty(d)} />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Cancel" variant="ghost" onPress={() => setAdding(false)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Add habit"
+                disabled={!title.trim()}
+                onPress={() => {
+                  addHabit(title, difficulty);
+                  setTitle('');
+                  setAdding(false);
+                }}
+              />
+            </View>
+          </View>
+        </Card>
+      ) : (
+        <Button label="Add habit" variant="ghost" icon="add" onPress={() => setAdding(true)} />
+      )}
+      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap to complete · hold to delete · finish all for +25 bonus</Text>
+    </View>
+  );
+}
+
+function GoalList({ goals }: { goals: Goal[] }) {
+  const { toggleMilestone, addGoal, removeGoal } = useStore();
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const [steps, setSteps] = useState('');
+
+  const active = goals.filter((g) => !g.completedAt);
+  const done = goals.filter((g) => g.completedAt);
+
+  const renderGoal = (g: Goal) => {
+    const complete = g.milestones.filter((m) => m.done).length;
+    return (
+      <Card key={g.id} style={{ gap: space.md }}>
+        <Pressable onLongPress={() => confirm(`Delete goal "${g.title}"?`, () => removeGoal(g.id))}>
+          <View style={styles.row}>
+            <Text style={[type.heading, { flex: 1 }]}>{g.title}</Text>
+            {g.completedAt ? <Ionicons name="trophy" size={18} color={colors.gold} /> : null}
+          </View>
+          <Text style={[type.small, { marginTop: 4 }]}>
+            {complete}/{g.milestones.length} milestones · +{XP_MILESTONE} each, +{XP_GOAL_COMPLETE} when finished
+          </Text>
+        </Pressable>
+        <ProgressBar value={g.milestones.length ? complete / g.milestones.length : 0} color={g.completedAt ? colors.gold : colors.primary} />
+        {g.milestones.map((m) => (
+          <Pressable key={m.id} onPress={() => toggleMilestone(g.id, m.id)} style={styles.milestone}>
+            <Ionicons name={m.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={m.done ? colors.success : colors.textFaint} />
+            <Text style={[type.body, { flex: 1 }, m.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>{m.title}</Text>
+          </Pressable>
+        ))}
+      </Card>
+    );
+  };
+
+  return (
+    <View style={{ gap: space.md }}>
+      {active.length === 0 && !adding ? <Text style={type.small}>No active goals. Set one below.</Text> : null}
+      {active.map(renderGoal)}
+
+      {adding ? (
+        <Card style={{ gap: space.md }}>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="Goal, e.g. Run a 5K"
+            placeholderTextColor={colors.textFaint}
+            style={styles.input}
+            autoFocus
+            maxLength={80}
+          />
+          <TextInput
+            value={steps}
+            onChangeText={setSteps}
+            placeholder={'Milestones, one per line\nRun 1 mile without stopping\nRun 3K\nRun 5K'}
+            placeholderTextColor={colors.textFaint}
+            style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
+            multiline
+          />
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Cancel" variant="ghost" onPress={() => setAdding(false)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Add goal"
+                disabled={!title.trim() || !steps.trim()}
+                onPress={() => {
+                  addGoal(title, steps.split('\n'));
+                  setTitle('');
+                  setSteps('');
+                  setAdding(false);
+                }}
+              />
+            </View>
+          </View>
+        </Card>
+      ) : (
+        <Button label="New goal" variant="ghost" icon="add" onPress={() => setAdding(true)} />
+      )}
+
+      {done.length > 0 ? (
+        <>
+          <SectionLabel>Completed</SectionLabel>
+          {done.map(renderGoal)}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bigNumber: { color: colors.text, fontSize: 28, fontWeight: '700', marginTop: 2 },
+  unit: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+  habit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: space.lg,
+  },
+  habitDone: { borderColor: 'rgba(61, 220, 151, 0.35)' },
+  habitIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  xp: { color: colors.accent, fontWeight: '700', fontSize: 14 },
+  milestone: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 2 },
+  input: {
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: 12,
+    color: colors.text,
+    fontSize: 15,
+  },
+});
