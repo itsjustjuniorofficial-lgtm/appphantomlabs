@@ -1,0 +1,198 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps, ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { rankFor } from '../lib/ranks';
+import { colors, radius, space, type } from '../lib/theme';
+
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      {scroll ? (
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Header({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
+  return (
+    <View style={styles.header}>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Text style={type.label}>{eyebrow}</Text> : null}
+        <Text style={[type.display, { marginTop: eyebrow ? 4 : 0 }]}>{title}</Text>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
+  return (
+    <View style={styles.sectionLabel}>
+      <Text style={type.label}>{children}</Text>
+      {right}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, color = colors.primary, height = 6 }: { value: number; color?: string; height?: number }) {
+  const pct = Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <View style={[styles.track, { height, borderRadius: height }]}>
+      <View style={{ width: `${pct}%`, height, borderRadius: height, backgroundColor: color }} />
+    </View>
+  );
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.segmented}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, active && styles.segmentActive]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+          >
+            <Text style={[styles.segmentText, active && { color: colors.text }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  icon,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'ghost' | 'danger';
+  icon?: IconName;
+  disabled?: boolean;
+}) {
+  const bg = variant === 'primary' ? colors.primary : 'transparent';
+  const fg = variant === 'danger' ? colors.danger : variant === 'ghost' ? colors.accent : '#fff';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        variant !== 'primary' && { borderWidth: 1, borderColor: colors.border },
+      ]}
+    >
+      {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
+      <Text style={[styles.chipText, selected && { color: colors.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function RankBadge({ xp, size = 'md' }: { xp: number; size?: 'sm' | 'md' }) {
+  const r = rankFor(xp);
+  const small = size === 'sm';
+  return (
+    <View style={[styles.badge, { borderColor: r.color + '66', paddingVertical: small ? 2 : 4, paddingHorizontal: small ? 8 : 10 }]}>
+      <View style={[styles.badgeDot, { backgroundColor: r.color }]} />
+      <Text style={[styles.badgeText, { color: r.color, fontSize: small ? 11 : 12 }]}>
+        {small ? r.name : `${r.tier} · ${r.name}`}
+      </Text>
+    </View>
+  );
+}
+
+export function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  scrollContent: { padding: space.xl, paddingBottom: 120, gap: space.lg },
+  header: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: space.sm },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.lg,
+  },
+  sectionLabel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
+  track: { backgroundColor: colors.surfaceRaised, overflow: 'hidden', width: '100%' },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 3,
+  },
+  segment: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: radius.sm },
+  segmentActive: { backgroundColor: colors.surfaceRaised },
+  segmentText: { color: colors.textMuted, fontWeight: '600', fontSize: 14 },
+  button: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
+  },
+  buttonText: { fontWeight: '700', fontSize: 15 },
+  chip: {
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  chipText: { color: colors.textMuted, fontWeight: '600', fontSize: 14 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.pill },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badgeText: { fontWeight: '700', letterSpacing: 0.3 },
+  stat: { flex: 1, alignItems: 'flex-start', gap: 2 },
+  statValue: { color: colors.text, fontSize: 22, fontWeight: '700' },
+  statLabel: { color: colors.textMuted, fontSize: 12 },
+});

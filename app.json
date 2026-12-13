@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Phantom Labs",
+    "slug": "phantom-labs",
+    "scheme": "phantomlabs",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#05070D",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#05070D"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.phantomlabs.app"
+    },
+    "android": {
+      "package": "com.phantomlabs.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#05070D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": ["expo-router"]
+  }
+}

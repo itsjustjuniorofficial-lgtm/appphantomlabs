@@ -1,0 +1,64 @@
+/** Local calendar date as YYYY-MM-DD. */
+export function dayKey(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function addDays(d: Date, n: number): Date {
+  const copy = new Date(d);
+  copy.setDate(copy.getDate() + n);
+  return copy;
+}
+
+/** Monday 00:00 of the current week. */
+export function startOfWeek(d: Date = new Date()): Date {
+  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const offset = (copy.getDay() + 6) % 7;
+  copy.setDate(copy.getDate() - offset);
+  return copy;
+}
+
+export function startOfMonth(d: Date = new Date()): Date {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+export function startOfDay(d: Date = new Date()): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/** Consecutive days ending today (or yesterday, if today isn't done yet). */
+export function currentStreak(completions: string[]): number {
+  const set = new Set(completions);
+  let cursor = new Date();
+  if (!set.has(dayKey(cursor))) cursor = addDays(cursor, -1);
+  let streak = 0;
+  while (set.has(dayKey(cursor))) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+export function bestStreak(completions: string[]): number {
+  const days = [...new Set(completions)].sort();
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const d of days) {
+    if (prev && dayKey(addDays(new Date(prev + 'T12:00:00'), 1)) === d) run++;
+    else run = 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return best;
+}
+
+export function greeting(d: Date = new Date()): string {
+  const h = d.getHours();
+  if (h < 5) return 'Up late';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
