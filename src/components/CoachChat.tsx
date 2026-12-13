@@ -1,6 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COACH_QUESTIONS } from '../lib/coach';
 import type { CheckIn } from '../lib/types';
@@ -10,15 +20,7 @@ import { Button, Chip } from './ui';
 type Bubble = { from: 'coach' | 'me'; text: string };
 
 /** Chat-style check-in: the coach asks, the user taps an answer or types one. */
-export function CoachChat({
-  name,
-  onDone,
-  onClose,
-}: {
-  name: string;
-  onDone: (c: CheckIn) => void;
-  onClose?: () => void;
-}) {
+export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c: CheckIn) => void; onClose?: () => void }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<CheckIn>>({});
   const [bubbles, setBubbles] = useState<Bubble[]>([{ from: 'coach', text: COACH_QUESTIONS[0].prompt(name) }]);
@@ -51,7 +53,10 @@ export function CoachChat({
       } else {
         setBubbles((b) => [
           ...b,
-          { from: 'coach', text: "Got it. I built your starter habits, a 90-day goal, a weekly workout plan and simple diet rules. You can change any of it later." },
+          {
+            from: 'coach',
+            text: 'Got it. I built your starter habits, a 90-day goal, a weekly workout plan and simple diet rules. You can change any of it later.',
+          },
         ]);
       }
       setStep(nextStep);
@@ -66,7 +71,9 @@ export function CoachChat({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>Phantom Coach</Text>
-          <Text style={type.small}>Check-in · {Math.min(step + 1, COACH_QUESTIONS.length)} of {COACH_QUESTIONS.length}</Text>
+          <Text style={type.small}>
+            Check-in · {Math.min(step + 1, COACH_QUESTIONS.length)} of {COACH_QUESTIONS.length}
+          </Text>
         </View>
         {onClose ? (
           <Pressable onPress={onClose} hitSlop={12}>
@@ -94,7 +101,11 @@ export function CoachChat({
 
         <View style={styles.composer}>
           {finished ? (
-            <Button label="See my plan" icon="arrow-forward" onPress={() => onDone({ ...(answers as CheckIn), completedAt: new Date().toISOString() })} />
+            <Button
+              label="See my plan"
+              icon="arrow-forward"
+              onPress={() => onDone({ ...(answers as CheckIn), completedAt: new Date().toISOString() })}
+            />
           ) : typing ? null : q.freeText ? (
             <View style={styles.inputRow}>
               <TextInput
@@ -109,6 +120,8 @@ export function CoachChat({
               <Pressable
                 onPress={() => text.trim() && answer(text.trim(), text.trim())}
                 style={[styles.send, { opacity: text.trim() ? 1 : 0.4 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Send answer"
               >
                 <Ionicons name="arrow-up" size={20} color="#fff" />
               </Pressable>
@@ -121,9 +134,7 @@ export function CoachChat({
                     key={o}
                     label={o}
                     selected={multi.includes(o)}
-                    onPress={() =>
-                      q.multi ? setMulti((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o])) : answer(o, o)
-                    }
+                    onPress={() => (q.multi ? setMulti((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o])) : answer(o, o))}
                   />
                 ))}
               </View>
@@ -137,8 +148,12 @@ export function CoachChat({
 }
 
 function reaction(key: string, value: string | string[]): string {
-  if (key === 'sleep') return value === '7–8' || value === '9+' ? 'Solid, sleep is the base of everything. ' : "Noted. We'll work on getting you more rest. ";
-  if (key === 'eating') return value === 'Pretty balanced' || value === 'I track what I eat' ? 'Nice, good foundation. ' : "No judgment, that's what we're here for. ";
+  if (key === 'sleep')
+    return value === '7–8' || value === '9+' ? 'Solid, sleep is the base of everything. ' : "Noted. We'll work on getting you more rest. ";
+  if (key === 'eating')
+    return value === 'Pretty balanced' || value === 'I track what I eat'
+      ? 'Nice, good foundation. '
+      : "No judgment, that's what we're here for. ";
   if (key === 'workouts') return value === 'Never' ? "We'll start small and build up. " : 'Good, we can build on that. ';
   if (key === 'focusAreas') return 'Great picks. ';
   return '';
@@ -161,7 +176,13 @@ const styles = StyleSheet.create({
   progressFill: { height: 2, backgroundColor: colors.primary, borderRadius: 2 },
   thread: { padding: space.xl, gap: space.md },
   bubble: { maxWidth: '85%', paddingVertical: 11, paddingHorizontal: 14, borderRadius: radius.lg },
-  theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignSelf: 'flex-start', borderBottomLeftRadius: 4 },
+  theirs: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignSelf: 'flex-start',
+    borderBottomLeftRadius: 4,
+  },
   mine: { backgroundColor: colors.primary, alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   composer: { padding: space.xl, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

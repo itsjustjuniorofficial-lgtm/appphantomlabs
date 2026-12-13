@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linkified } from '../../components/Linkified';
+import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
 import { bestStreak } from '../../lib/dates';
+import { cancelWeeklyReview, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { useStore } from '../../lib/store';
 import { colors, space, type } from '../../lib/theme';
 
 /** Everything about you, so you can look back on how far you've come. */
 export default function Profile() {
-  const { user, checkIn, habits, goals, xpLog, totalXp, signOut } = useStore();
+  const { user, checkIn, habits, goals, xpLog, totalXp, signOut, weeklyReviews, weeklyReminder, setWeeklyReminder } = useStore();
   const current = rankFor(totalXp);
 
   const totalCompletions = habits.reduce((n, h) => n + h.completions.length, 0);
@@ -17,6 +19,23 @@ export default function Profile() {
   const activeDays = new Set(habits.flatMap((h) => h.completions)).size;
   const goalsDone = goals.filter((g) => g.completedAt).length;
   const recent = [...xpLog].reverse().slice(0, 15);
+  const photos = habits
+    .flatMap((h) => Object.entries(h.proofs ?? {}).map(([day, uri]) => ({ day, uri, title: h.title })))
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .slice(0, 30);
+  const reviews = [...weeklyReviews].reverse();
+
+  async function toggleReminder(on: boolean) {
+    if (on) {
+      const ok = await scheduleWeeklyReview();
+      setWeeklyReminder(ok);
+      if (!ok && Platform.OS !== 'web')
+        Alert.alert('Notifications are off', 'Turn on notifications for Phantom Labs in Settings to get your Sunday check-in.');
+    } else {
+      await cancelWeeklyReview();
+      setWeeklyReminder(false);
+    }
+  }
 
   function doSignOut() {
     const go = () => signOut();
@@ -34,12 +53,19 @@ export default function Profile() {
   return (
     <Screen>
       <View style={styles.hero}>
-        <View style={[styles.avatar, { borderColor: current.color }]}>
-          <Text style={styles.avatarText}>{user?.name?.[0]?.toUpperCase() ?? '?'}</Text>
-        </View>
-        <Text style={type.display}>{user?.name}</Text>
+        <Pressable onPress={() => router.push('/edit-profile')} accessibilityLabel="Edit profile picture">
+          <Avatar uri={user?.avatarUri} name={user?.name ?? '?'} size={96} ringColor={current.color} />
+        </Pressable>
+        <Text style={[type.display, { marginTop: space.sm }]}>{user?.name}</Text>
         <Text style={type.small}>@{user?.username}</Text>
         <RankBadge xp={totalXp} />
+        {user?.bio ? <Linkified text={user.bio} style={[type.body, styles.bio]} /> : null}
+        <Pressable onPress={() => router.push('/edit-profile')} style={styles.editBtn}>
+          <Ionicons name="create-outline" size={15} color={colors.accent} />
+          <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13 }}>
+            {user?.bio || user?.avatarUri ? 'Edit profile' : 'Add a photo & bio'}
+          </Text>
+        </Pressable>
       </View>
 
       <Card style={{ flexDirection: 'row' }}>
@@ -50,7 +76,10 @@ export default function Profile() {
       <Card style={{ flexDirection: 'row' }}>
         <Stat label="Habits done" value={totalCompletions} />
         <Stat label="Goals done" value={goalsDone} />
-        <Stat label="Member since" value={checkIn ? new Date(checkIn.completedAt).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }) : '-'} />
+        <Stat
+          label="Member since"
+          value={checkIn ? new Date(checkIn.completedAt).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }) : '-'}
+        />
       </Card>
 
       <SectionLabel>Rank ladder</SectionLabel>
@@ -66,7 +95,11 @@ export default function Profile() {
                   {r.name}
                 </Text>
                 <Text style={[type.small, { color: reached ? colors.textMuted : colors.textFaint }]}>{r.minXp.toLocaleString()} XP</Text>
-                <Ionicons name={reached ? 'checkmark-circle' : 'lock-closed-outline'} size={16} color={reached ? r.color : colors.textFaint} />
+                <Ionicons
+                  name={reached ? 'checkmark-circle' : 'lock-closed-outline'}
+                  size={16}
+                  color={reached ? r.color : colors.textFaint}
+                />
               </View>
               {isCurrent && r.tier < 10 ? <ProgressBar value={rankProgress(totalXp)} color={r.color} height={4} /> : null}
             </View>
@@ -87,6 +120,58 @@ export default function Profile() {
           </Card>
         </>
       ) : null}
+
+      {photos.length > 0 ? (
+        <>
+          <SectionLabel>Photo check-ins</SectionLabel>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+            {photos.map((p) => (
+              <View key={p.day + p.uri} style={{ gap: 4, width: 96 }}>
+                <Image source={{ uri: p.uri }} style={styles.photo} accessibilityLabel={`${p.title} on ${p.day}`} />
+                <Text style={[type.small, { fontSize: 11 }]} numberOfLines={1}>
+                  {new Date(p.day + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {p.title}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{reviews.length} done</Text>}>Weekly check-ins</SectionLabel>
+      <Card style={{ gap: space.md }}>
+        {reviews.length === 0 ? <Text style={type.small}>Your first one shows up on Sunday.</Text> : null}
+        {reviews.slice(0, 8).map((r) => (
+          <View key={r.id} style={{ gap: 4 }}>
+            <View style={styles.rankRow}>
+              <Text style={[type.heading, { flex: 1 }]}>
+                Week of {new Date(r.weekKey + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              </Text>
+              <Text style={type.small}>{r.feeling}</Text>
+            </View>
+            <Text style={type.small}>
+              {r.xpThisWeek} XP · {Math.round(r.completionRate * 100)}% of habits · {r.adjustment}
+            </Text>
+            {r.removedHabits.length ? <Text style={type.small}>Dropped: {r.removedHabits.join(', ')}</Text> : null}
+            {r.addedHabits.length ? <Text style={type.small}>Added: {r.addedHabits.join(', ')}</Text> : null}
+            {r.note ? <Text style={[type.body, { fontStyle: 'italic', color: colors.textMuted }]}>"{r.note}"</Text> : null}
+          </View>
+        ))}
+        <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={type.body}>Sunday reminder</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>
+              {Platform.OS === 'web' ? 'Available in the phone app' : 'Every Sunday at 6pm'}
+            </Text>
+          </View>
+          <Switch
+            value={weeklyReminder}
+            onValueChange={toggleReminder}
+            disabled={Platform.OS === 'web'}
+            trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+          />
+        </View>
+        <Button label="Do a check-in now" variant="ghost" icon="calendar-outline" onPress={() => router.push('/weekly-review')} />
+      </Card>
 
       <SectionLabel>Recent activity</SectionLabel>
       <Card style={{ gap: 10 }}>
@@ -119,17 +204,19 @@ function Answer({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 6, paddingVertical: space.md },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    borderWidth: 2,
-    backgroundColor: colors.surfaceRaised,
+  bio: { textAlign: 'center', color: colors.textMuted, maxWidth: 320, marginTop: 4 },
+  editBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.sm,
+    gap: 6,
+    marginTop: space.sm,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  avatarText: { color: colors.text, fontSize: 34, fontWeight: '800' },
+  photo: { width: 96, height: 96, borderRadius: 12, backgroundColor: colors.surfaceRaised },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   tier: { width: 22, fontWeight: '800', fontSize: 13 },
 });

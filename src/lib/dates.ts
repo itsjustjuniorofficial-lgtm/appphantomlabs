@@ -62,3 +62,11 @@ export function greeting(d: Date = new Date()): string {
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** Age on a given day from a YYYY-MM-DD birthdate. */
+export function ageOn(birthdate: string, today = new Date()): number {
+  const [y, m, d] = birthdate.split('-').map(Number);
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+  return age;
+}

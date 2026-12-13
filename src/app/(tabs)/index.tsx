@@ -1,58 +1,100 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, Header, ProgressBar, RankBadge, Screen, SectionLabel, Segmented, type IconName } from '../../components/ui';
+import { suggestProof } from '../../lib/coach';
 import { currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
+import { takeProofPhoto } from '../../lib/photos';
 import { nextRank, rankProgress } from '../../lib/ranks';
 import { useStore, xpSince } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
-import { XP_BY_DIFFICULTY, XP_GOAL_COMPLETE, XP_MILESTONE, type Difficulty, type Goal, type Habit } from '../../lib/types';
+import {
+  XP_BY_DIFFICULTY,
+  XP_GOAL_COMPLETE,
+  XP_MILESTONE,
+  XP_WEEKLY_REVIEW,
+  type Difficulty,
+  type Goal,
+  type Habit,
+} from '../../lib/types';
+import { reviewIsDue } from '../../lib/weekly';
 
 /** Habits & goals tracker: the screen people open every day. */
 export default function Track() {
-  const { user, habits, goals, totalXp, xpLog } = useStore();
+  const { user, habits, goals, totalXp, xpLog, weeklyReviews } = useStore();
   const [tab, setTab] = useState<'habits' | 'goals'>('habits');
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(t);
+  }, [toast]);
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const next = nextRank(totalXp);
 
   return (
-    <Screen>
-      <Header eyebrow={greeting()} title={user?.name ?? 'Welcome'} right={<RankBadge xp={totalXp} />} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Screen>
+        <Header eyebrow={greeting()} title={user?.name ?? 'Welcome'} right={<RankBadge xp={totalXp} />} />
 
-      <Card style={{ gap: space.md }}>
-        <View style={styles.row}>
-          <View>
-            <Text style={type.label}>Today</Text>
-            <Text style={styles.bigNumber}>
-              +{xpSince(xpLog, startOfDay())} <Text style={styles.unit}>XP</Text>
-            </Text>
+        <Card style={{ gap: space.md }}>
+          <View style={styles.row}>
+            <View>
+              <Text style={type.label}>Today</Text>
+              <Text style={styles.bigNumber}>
+                +{xpSince(xpLog, startOfDay())} <Text style={styles.unit}>XP</Text>
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={type.label}>Habits done</Text>
+              <Text style={styles.bigNumber}>
+                {doneToday}
+                <Text style={styles.unit}>/{habits.length}</Text>
+              </Text>
+            </View>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={type.label}>Habits done</Text>
-            <Text style={styles.bigNumber}>
-              {doneToday}
-              <Text style={styles.unit}>/{habits.length}</Text>
-            </Text>
-          </View>
+          <ProgressBar value={rankProgress(totalXp)} />
+          <Text style={type.small}>
+            {next
+              ? `${totalXp.toLocaleString()} XP · ${(next.minXp - totalXp).toLocaleString()} to ${next.name}`
+              : `${totalXp.toLocaleString()} XP · Max rank`}
+          </Text>
+        </Card>
+
+        {reviewIsDue(weeklyReviews) ? (
+          <Pressable onPress={() => router.push('/weekly-review')} style={styles.reviewCard}>
+            <Ionicons name="calendar-outline" size={22} color={colors.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={type.heading}>How did this week go?</Text>
+              <Text style={type.small}>Your weekly check-in is ready · +{XP_WEEKLY_REVIEW} XP</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+
+        <Segmented
+          options={[
+            { value: 'habits', label: 'Habits' },
+            { value: 'goals', label: 'Goals' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+
+        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} /> : <GoalList goals={goals} />}
+      </Screen>
+      {toast ? (
+        <View
+          pointerEvents="none"
+          style={[styles.toast, toast.tone === 'bad' && { borderColor: colors.danger, backgroundColor: '#1A0D14' }]}
+        >
+          <Text style={[type.body, { color: toast.tone === 'bad' ? colors.danger : colors.success }]}>{toast.text}</Text>
         </View>
-        <ProgressBar value={rankProgress(totalXp)} />
-        <Text style={type.small}>
-          {next ? `${totalXp.toLocaleString()} XP · ${(next.minXp - totalXp).toLocaleString()} to ${next.name}` : `${totalXp.toLocaleString()} XP · Max rank`}
-        </Text>
-      </Card>
-
-      <Segmented
-        options={[
-          { value: 'habits', label: 'Habits' },
-          { value: 'goals', label: 'Goals' },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
-      {tab === 'habits' ? <HabitList habits={habits} /> : <GoalList goals={goals} />}
-    </Screen>
+      ) : null}
+    </View>
   );
 }
 
@@ -67,12 +109,46 @@ function confirm(title: string, onYes: () => void) {
   ]);
 }
 
-function HabitList({ habits }: { habits: Habit[] }) {
+type Toast = { text: string; tone: 'good' | 'bad' };
+
+function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast) => void }) {
   const { toggleHabit, addHabit, removeHabit } = useStore();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [photoProof, setPhotoProof] = useState(false);
+  const [proofFor, setProofFor] = useState<Habit | null>(null);
+  const [busy, setBusy] = useState(false);
   const today = dayKey();
+
+  function tap(h: Habit) {
+    const result = toggleHabit(h.id);
+    if (result === 'needs-photo') setProofFor(h);
+    else if (result === 'too-many')
+      setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
+    else if (result === 'done') setToast({ text: `+${XP_BY_DIFFICULTY[h.difficulty]} XP · ${h.title}`, tone: 'good' });
+  }
+
+  async function snap() {
+    if (!proofFor) return;
+    setBusy(true);
+    try {
+      const res = await takeProofPhoto();
+      if (!res) return; // cancelled: keep the prompt open
+      if ('error' in res) {
+        setToast({ text: res.error, tone: 'bad' });
+        setProofFor(null);
+        return;
+      }
+      const result = toggleHabit(proofFor.id, res.uri);
+      if (result === 'done') setToast({ text: `📸 Verified · +${XP_BY_DIFFICULTY[proofFor.difficulty]} XP`, tone: 'good' });
+      if (result === 'too-many')
+        setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
+      setProofFor(null);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <View style={{ gap: space.sm }}>
@@ -83,7 +159,7 @@ function HabitList({ habits }: { habits: Habit[] }) {
         return (
           <Pressable
             key={h.id}
-            onPress={() => toggleHabit(h.id)}
+            onPress={() => tap(h)}
             onLongPress={() => confirm(`Delete "${h.title}"?`, () => removeHabit(h.id))}
             style={({ pressed }) => [styles.habit, done && styles.habitDone, pressed && { opacity: 0.85 }]}
           >
@@ -95,6 +171,7 @@ function HabitList({ habits }: { habits: Habit[] }) {
               <Text style={type.small}>
                 {streak > 0 ? `🔥 ${streak} day streak · ` : ''}
                 {h.difficulty}
+                {h.proofPrompt ? ' · 📸 photo' : ''}
               </Text>
             </View>
             <Text style={[styles.xp, done && { color: colors.success }]}>+{XP_BY_DIFFICULTY[h.difficulty]}</Text>
@@ -106,18 +183,28 @@ function HabitList({ habits }: { habits: Habit[] }) {
         <Card style={{ gap: space.md }}>
           <TextInput
             value={title}
-            onChangeText={setTitle}
+            onChangeText={(t) => {
+              setTitle(t);
+              if (!title && suggestProof(t)) setPhotoProof(true);
+            }}
             placeholder="New habit, e.g. Read 10 pages"
             placeholderTextColor={colors.textFaint}
             style={styles.input}
             autoFocus
             maxLength={60}
           />
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
             {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
               <Chip key={d} label={`${d} · ${XP_BY_DIFFICULTY[d]} XP`} selected={difficulty === d} onPress={() => setDifficulty(d)} />
             ))}
           </View>
+          <Pressable onPress={() => setPhotoProof((p) => !p)} style={styles.proofToggle}>
+            <Ionicons name={photoProof ? 'checkbox' : 'square-outline'} size={20} color={photoProof ? colors.primary : colors.textMuted} />
+            <View style={{ flex: 1 }}>
+              <Text style={type.body}>Needs a photo to earn XP</Text>
+              <Text style={[type.small, { fontSize: 12 }]}>Great for the gym, water, meals: anything you can show.</Text>
+            </View>
+          </Pressable>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <View style={{ flex: 1 }}>
               <Button label="Cancel" variant="ghost" onPress={() => setAdding(false)} />
@@ -127,8 +214,13 @@ function HabitList({ habits }: { habits: Habit[] }) {
                 label="Add habit"
                 disabled={!title.trim()}
                 onPress={() => {
-                  addHabit(title, difficulty);
+                  addHabit(
+                    title,
+                    difficulty,
+                    photoProof ? (suggestProof(title) ?? 'Snap a photo to prove it and earn your XP.') : undefined
+                  );
                   setTitle('');
+                  setPhotoProof(false);
                   setAdding(false);
                 }}
               />
@@ -139,6 +231,22 @@ function HabitList({ habits }: { habits: Habit[] }) {
         <Button label="Add habit" variant="ghost" icon="add" onPress={() => setAdding(true)} />
       )}
       <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap to complete · hold to delete · finish all for +25 bonus</Text>
+
+      <Modal visible={!!proofFor} transparent animationType="fade" onRequestClose={() => setProofFor(null)}>
+        <View style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <View style={styles.camIcon}>
+              <Ionicons name="camera" size={28} color={colors.accent} />
+            </View>
+            <Text style={[type.title, { textAlign: 'center' }]}>{proofFor?.title}</Text>
+            <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>{proofFor?.proofPrompt}</Text>
+            <View style={{ alignSelf: 'stretch', gap: space.sm, marginTop: space.sm }}>
+              {busy ? <ActivityIndicator color={colors.primary} /> : <Button label="Take photo" icon="camera-outline" onPress={snap} />}
+              <Button label="Not yet" variant="ghost" onPress={() => setProofFor(null)} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -165,11 +273,16 @@ function GoalList({ goals }: { goals: Goal[] }) {
             {complete}/{g.milestones.length} milestones · +{XP_MILESTONE} each, +{XP_GOAL_COMPLETE} when finished
           </Text>
         </Pressable>
-        <ProgressBar value={g.milestones.length ? complete / g.milestones.length : 0} color={g.completedAt ? colors.gold : colors.primary} />
+        <ProgressBar
+          value={g.milestones.length ? complete / g.milestones.length : 0}
+          color={g.completedAt ? colors.gold : colors.primary}
+        />
         {g.milestones.map((m) => (
           <Pressable key={m.id} onPress={() => toggleMilestone(g.id, m.id)} style={styles.milestone}>
             <Ionicons name={m.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={m.done ? colors.success : colors.textFaint} />
-            <Text style={[type.body, { flex: 1 }, m.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>{m.title}</Text>
+            <Text style={[type.body, { flex: 1 }, m.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>
+              {m.title}
+            </Text>
           </Pressable>
         ))}
       </Card>
@@ -258,6 +371,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   xp: { color: colors.accent, fontWeight: '700', fontSize: 14 },
+  reviewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  proofToggle: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  toast: {
+    position: 'absolute',
+    left: space.xl,
+    right: space.xl,
+    bottom: space.lg,
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.success,
+    backgroundColor: '#0B1A16',
+  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: space.xl },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.xl,
+    alignItems: 'center',
+    gap: space.sm,
+    maxWidth: 420,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  camIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
+  },
   milestone: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 2 },
   input: {
     backgroundColor: colors.surfaceRaised,
