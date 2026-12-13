@@ -4,8 +4,21 @@ export const XP_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 10, medium: 
 export const XP_MILESTONE = 50;
 export const XP_GOAL_COMPLETE = 200;
 export const XP_PERFECT_DAY = 25;
+export const XP_WEEKLY_REVIEW = 50;
 
-export type User = { name: string; username: string; email: string };
+/** How many times a habit can be checked/unchecked in one day before it locks. */
+export const MAX_HABIT_CHANGES_PER_DAY = 3;
+
+export const MIN_AGE = 13;
+
+export type User = {
+  name: string;
+  username: string;
+  email: string;
+  birthdate: string; // YYYY-MM-DD
+  avatarUri?: string;
+  bio?: string;
+};
 
 export type CheckIn = {
   sleep: string;
@@ -24,6 +37,10 @@ export type Habit = {
   difficulty: Difficulty;
   completions: string[]; // YYYY-MM-DD
   createdAt: string;
+  /** If set, completing the habit needs a photo taken with the camera. */
+  proofPrompt?: string;
+  /** Photo proof per day: YYYY-MM-DD -> image uri */
+  proofs?: Record<string, string>;
 };
 
 export type Milestone = { id: string; title: string; done: boolean };
@@ -53,4 +70,17 @@ export type ChatMessage = {
   text: string;
   ts: string;
   mine?: boolean;
+};
+
+export type WeeklyReview = {
+  id: string;
+  weekKey: string; // YYYY-MM-DD of the Monday
+  completedAt: string;
+  feeling: string;
+  adjustment: string;
+  note?: string;
+  xpThisWeek: number;
+  completionRate: number; // 0..1
+  removedHabits: string[];
+  addedHabits: string[];
 };

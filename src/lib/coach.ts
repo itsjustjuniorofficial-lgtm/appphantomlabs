@@ -50,9 +50,20 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
   },
 ];
 
-type HabitSeed = { title: string; icon: string; difficulty: Difficulty };
+type HabitSeed = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
 
-function habit(seed: HabitSeed): Habit {
+export const GYM_PROOF = 'Are you at the gym? Snap a photo to earn your XP.';
+export const WATER_PROOF = 'Show us your water bottle to earn your XP.';
+
+/** Suggest photo proof for habits that are easy to show in a picture. */
+export function suggestProof(title: string): string | undefined {
+  const t = title.toLowerCase();
+  if (/gym|workout|lift|train|run|exercise/.test(t)) return GYM_PROOF;
+  if (/water|hydrat/.test(t)) return WATER_PROOF;
+  return undefined;
+}
+
+export function habitFrom(seed: HabitSeed): Habit {
   return { ...seed, id: uid(), completions: [], createdAt: new Date().toISOString() };
 }
 
@@ -66,9 +77,9 @@ export function buildStarterHabits(c: CheckIn): Habit[] {
   if (c.workouts === 'Never' || c.workouts === '1–2x a week') {
     seeds.push({ title: 'Move for 20 minutes', icon: 'walk-outline', difficulty: 'medium' });
   } else {
-    seeds.push({ title: "Finish today's workout", icon: 'barbell-outline', difficulty: 'hard' });
+    seeds.push({ title: "Finish today's workout", icon: 'barbell-outline', difficulty: 'hard', proofPrompt: GYM_PROOF });
   }
-  seeds.push({ title: 'Drink 8 glasses of water', icon: 'water-outline', difficulty: 'easy' });
+  seeds.push({ title: 'Drink 8 glasses of water', icon: 'water-outline', difficulty: 'easy', proofPrompt: WATER_PROOF });
   if (c.eating === 'I skip meals' || c.eating === 'Lots of fast food' || wants('Nutrition')) {
     seeds.push({ title: 'Eat 3 real meals', icon: 'restaurant-outline', difficulty: 'medium' });
   }
@@ -78,7 +89,7 @@ export function buildStarterHabits(c: CheckIn): Habit[] {
   if (wants('Social')) seeds.push({ title: 'Reach out to one person', icon: 'chatbubble-outline', difficulty: 'easy' });
   if (wants('Money')) seeds.push({ title: 'Log what I spent', icon: 'wallet-outline', difficulty: 'easy' });
 
-  return seeds.slice(0, 6).map(habit);
+  return seeds.slice(0, 6).map(habitFrom);
 }
 
 export function buildStarterGoal(c: CheckIn): Goal {
@@ -88,14 +99,21 @@ export function buildStarterGoal(c: CheckIn): Goal {
     title,
     why: 'Set during your first check-in.',
     createdAt: new Date().toISOString(),
-    milestones: [
-      'Hit a 7-day streak on any habit',
-      'Make it to day 30',
-      'Make it to day 60',
-      'Day 90: look back at how far you came',
-    ].map((t) => ({ id: uid(), title: t, done: false })),
+    milestones: ['Hit a 7-day streak on any habit', 'Make it to day 30', 'Make it to day 60', 'Day 90: look back at how far you came'].map(
+      (t) => ({ id: uid(), title: t, done: false })
+    ),
   };
 }
+
+/** Extra habits the weekly review can offer when someone wants to push harder. */
+export const STRETCH_HABITS: HabitSeed[] = [
+  { title: 'Wake up before 7am', icon: 'sunny-outline', difficulty: 'hard' },
+  { title: '10 min of stretching', icon: 'body-outline', difficulty: 'easy' },
+  { title: 'Read 10 pages', icon: 'book-outline', difficulty: 'medium' },
+  { title: 'No sugar today', icon: 'nutrition-outline', difficulty: 'hard' },
+  { title: '10,000 steps', icon: 'footsteps-outline', difficulty: 'medium' },
+  { title: 'Cold shower', icon: 'snow-outline', difficulty: 'medium' },
+];
 
 const GYM_SPLIT: WorkoutDay[] = [
   { day: 'Mon', focus: 'Push', exercises: ['Bench press 4×8', 'Overhead press 3×10', 'Incline DB press 3×10', 'Triceps pushdown 3×12'] },
@@ -110,7 +128,11 @@ const GYM_SPLIT: WorkoutDay[] = [
 const HOME_SPLIT: WorkoutDay[] = [
   { day: 'Mon', focus: 'Full body A', exercises: ['Push-ups 4×max', 'Bodyweight squats 4×20', 'Plank 3×45s', 'Glute bridges 3×15'] },
   { day: 'Tue', focus: 'Cardio', exercises: ['25 min jog or brisk walk'] },
-  { day: 'Wed', focus: 'Full body B', exercises: ['Pike push-ups 3×10', 'Reverse lunges 3×12/leg', 'Superman holds 3×30s', 'Mountain climbers 3×30s'] },
+  {
+    day: 'Wed',
+    focus: 'Full body B',
+    exercises: ['Pike push-ups 3×10', 'Reverse lunges 3×12/leg', 'Superman holds 3×30s', 'Mountain climbers 3×30s'],
+  },
   { day: 'Thu', focus: 'Recovery', exercises: ['10 min mobility', 'Light walk'] },
   { day: 'Fri', focus: 'Full body A', exercises: ['Push-ups 4×max', 'Split squats 3×10/leg', 'Side plank 3×30s', 'Burpees 3×10'] },
   { day: 'Sat', focus: 'Long cardio', exercises: ['40 min walk, bike or hike'] },

@@ -2,16 +2,25 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useNotificationRouting } from '../lib/notifications';
 import { StoreProvider, useStore } from '../lib/store';
 import { colors } from '../lib/theme';
 
 const theme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.primary, border: colors.border, text: colors.text },
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.bg,
+    card: colors.bg,
+    primary: colors.primary,
+    border: colors.border,
+    text: colors.text,
+  },
 };
 
 function RootNavigator() {
   const { ready, user, checkIn } = useStore();
+  useNotificationRouting(ready && !!user && !!checkIn);
 
   if (!ready) {
     return (
@@ -32,6 +41,9 @@ function RootNavigator() {
       <Stack.Protected guard={!!user && !!checkIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="weekly-review" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="user/[username]" />
       </Stack.Protected>
     </Stack>
   );

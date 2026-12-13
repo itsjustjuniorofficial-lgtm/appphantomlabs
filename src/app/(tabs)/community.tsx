@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Header, Screen } from '../../components/ui';
+import { Avatar, Header, Screen } from '../../components/ui';
 import { COMMUNITY_GUIDELINES, checkMessage } from '../../lib/moderation';
 import { rankFor } from '../../lib/ranks';
 import { useStore } from '../../lib/store';
@@ -13,7 +14,7 @@ import type { ChatMessage } from '../../lib/types';
  * ones). With a backend this becomes a real-time room for everyone.
  */
 export default function Community() {
-  const { messages, hiddenMessageIds, postMessage, hideMessage, totalXp } = useStore();
+  const { user, messages, hiddenMessageIds, postMessage, hideMessage, totalXp } = useStore();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
@@ -80,16 +81,30 @@ export default function Community() {
           data={visible}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: space.xl, gap: space.md }}
-          renderItem={({ item }) => (
-            <Pressable onLongPress={() => !item.mine && report(item)} style={[styles.msg, item.mine && styles.msgMine]}>
-              <View style={styles.msgHead}>
-                <Text style={[styles.author, item.mine && { color: colors.accent }]}>{item.mine ? 'You' : item.author}</Text>
-                <Text style={styles.rank}>{item.rank}</Text>
-                <Text style={styles.time}>{timeAgo(item.ts)}</Text>
+          renderItem={({ item }) => {
+            const openProfile = () => (item.mine ? router.navigate('/profile') : router.push(`/user/${item.author}`));
+            return (
+              <View style={styles.msgRow}>
+                <Pressable onPress={openProfile} accessibilityLabel={`Open ${item.author}'s profile`}>
+                  <Avatar
+                    uri={item.mine ? user?.avatarUri : undefined}
+                    name={item.mine ? (user?.name ?? item.author) : item.author}
+                    size={34}
+                  />
+                </Pressable>
+                <Pressable onLongPress={() => !item.mine && report(item)} style={[styles.msg, item.mine && styles.msgMine]}>
+                  <View style={styles.msgHead}>
+                    <Text onPress={openProfile} style={[styles.author, item.mine && { color: colors.accent }]}>
+                      {item.mine ? 'You' : item.author}
+                    </Text>
+                    <Text style={styles.rank}>{item.rank}</Text>
+                    <Text style={styles.time}>{timeAgo(item.ts)}</Text>
+                  </View>
+                  <Text style={type.body}>{item.text}</Text>
+                </Pressable>
               </View>
-              <Text style={type.body}>{item.text}</Text>
-            </Pressable>
-          )}
+            );
+          }}
         />
 
         <View style={styles.composer}>
@@ -112,7 +127,7 @@ export default function Community() {
               multiline
               maxLength={500}
             />
-            <Pressable onPress={send} style={[styles.send, { opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()}>
+            <Pressable onPress={send} style={[styles.send, { opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()} accessibilityRole="button" accessibilityLabel="Send message">
               <Ionicons name="arrow-up" size={20} color="#fff" />
             </Pressable>
           </View>
@@ -142,8 +157,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  rules: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: 6 },
-  msg: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 4 },
+  rules: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.lg,
+    gap: 6,
+  },
+  msgRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  msg: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.md,
+    gap: 4,
+  },
   msgMine: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   msgHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   author: { color: colors.text, fontWeight: '700', fontSize: 13 },

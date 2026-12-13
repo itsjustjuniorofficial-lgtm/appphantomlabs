@@ -102,7 +102,10 @@ export default function PlanScreen() {
                   {done}/{g.milestones.length}
                 </Text>
               </View>
-              <ProgressBar value={g.milestones.length ? done / g.milestones.length : 0} color={g.completedAt ? colors.gold : colors.primary} />
+              <ProgressBar
+                value={g.milestones.length ? done / g.milestones.length : 0}
+                color={g.completedAt ? colors.gold : colors.primary}
+              />
             </View>
           );
         })}

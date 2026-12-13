@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { rankFor } from '../lib/ranks';
 import { colors, radius, space, type } from '../lib/theme';
@@ -123,15 +123,37 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
   );
 }
 
+/** Profile picture, or the first letter of the name on a tinted circle. */
+export function Avatar({ uri, name, size = 40, ringColor }: { uri?: string; name: string; size?: number; ringColor?: string }) {
+  const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
+  const tints = ['#16224A', '#1B1F3F', '#112A3A', '#22193F'];
+  const style = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    borderWidth: ringColor ? 2 : 1,
+    borderColor: ringColor ?? colors.border,
+  };
+  if (uri)
+    return (
+      <Image source={{ uri }} style={[style, { backgroundColor: colors.surfaceRaised }]} accessibilityLabel={`${name}'s profile picture`} />
+    );
+  return (
+    <View style={[style, { backgroundColor: tints[hue], alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: size * 0.4 }}>
+        {name.replace(/[^a-z0-9]/gi, '')[0]?.toUpperCase() ?? '?'}
+      </Text>
+    </View>
+  );
+}
+
 export function RankBadge({ xp, size = 'md' }: { xp: number; size?: 'sm' | 'md' }) {
   const r = rankFor(xp);
   const small = size === 'sm';
   return (
     <View style={[styles.badge, { borderColor: r.color + '66', paddingVertical: small ? 2 : 4, paddingHorizontal: small ? 8 : 10 }]}>
       <View style={[styles.badgeDot, { backgroundColor: r.color }]} />
-      <Text style={[styles.badgeText, { color: r.color, fontSize: small ? 11 : 12 }]}>
-        {small ? r.name : `${r.tier} · ${r.name}`}
-      </Text>
+      <Text style={[styles.badgeText, { color: r.color, fontSize: small ? 11 : 12 }]}>{small ? r.name : `${r.tier} · ${r.name}`}</Text>
     </View>
   );
 }
