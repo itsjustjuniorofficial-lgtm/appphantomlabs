@@ -68,8 +68,12 @@ in the app or share it.
 1. Open the Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/20261213000000_init.sql` and click **Run**.
    It creates the tables, security rules, XP functions, chat filter, the
-   `avatars` and `proofs` storage buckets, and turns on live chat.
-3. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+   `avatars` and `proofs` storage buckets, and turns on live chat. Supabase
+   warns about "destructive operations"; that's expected, click to continue.
+3. New query again: paste `supabase/migrations/20261214000000_table_grants.sql`
+   and click **Run**. It lets signed-in users reach their own data (newer
+   Supabase projects don't allow this by default).
+4. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
