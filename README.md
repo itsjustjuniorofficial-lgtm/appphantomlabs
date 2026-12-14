@@ -29,7 +29,7 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it. **Diet**: protein and water targets, rules, 3 meal days, a shopping list and food swaps. **Looks**: your skin and hair profile, a morning/night skin routine for your skin type, sections for skin, sleep, food, eye area, mouth and lips, teeth, facial hair, hair and body, each tip linked to its study or guideline, top product picks per category (cleansers, moisturizers, sunscreen, acne, lips, teeth, shaving, hair, body), and a "skip these" list of harmful trends. |
+| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: protein and water targets, rules, 3 meal days, a shopping list and food swaps. **Looks**: your skin and hair profile, a morning/night skin routine for your skin type, sections for skin, sleep, food, eye area, mouth and lips, teeth, facial hair, hair and body, each tip linked to its study or guideline, top product picks per category (cleansers, moisturizers, sunscreen, acne, lips, teeth, shaving, hair, body), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and hold-to-report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
@@ -99,6 +99,9 @@ src/app/              screens (Expo Router: every file is a route)
   check-in.tsx        redo the check-in later
   (tabs)/             the five tabs
   gym.tsx, diet.tsx   My Plan pages
+  lifts.tsx           one lift: starting weight, PR, history
+  edit-routine.tsx    edit your workouts by chatting with the coach
+  plans.tsx           Free / Basic / Plus / Pro and the free trial
   looks/              Looks page and its sections
   products/           top picks for one product category
   friends.tsx         add friends, requests, your crew
@@ -114,6 +117,8 @@ src/lib/              theme, ranks, data store, coach logic, chat filter
   api.ts              every database / storage call
 supabase/migrations/  the database: tables, security rules, XP logic
 supabase/functions/   server code: coach (the AI coach)
+tools/local-test/     local database + browser tests (see its README)
+CLAUDE.md, docs/      notes for AI coding sessions: rules, status, next steps
 ```
 
 ## Backend (Supabase)
@@ -148,7 +153,10 @@ in the app or share it.
    click **Run**. It turns on plans: everyone gets a 7-day free trial (people
    who already have accounts get theirs starting the moment you run it), then
    drops to Free. Until it's run, everything stays unlocked.
-10. **AI coach** (optional; without it the coach answers from its library):
+10. New query again: paste `supabase/migrations/20261221000000_lifts.sql` and
+   click **Run**. It adds the lift tracker and lets people edit their own
+   workout routine. Until it's run, those two say so and the rest works.
+11. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -161,7 +169,7 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-11. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+12. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -171,7 +179,7 @@ in the app or share it.
 
 | Plan | Price | What it adds |
 | --- | --- | --- |
-| Free | $0 | Habits, goals, streak, badges, the gym routine and muscle ranks |
+| Free | $0 | Habits, goals, streak, badges, the gym routine (with lift tracker and editing) and muscle ranks |
 | Basic | $5/mo | Ranks and friends, community, diet plan, Looks guide, quests, progress photos, weekly recap |
 | Plus | $10/mo | The AI coach (20 messages a day), product picks |
 | Pro | $15/mo | AI photo feedback (when it's built), new features first |

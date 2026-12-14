@@ -1,0 +1,39 @@
+# Local test kit
+
+Tests the app against a real Postgres with every migration applied, without
+touching the live Supabase project. It needs a Linux machine with root (a
+Claude Code cloud session works), Node and the Playwright Chromium.
+
+```bash
+cd tools/local-test
+./setup.sh            # once per machine: Postgres 16 + PostgREST into .bin/ (add --deno for the coach test)
+```
+
+| Command | What it checks |
+| --- | --- |
+| `./run.sh unit` | Pure TypeScript logic: plan builder, streaks, lifts and routine edits, coach replies, chat filter. App code is bundled with React Native / Expo / Supabase stubbed out. |
+| `./run.sh db` | Each `db/test*.sql` on a fresh database. The output lines say what to expect, e.g. `levels T F B P (3 0 1 2): 3 0 1 2`, or `(error):` followed by the error. |
+| `./run.sh migrations-twice` | Every migration can be run again without failing. The owner re-runs files by hand, so this matters. |
+| `./run.sh api` | supabase-js calls made the way `src/lib/api.ts` makes them, through PostgREST (row-level security, grants, RPCs). Ends with `ALL PASSED`. |
+| `./run.sh web <name>` | Drives the real web build in Chromium: `daily`, `social`, `coach`, `looks`, `quest`, `plans`, `lifts`. Each prints `label: true …` lines (every value should be `true`) and ends with `ERRORS: none`. `daily` also expects two mocked 429/404 console errors. Screenshots go to `out/`. |
+| `coach-fn/run.sh` | The AI coach Edge Function under Deno, with Supabase auth and the Anthropic API mocked (no keys, no network). |
+| `./run.sh stop` | Stops PostgREST and the web server. |
+
+**`web` setup**
+- Build the site first: `CI=1 EXPO_OFFLINE=1 npx expo export --platform web`
+  from the repo root.
+- Playwright serves `dist/` on :8765 and sends Supabase traffic from the
+  page to the local PostgREST on :3999, using a locally signed test JWT.
+- Auth, storage and the coach function are mocked inside each script.
+
+**How it fits together**
+- `db/stubs.sql` stands in for the parts of Supabase the migrations expect:
+  the `auth` schema, `auth.uid()` from JWT claims, storage tables, and the
+  anon/authenticated/service_role roles.
+- `db/reset.sh` rebuilds the `phantom` database from the stubs plus every
+  file in `supabase/migrations/`.
+- `api/pg.conf` uses a local-only JWT secret. It isn't a real credential.
+
+**Rules for test data**
+- Use made-up names and dates only. The repo is public.
+- New feature → add a `db/` SQL test, and a `web/` script if it has a screen.

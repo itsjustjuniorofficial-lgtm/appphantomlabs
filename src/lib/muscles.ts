@@ -85,6 +85,20 @@ export function musclesForDay(day: WorkoutDay): { primary: Muscle[]; secondary: 
     m.primary.forEach((x) => primary.add(x));
     m.secondary.forEach((x) => secondary.add(x));
   }
+  // Exercises typed in by hand that we don't recognize: go by the day's name.
+  if (!primary.size && day.warmup) {
+    const f = day.focus.toLowerCase();
+    const guess: Muscle[] = /push/.test(f)
+      ? ['chest', 'shoulders', 'triceps']
+      : /pull/.test(f)
+        ? ['lats', 'upperBack', 'biceps']
+        : /leg|lower/.test(f)
+          ? ['quads', 'glutes', 'hamstrings']
+          : /upper/.test(f)
+            ? ['chest', 'lats', 'shoulders']
+            : ['quads', 'chest', 'upperBack'];
+    guess.forEach((x) => primary.add(x));
+  }
   primary.forEach((x) => secondary.delete(x));
   const order = (s: Set<Muscle>) => MUSCLES.filter((m) => s.has(m));
   return { primary: order(primary), secondary: order(secondary) };
