@@ -7,7 +7,7 @@ import { Avatar, Button } from '../components/ui';
 import { checkBio } from '../lib/moderation';
 import { pickAvatar } from '../lib/photos';
 import { rankFor } from '../lib/ranks';
-import { useStore } from '../lib/store';
+import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 
 /** Change your profile picture and bio. */
@@ -16,20 +16,28 @@ export default function EditProfile() {
   const [avatarUri, setAvatarUri] = useState(user?.avatarUri);
   const [bio, setBio] = useState(user?.bio ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function choosePhoto() {
     const res = await pickAvatar();
     if (res && 'uri' in res) setAvatarUri(res.uri);
   }
 
-  function save() {
+  async function save() {
     const check = checkBio(bio);
     if (!check.ok) {
       setError(check.reason);
       return;
     }
-    updateProfile({ avatarUri, bio: bio.trim() });
-    router.back();
+    setSaving(true);
+    try {
+      // null = remove the current picture; undefined = no picture to begin with.
+      await updateProfile({ avatarUri: !avatarUri && user?.avatarUri ? null : avatarUri, bio: bio.trim() });
+      router.back();
+    } catch (e) {
+      setError(errorText(e));
+      setSaving(false);
+    }
   }
 
   if (!user) return null;
@@ -82,11 +90,11 @@ export default function EditProfile() {
             />
             {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
             <Text style={[type.small, { fontSize: 12 }]}>
-              Everyone can see your bio. Handles and links are fine; phone numbers and emails aren't.
+              Everyone can see your bio. Handles and links are fine; phone numbers and emails aren’t.
             </Text>
           </View>
 
-          <Button label="Save" onPress={save} />
+          <Button label={saving ? 'Saving…' : 'Save'} disabled={saving} onPress={save} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

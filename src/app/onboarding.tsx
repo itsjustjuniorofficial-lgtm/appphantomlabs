@@ -7,10 +7,12 @@ export default function Onboarding() {
   return (
     <CoachChat
       name={user?.name ?? 'there'}
-      onDone={(c) => {
-        completeCheckIn(c);
+      onDone={async (c) => {
+        await completeCheckIn(c);
         // Ask for notification permission and set up the Sunday check-in.
-        scheduleWeeklyReview().then(setWeeklyReminder);
+        scheduleWeeklyReview()
+          .then((on) => setWeeklyReminder(on))
+          .catch(() => {});
       }}
     />
   );

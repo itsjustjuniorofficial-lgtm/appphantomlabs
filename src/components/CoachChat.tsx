@@ -20,7 +20,9 @@ import { Button, Chip } from './ui';
 type Bubble = { from: 'coach' | 'me'; text: string };
 
 /** Chat-style check-in: the coach asks, the user taps an answer or types one. */
-export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c: CheckIn) => void; onClose?: () => void }) {
+export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c: CheckIn) => Promise<void>; onClose?: () => void }) {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<CheckIn>>({});
   const [bubbles, setBubbles] = useState<Bubble[]>([{ from: 'coach', text: COACH_QUESTIONS[0].prompt(name) }]);
@@ -101,11 +103,24 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
 
         <View style={styles.composer}>
           {finished ? (
-            <Button
-              label="See my plan"
-              icon="arrow-forward"
-              onPress={() => onDone({ ...(answers as CheckIn), completedAt: new Date().toISOString() })}
-            />
+            <View style={{ gap: space.sm }}>
+              {saveError ? <Text style={[type.small, { color: colors.danger }]}>{saveError}</Text> : null}
+              <Button
+                label={saving ? 'Building your plan…' : 'See my plan'}
+                disabled={saving}
+                icon="arrow-forward"
+                onPress={async () => {
+                  setSaving(true);
+                  setSaveError(null);
+                  try {
+                    await onDone({ ...(answers as CheckIn), completedAt: new Date().toISOString() });
+                  } catch (e) {
+                    setSaveError(e instanceof Error ? e.message : 'Could not save. Check your connection and try again.');
+                    setSaving(false);
+                  }
+                }}
+              />
+            </View>
           ) : typing ? null : q.freeText ? (
             <View style={styles.inputRow}>
               <TextInput

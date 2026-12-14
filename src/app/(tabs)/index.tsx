@@ -7,7 +7,7 @@ import { suggestProof } from '../../lib/coach';
 import { currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
 import { takeProofPhoto } from '../../lib/photos';
 import { nextRank, rankProgress } from '../../lib/ranks';
-import { useStore, xpSince } from '../../lib/store';
+import { errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 import {
   XP_BY_DIFFICULTY,
@@ -84,7 +84,7 @@ export default function Track() {
           onChange={setTab}
         />
 
-        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} /> : <GoalList goals={goals} />}
+        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} /> : <GoalList goals={goals} setToast={setToast} />}
       </Screen>
       {toast ? (
         <View
@@ -121,8 +121,15 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
   const [busy, setBusy] = useState(false);
   const today = dayKey();
 
-  function tap(h: Habit) {
-    const result = toggleHabit(h.id);
+  const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
+
+  async function tap(h: Habit) {
+    let result: ToggleResult;
+    try {
+      result = await toggleHabit(h.id);
+    } catch (e) {
+      return fail(e);
+    }
     if (result === 'needs-photo') setProofFor(h);
     else if (result === 'too-many')
       setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
@@ -140,10 +147,13 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
         setProofFor(null);
         return;
       }
-      const result = toggleHabit(proofFor.id, res.uri);
+      const result = await toggleHabit(proofFor.id, res.uri);
       if (result === 'done') setToast({ text: `📸 Verified · +${XP_BY_DIFFICULTY[proofFor.difficulty]} XP`, tone: 'good' });
       if (result === 'too-many')
         setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
+      setProofFor(null);
+    } catch (e) {
+      fail(e);
       setProofFor(null);
     } finally {
       setBusy(false);
@@ -160,7 +170,7 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
           <Pressable
             key={h.id}
             onPress={() => tap(h)}
-            onLongPress={() => confirm(`Delete "${h.title}"?`, () => removeHabit(h.id))}
+            onLongPress={() => confirm(`Delete "${h.title}"?`, () => removeHabit(h.id).catch(fail))}
             style={({ pressed }) => [styles.habit, done && styles.habitDone, pressed && { opacity: 0.85 }]}
           >
             <View style={[styles.habitIcon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
@@ -218,7 +228,7 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
                     title,
                     difficulty,
                     photoProof ? (suggestProof(title) ?? 'Snap a photo to prove it and earn your XP.') : undefined
-                  );
+                  ).catch(fail);
                   setTitle('');
                   setPhotoProof(false);
                   setAdding(false);
@@ -251,8 +261,9 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
   );
 }
 
-function GoalList({ goals }: { goals: Goal[] }) {
+function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => void }) {
   const { toggleMilestone, addGoal, removeGoal } = useStore();
+  const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [steps, setSteps] = useState('');
@@ -264,7 +275,7 @@ function GoalList({ goals }: { goals: Goal[] }) {
     const complete = g.milestones.filter((m) => m.done).length;
     return (
       <Card key={g.id} style={{ gap: space.md }}>
-        <Pressable onLongPress={() => confirm(`Delete goal "${g.title}"?`, () => removeGoal(g.id))}>
+        <Pressable onLongPress={() => confirm(`Delete goal "${g.title}"?`, () => removeGoal(g.id).catch(fail))}>
           <View style={styles.row}>
             <Text style={[type.heading, { flex: 1 }]}>{g.title}</Text>
             {g.completedAt ? <Ionicons name="trophy" size={18} color={colors.gold} /> : null}
@@ -278,7 +289,7 @@ function GoalList({ goals }: { goals: Goal[] }) {
           color={g.completedAt ? colors.gold : colors.primary}
         />
         {g.milestones.map((m) => (
-          <Pressable key={m.id} onPress={() => toggleMilestone(g.id, m.id)} style={styles.milestone}>
+          <Pressable key={m.id} onPress={() => toggleMilestone(g.id, m.id).catch(fail)} style={styles.milestone}>
             <Ionicons name={m.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={m.done ? colors.success : colors.textFaint} />
             <Text style={[type.body, { flex: 1 }, m.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>
               {m.title}
@@ -322,7 +333,7 @@ function GoalList({ goals }: { goals: Goal[] }) {
                 label="Add goal"
                 disabled={!title.trim() || !steps.trim()}
                 onPress={() => {
-                  addGoal(title, steps.split('\n'));
+                  addGoal(title, steps.split('\n')).catch(fail);
                   setTitle('');
                   setSteps('');
                   setAdding(false);

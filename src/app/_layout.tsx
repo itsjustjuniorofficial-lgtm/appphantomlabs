@@ -1,6 +1,7 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Button } from '../components/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNotificationRouting } from '../lib/notifications';
 import { StoreProvider, useStore } from '../lib/store';
@@ -19,10 +20,21 @@ const theme = {
 };
 
 function RootNavigator() {
-  const { ready, user, checkIn } = useStore();
-  useNotificationRouting(ready && !!user && !!checkIn);
+  const { stage, checkIn, retry } = useStore();
+  const ready = stage === 'ready';
+  useNotificationRouting(ready && !!checkIn);
 
-  if (!ready) {
+  if (stage === 'offline') {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Can’t reach Phantom Labs</Text>
+        <Text style={{ color: colors.textMuted, textAlign: 'center' }}>Check your internet connection and try again.</Text>
+        <Button label="Try again" onPress={retry} />
+      </View>
+    );
+  }
+
+  if (stage === 'loading') {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} />
@@ -32,13 +44,16 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Protected guard={!user}>
+      <Stack.Protected guard={stage === 'signed-out'}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
-      <Stack.Protected guard={!!user && !checkIn}>
+      <Stack.Protected guard={stage === 'needs-profile'}>
+        <Stack.Screen name="finish-profile" />
+      </Stack.Protected>
+      <Stack.Protected guard={ready && !checkIn}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
-      <Stack.Protected guard={!!user && !!checkIn}>
+      <Stack.Protected guard={ready && !!checkIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="weekly-review" options={{ presentation: 'modal' }} />

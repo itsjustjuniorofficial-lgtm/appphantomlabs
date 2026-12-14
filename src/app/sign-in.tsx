@@ -1,74 +1,79 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '../components/ui';
+import { ageBlock, BirthdayInput, cleanUsername, Field, parseBirthdate } from '../components/forms';
+import { Button, Segmented } from '../components/ui';
+import { sendPasswordReset } from '../lib/api';
 import { ageOn } from '../lib/dates';
-import { useStore } from '../lib/store';
-import { colors, radius, space, type } from '../lib/theme';
+import { errorText, useStore } from '../lib/store';
+import { colors, space, type } from '../lib/theme';
 import { MIN_AGE } from '../lib/types';
 
-const AGE_BLOCK_KEY = 'phantom-labs:age-block';
+type Mode = 'signup' | 'login';
 
-function parseBirthdate(mm: string, dd: string, yyyy: string): string | null {
-  const m = Number(mm);
-  const d = Number(dd);
-  const y = Number(yyyy);
-  if (!m || !d || yyyy.length !== 4 || y < 1900) return null;
-  const date = new Date(y, m - 1, d);
-  if (date.getMonth() !== m - 1 || date.getDate() !== d || date > new Date()) return null;
-  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-/**
- * Placeholder sign-in: saves the profile on the phone. Real accounts
- * (email / Apple / Google) come with the Supabase backend.
- *
- * Age gate: Phantom Labs is 13+. The birthday question doesn't say the
- * minimum up front (so people can't just pick an older year), and a blocked
- * device stays blocked instead of letting someone retry with another date.
- */
+/** Create an account or log in (email + password, stored in Supabase Auth). */
 export default function SignIn() {
-  const { signIn } = useStore();
+  const { signUp, signIn } = useStore();
+  const [mode, setMode] = useState<Mode>('signup');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [mm, setMm] = useState('');
-  const [dd, setDd] = useState('');
-  const [yyyy, setYyyy] = useState('');
+  const [password, setPassword] = useState('');
+  const [birth, setBirth] = useState({ mm: '', dd: '', yyyy: '' });
   const [blocked, setBlocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(AGE_BLOCK_KEY)
-      .then((v) => setBlocked(v === '1'))
+    ageBlock
+      .get()
+      .then(setBlocked)
       .catch(() => {});
   }, []);
 
-  const cleanUsername = username
-    .toLowerCase()
-    .replace(/[^a-z0-9._]/g, '')
-    .slice(0, 20);
-  const birthdate = parseBirthdate(mm, dd, yyyy);
-  const valid = name.trim().length > 0 && cleanUsername.length >= 3 && /\S+@\S+\.\S+/.test(email) && !!birthdate;
-  const showDateError = mm.length > 0 && dd.length > 0 && yyyy.length === 4 && !birthdate;
+  const handle = cleanUsername(username);
+  const birthdate = parseBirthdate(birth.mm, birth.dd, birth.yyyy);
+  const emailOk = /\S+@\S+\.\S+/.test(email.trim());
+  const canSignUp = name.trim().length > 0 && handle.length >= 3 && emailOk && password.length >= 8 && !!birthdate;
+  const canLogIn = emailOk && password.length > 0;
 
-  function submit() {
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submitSignUp() {
     if (!birthdate) return;
     if (ageOn(birthdate) < MIN_AGE) {
-      AsyncStorage.setItem(AGE_BLOCK_KEY, '1').catch(() => {});
+      ageBlock.set().catch(() => {});
       setBlocked(true);
       return;
     }
-    signIn({ name: name.trim(), username: cleanUsername, email: email.trim(), birthdate });
+    run(async () => {
+      const ready = await signUp({ email: email.trim(), password, name: name.trim(), username: handle, birthdate });
+      if (!ready) {
+        setMode('login');
+        setNotice(`We sent a link to ${email.trim()}. Tap it to confirm your email, then log in here.`);
+      }
+    });
   }
 
   if (blocked) {
     return (
       <SafeAreaView style={styles.screen}>
         <View style={[styles.inner, { alignItems: 'center' }]}>
-          <Text style={[type.title, { textAlign: 'center' }]}>Sorry, you can't use Phantom Labs yet</Text>
+          <Text style={[type.title, { textAlign: 'center' }]}>Sorry, you can’t use Phantom Labs yet</Text>
           <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>
-            You need to be {MIN_AGE} or older to create an account. We'd love to see you back when you are.
+            You need to be {MIN_AGE} or older to create an account. We’d love to see you back when you are.
           </Text>
         </View>
       </SafeAreaView>
@@ -88,15 +93,37 @@ export default function SignIn() {
           </View>
 
           <View style={{ gap: space.md }}>
-            <Field label="First name" value={name} onChangeText={setName} placeholder="Phantom" autoCapitalize="words" />
-            <Field
-              label="Username"
-              value={cleanUsername}
-              onChangeText={setUsername}
-              placeholder="og.phantom"
-              autoCapitalize="none"
-              hint="This is what the community sees. Don't use your full name."
+            <Segmented
+              options={[
+                { value: 'signup', label: 'Create account' },
+                { value: 'login', label: 'Log in' },
+              ]}
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setError(null);
+              }}
             />
+
+            {notice ? (
+              <View style={styles.notice}>
+                <Text style={[type.body, { color: colors.accent }]}>{notice}</Text>
+              </View>
+            ) : null}
+
+            {mode === 'signup' ? (
+              <>
+                <Field label="First name" value={name} onChangeText={setName} placeholder="Phantom" autoCapitalize="words" />
+                <Field
+                  label="Username"
+                  value={handle}
+                  onChangeText={setUsername}
+                  placeholder="og.phantom"
+                  autoCapitalize="none"
+                  hint="This is what the community sees. Don't use your full name."
+                />
+              </>
+            ) : null}
             <Field
               label="Email"
               value={email}
@@ -104,61 +131,51 @@ export default function SignIn() {
               placeholder="you@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
             />
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            />
+            {mode === 'signup' ? <BirthdayInput {...birth} onChange={(part, value) => setBirth((b) => ({ ...b, [part]: value }))} /> : null}
 
-            <View style={{ gap: 6 }}>
-              <Text style={type.label}>Birthday</Text>
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <TextInput
-                  value={mm}
-                  onChangeText={(t) => setMm(t.replace(/\D/g, '').slice(0, 2))}
-                  placeholder="MM"
-                  keyboardType="number-pad"
-                  placeholderTextColor={colors.textFaint}
-                  style={[styles.input, { flex: 1 }]}
-                  accessibilityLabel="Birth month"
-                />
-                <TextInput
-                  value={dd}
-                  onChangeText={(t) => setDd(t.replace(/\D/g, '').slice(0, 2))}
-                  placeholder="DD"
-                  keyboardType="number-pad"
-                  placeholderTextColor={colors.textFaint}
-                  style={[styles.input, { flex: 1 }]}
-                  accessibilityLabel="Birth day"
-                />
-                <TextInput
-                  value={yyyy}
-                  onChangeText={(t) => setYyyy(t.replace(/\D/g, '').slice(0, 4))}
-                  placeholder="YYYY"
-                  keyboardType="number-pad"
-                  placeholderTextColor={colors.textFaint}
-                  style={[styles.input, { flex: 1.6 }]}
-                  accessibilityLabel="Birth year"
-                />
-              </View>
-              <Text style={[type.small, { fontSize: 12 }, showDateError && { color: colors.danger }]}>
-                {showDateError ? "That date doesn't look right." : 'Only used to confirm your age. Never shown to anyone.'}
-              </Text>
-            </View>
+            {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
 
             <View style={{ marginTop: space.sm }}>
-              <Button label="Continue" disabled={!valid} onPress={submit} />
+              {mode === 'signup' ? (
+                <Button label={busy ? 'Creating account…' : 'Create account'} disabled={!canSignUp || busy} onPress={submitSignUp} />
+              ) : (
+                <Button
+                  label={busy ? 'Logging in…' : 'Log in'}
+                  disabled={!canLogIn || busy}
+                  onPress={() => run(() => signIn(email.trim(), password))}
+                />
+              )}
             </View>
+            {mode === 'login' ? (
+              <Pressable
+                style={{ alignSelf: 'center', padding: space.sm }}
+                onPress={() =>
+                  emailOk
+                    ? run(async () => {
+                        await sendPasswordReset(email.trim());
+                        setNotice(`If an account exists for ${email.trim()}, we sent a link to reset the password.`);
+                      })
+                    : setError('Type your email above first.')
+                }
+              >
+                <Text style={{ color: colors.textMuted, fontSize: 14 }}>Forgot password?</Text>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function Field({ label, hint, ...input }: { label: string; hint?: string } & React.ComponentProps<typeof TextInput>) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={type.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.textFaint} style={styles.input} {...input} />
-      {hint ? <Text style={[type.small, { fontSize: 12 }]}>{hint}</Text> : null}
-    </View>
   );
 }
 
@@ -178,14 +195,5 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   logoText: { color: colors.accent, fontSize: 30, fontWeight: '800' },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: 14,
-    color: colors.text,
-    fontSize: 16,
-  },
+  notice: { backgroundColor: colors.primarySoft, borderColor: colors.primary, borderWidth: 1, borderRadius: 12, padding: space.md },
 });

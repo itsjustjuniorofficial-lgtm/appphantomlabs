@@ -6,12 +6,13 @@ import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Sta
 import { bestStreak } from '../../lib/dates';
 import { cancelWeeklyReview, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
-import { useStore } from '../../lib/store';
+import { errorText, useStore } from '../../lib/store';
 import { colors, space, type } from '../../lib/theme';
 
 /** Everything about you, so you can look back on how far you've come. */
 export default function Profile() {
-  const { user, checkIn, habits, goals, xpLog, totalXp, signOut, weeklyReviews, weeklyReminder, setWeeklyReminder } = useStore();
+  const { user, checkIn, habits, goals, xpLog, totalXp, signOut, deleteAccount, weeklyReviews, weeklyReminder, setWeeklyReminder } =
+    useStore();
   const current = rankFor(totalXp);
 
   const totalCompletions = habits.reduce((n, h) => n + h.completions.length, 0);
@@ -28,27 +29,39 @@ export default function Profile() {
   async function toggleReminder(on: boolean) {
     if (on) {
       const ok = await scheduleWeeklyReview();
-      setWeeklyReminder(ok);
+      setWeeklyReminder(ok).catch(() => {});
       if (!ok && Platform.OS !== 'web')
         Alert.alert('Notifications are off', 'Turn on notifications for Phantom Labs in Settings to get your Sunday check-in.');
     } else {
       await cancelWeeklyReview();
-      setWeeklyReminder(false);
+      setWeeklyReminder(false).catch(() => {});
     }
   }
 
-  function doSignOut() {
-    const go = () => signOut();
-    const msg = 'Sign out? Your progress is only saved on this phone for now, so it will be erased.';
+  function ask(title: string, msg: string, action: string, go: () => void) {
     if (Platform.OS === 'web') {
-      if (globalThis.confirm?.(msg)) go();
+      if (globalThis.confirm?.(`${title}\n\n${msg}`)) go();
       return;
     }
-    Alert.alert('Sign out', msg, [
+    Alert.alert(title, msg, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: go },
+      { text: action, style: 'destructive', onPress: go },
     ]);
   }
+
+  const doSignOut = () => ask('Sign out?', 'Your progress is saved to your account. Log back in any time.', 'Sign out', () => signOut());
+
+  const doDelete = () =>
+    ask(
+      'Delete your account?',
+      'This permanently deletes your profile, XP, habits, goals, photos and messages. It cannot be undone.',
+      'Delete forever',
+      () =>
+        deleteAccount().catch((e) => {
+          if (Platform.OS === 'web') globalThis.alert?.(errorText(e));
+          else Alert.alert('Could not delete account', errorText(e));
+        })
+    );
 
   return (
     <Screen>
@@ -153,7 +166,7 @@ export default function Profile() {
             </Text>
             {r.removedHabits.length ? <Text style={type.small}>Dropped: {r.removedHabits.join(', ')}</Text> : null}
             {r.addedHabits.length ? <Text style={type.small}>Added: {r.addedHabits.join(', ')}</Text> : null}
-            {r.note ? <Text style={[type.body, { fontStyle: 'italic', color: colors.textMuted }]}>"{r.note}"</Text> : null}
+            {r.note ? <Text style={[type.body, { fontStyle: 'italic', color: colors.textMuted }]}>“{r.note}”</Text> : null}
           </View>
         ))}
         <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
@@ -188,7 +201,10 @@ export default function Profile() {
       </Card>
 
       <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
-      <Button label="Sign out" variant="danger" icon="log-out-outline" onPress={doSignOut} />
+      <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
+      <Pressable onPress={doDelete} style={{ alignSelf: 'center', padding: space.sm }}>
+        <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>
+      </Pressable>
     </Screen>
   );
 }
