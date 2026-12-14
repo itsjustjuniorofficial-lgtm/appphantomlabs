@@ -1,15 +1,16 @@
 /**
  * Plans and what each one unlocks. The database enforces the same rules
- * (public.feature_level in supabase/migrations/20261220000000_plans.sql):
- * change both together.
+ * (public.feature_level, last set in supabase/migrations/20261221000000_connector.sql,
+ * and FEATURE_LEVEL in supabase/functions/mcp/index.ts): change all three together.
  */
 export type PlanKey = 'free' | 'basic' | 'plus' | 'pro';
 export const LEVEL: Record<PlanKey, number> = { free: 0, basic: 1, plus: 2, pro: 3 };
 
-export type Feature = 'ranks' | 'community' | 'quests' | 'progress' | 'recap' | 'diet' | 'looks' | 'coach_ai' | 'products';
+export type Feature = 'connector' | 'ranks' | 'community' | 'quests' | 'progress' | 'recap' | 'diet' | 'looks' | 'coach_ai' | 'products';
 
 /** The cheapest plan that includes each feature. */
 export const FEATURE_PLAN: Record<Feature, PlanKey> = {
+  connector: 'free',
   ranks: 'basic',
   community: 'basic',
   quests: 'basic',
@@ -22,6 +23,7 @@ export const FEATURE_PLAN: Record<Feature, PlanKey> = {
 };
 
 export const FEATURE_NAME: Record<Feature, string> = {
+  connector: 'Claude & ChatGPT connector',
   ranks: 'Ranks & friends',
   community: 'Community',
   quests: 'Weekly quests',
