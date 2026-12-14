@@ -77,10 +77,43 @@ export function monthYear(iso: string): string {
   return `${d.toLocaleDateString(undefined, { month: 'short' })} ’${String(d.getFullYear()).slice(-2)}`;
 }
 
+/** Monday (YYYY-MM-DD) of the week a day falls in. */
+function mondayOf(day: string): string {
+  const d = new Date(day + 'T12:00:00');
+  return dayKey(addDays(d, -((d.getDay() + 6) % 7)));
+}
+
+export type Streak = {
+  /** Days in a row you did something. */
+  days: number;
+  /** True if this week's streak freeze hasn't been used yet. */
+  freezeReady: boolean;
+  /** Missed days that a freeze covered. */
+  frozen: string[];
+};
+
 /**
  * The app-wide streak: days in a row you did *something* (a habit, a workout
- * or a quest). Today still counts as "in progress" until midnight.
+ * or a quest). Today is "in progress" until midnight. Once a week (Mon–Sun) a
+ * single missed day is covered by a streak freeze, if you were active the day
+ * before it. Must match public.streak_of() in the social migration.
  */
-export function activeStreak(...days: string[][]): number {
-  return currentStreak(days.flat());
+export function streakOf(activeDays: string[], today: string = dayKey()): Streak {
+  const set = new Set(activeDays);
+  const usedWeeks = new Set<string>();
+  const frozen: string[] = [];
+  const prev = (day: string) => dayKey(addDays(new Date(day + 'T12:00:00'), -1));
+  let cur = set.has(today) ? today : prev(today);
+  let days = 0;
+  for (;;) {
+    if (set.has(cur)) {
+      days++;
+      cur = prev(cur);
+    } else if (!usedWeeks.has(mondayOf(cur)) && set.has(prev(cur))) {
+      usedWeeks.add(mondayOf(cur));
+      frozen.push(cur);
+      cur = prev(cur);
+    } else break;
+  }
+  return { days, freezeReady: !usedWeeks.has(mondayOf(today)), frozen };
 }

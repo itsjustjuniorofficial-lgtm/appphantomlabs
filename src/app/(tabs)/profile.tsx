@@ -1,27 +1,51 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { BadgeGrid } from '../../components/Badges';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
-import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
+import { BADGES } from '../../lib/badges';
 import { answerRows } from '../../lib/coach';
 import { bestStreak, monthYear } from '../../lib/dates';
 import { LEGACY_LABELS, list } from '../../lib/plan/answers';
 import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, scheduleDailyNudge, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
-import { colors, space, type } from '../../lib/theme';
+import { colors, radius, soft, space, type } from '../../lib/theme';
 import type { CheckIn } from '../../lib/types';
 
 /** Everything about you, so you can look back on how far you've come. */
 export default function Profile() {
-  const { user, checkIn, habits, goals, xpLog, totalXp, signOut, deleteAccount, weeklyReviews, weeklyReminder, setWeeklyReminder } =
-    useStore();
+  const {
+    user,
+    checkIn,
+    habits,
+    goals,
+    xpLog,
+    totalXp,
+    signOut,
+    deleteAccount,
+    weeklyReviews,
+    weeklyReminder,
+    setWeeklyReminder,
+    badges,
+    friends,
+    streak,
+    refreshSocial,
+  } = useStore();
+  useFocusEffect(
+    useCallback(() => {
+      refreshSocial().catch(() => {});
+    }, [refreshSocial])
+  );
+  const friendCount = friends.filter((f) => f.status === 'friend').length;
+  const requests = friends.filter((f) => f.status === 'incoming').length;
   const current = rankFor(totalXp);
 
   const totalCompletions = habits.reduce((n, h) => n + h.completions.length, 0);
-  const longest = habits.reduce((n, h) => Math.max(n, bestStreak(h.completions)), 0);
+  const longest = Math.max(streak.days, habits.reduce((n, h) => Math.max(n, bestStreak(h.completions)), 0));
   const activeDays = new Set(habits.flatMap((h) => h.completions)).size;
   const goalsDone = goals.filter((g) => g.completedAt).length;
   const recent = [...xpLog].reverse().slice(0, 15);
@@ -113,6 +137,24 @@ export default function Profile() {
           label="Member since"
           value={user ? monthYear(user.joined) : '-'}
         />
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Shortcut
+          icon="people"
+          color={colors.sleep}
+          label="Friends"
+          sub={requests ? `${requests} new` : String(friendCount)}
+          alert={requests > 0}
+          onPress={() => router.push('/friends')}
+        />
+        <Shortcut icon="images" color={colors.looks} label="Progress" sub="Private" onPress={() => router.push('/progress')} />
+        <Shortcut icon="share-social" color={colors.gold} label="My week" sub="Share" onPress={() => router.push('/recap')} />
+      </View>
+
+      <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{`${badges.length}/${BADGES.length}`}</Text>}>Badges</SectionLabel>
+      <Card>
+        <BadgeGrid earned={badges} showLocked />
       </Card>
 
       <SectionLabel>Rank ladder</SectionLabel>
@@ -270,7 +312,43 @@ function hourLabel(h: number): string {
   return h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h - 12}pm`;
 }
 
+function Shortcut({
+  icon,
+  color,
+  label,
+  sub,
+  alert,
+  onPress,
+}: {
+  icon: IconName;
+  color: string;
+  label: string;
+  sub: string;
+  alert?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} style={[styles.shortcut, { borderColor: soft(color, 0.4) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
+      <View style={[styles.shortcutIcon, { backgroundColor: soft(color, 0.18) }]}>
+        <Ionicons name={icon} size={20} color={color} />
+      </View>
+      <Text style={[type.body, { fontWeight: '700' }]}>{label}</Text>
+      <Text style={[type.small, { fontSize: 12 }, alert && { color: colors.danger, fontWeight: '700' }]}>{sub}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  shortcut: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+  },
+  shortcutIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hero: { alignItems: 'center', gap: 6, paddingVertical: space.md },
   bio: { textAlign: 'center', color: colors.textMuted, maxWidth: 320, marginTop: 4 },
   editBtn: {

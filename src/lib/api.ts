@@ -65,12 +65,15 @@ export async function createProfile(username: string, name: string, birthdate: s
   fail(error);
 }
 
-async function removeAllFiles(bucket: 'avatars' | 'proofs', userId: string) {
-  // Files are stored as "<user id>/<file>"; remove them in pages of 100.
+async function removeAllFiles(bucket: 'avatars' | 'proofs', folder: string, depth = 0): Promise<void> {
+  // Files are stored as "<user id>/<file>" (progress photos one folder deeper);
+  // remove them in pages of 100. Folders show up in the list with no id.
   for (;;) {
-    const { data } = await supabase.storage.from(bucket).list(userId, { limit: 100 });
-    if (!data?.length) return;
-    const { error } = await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`));
+    const { data } = await supabase.storage.from(bucket).list(folder, { limit: 100 });
+    const files = (data ?? []).filter((f) => f.id);
+    if (depth < 2) for (const sub of (data ?? []).filter((f) => !f.id)) await removeAllFiles(bucket, `${folder}/${sub.name}`, depth + 1);
+    if (!files.length) return;
+    const { error } = await supabase.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`));
     if (error) return;
   }
 }
@@ -161,9 +164,9 @@ function contentType(uri: string): string {
   return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
 }
 
-async function upload(bucket: 'avatars' | 'proofs', userId: string, uri: string): Promise<string> {
+async function upload(bucket: 'avatars' | 'proofs', userId: string, uri: string, folder?: string): Promise<string> {
   const type = contentType(uri);
-  const path = `${userId}/${uid()}.${type.split('/')[1]}`;
+  const path = `${userId}/${folder ? folder + '/' : ''}${uid()}.${type.split('/')[1]}`;
   const { error } = await supabase.storage.from(bucket).upload(path, await readBytes(uri), { contentType: type });
   fail(error);
   return path;
@@ -571,4 +574,128 @@ export async function askCoach(turns: CoachTurn[], context: string): Promise<Coa
   } catch {
     return { kind: 'offline' };
   }
+}
+
+// ─────────────────────── Friends, badges, progress photos ───────────────────────
+
+/** Friendly message when the social SQL file hasn't been run yet. */
+function socialMissing(error: { message: string } | null) {
+  if (error && /friend|badges_of|progress_photos|schema cache/i.test(error.message)) {
+    throw new ApiError('Friends, badges and progress photos aren’t switched on yet. Run the social SQL file in Supabase (see the README).');
+  }
+}
+
+export type FriendStatus = 'me' | 'friend' | 'incoming' | 'outgoing' | 'none';
+export type Friend = {
+  userId: string;
+  username: string;
+  name: string;
+  avatarUri?: string;
+  totalXp: number;
+  /** Only for friends and you. */
+  weekXp?: number;
+  streak?: number;
+  freezeReady?: boolean;
+  status: Exclude<FriendStatus, 'none'>;
+};
+
+export async function friendsOverview(): Promise<Friend[]> {
+  const { data, error } = await supabase.rpc('friends_overview');
+  socialMissing(error);
+  fail(error);
+  return (
+    (data ?? []) as {
+      user_id: string;
+      username: string;
+      display_name: string;
+      avatar_url: string | null;
+      total_xp: number;
+      week_xp: number | null;
+      streak: number | null;
+      freeze_ready: boolean | null;
+      status: Friend['status'];
+    }[]
+  ).map((r) => ({
+    userId: r.user_id,
+    username: r.username,
+    name: r.display_name,
+    avatarUri: r.avatar_url ?? undefined,
+    totalXp: r.total_xp,
+    weekXp: r.week_xp ?? undefined,
+    streak: r.streak ?? undefined,
+    freezeReady: r.freeze_ready ?? undefined,
+    status: r.status,
+  }));
+}
+
+export type FriendRequestResult = 'sent' | 'accepted' | 'already' | 'pending' | 'not-found' | 'self' | 'limit';
+
+export async function friendRequest(username: string): Promise<FriendRequestResult> {
+  const { data, error } = await supabase.rpc('friend_request', { p_username: username });
+  socialMissing(error);
+  fail(error);
+  return data as FriendRequestResult;
+}
+
+export async function friendRespond(userId: string, accept: boolean) {
+  const { error } = await supabase.rpc('friend_respond', { p_user: userId, p_accept: accept });
+  socialMissing(error);
+  fail(error);
+}
+
+export async function friendRemove(userId: string) {
+  const { error } = await supabase.rpc('friend_remove', { p_user: userId });
+  socialMissing(error);
+  fail(error);
+}
+
+/** Never throws: 'none' if it can't be checked. */
+export async function friendStatus(userId: string): Promise<FriendStatus> {
+  const { data, error } = await supabase.rpc('friend_status', { p_user: userId });
+  return error ? 'none' : (data as FriendStatus);
+}
+
+/** Badge keys someone has earned (see lib/badges.ts). Empty if badges aren't set up yet. */
+export async function badgesOf(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('badges_of', { p_user: userId });
+  return error ? [] : ((data as string[] | null) ?? []);
+}
+
+export type ProgressKind = 'face' | 'physique' | 'other';
+export type ProgressPhoto = { id: string; day: string; kind: ProgressKind; path: string; uri: string };
+
+export async function loadProgressPhotos(): Promise<ProgressPhoto[]> {
+  const { data, error } = await supabase.from('progress_photos').select('id, day, kind, path').order('day').order('created_at');
+  socialMissing(error);
+  fail(error);
+  const rows = (data ?? []) as { id: string; day: string; kind: ProgressKind; path: string }[];
+  if (!rows.length) return [];
+  const { data: signed } = await supabase.storage.from('proofs').createSignedUrls(
+    rows.map((r) => r.path),
+    60 * 60
+  );
+  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  return rows.filter((r) => urls.get(r.path)).map((r) => ({ ...r, uri: urls.get(r.path)! }));
+}
+
+export async function addProgressPhoto(userId: string, uri: string, kind: ProgressKind) {
+  const path = await upload('proofs', userId, uri, 'progress');
+  const { error } = await supabase.from('progress_photos').insert({ day: dayKey(), kind, path });
+  if (error) {
+    await supabase.storage.from('proofs').remove([path]);
+    if (/row-level security/i.test(error.message)) {
+      throw new ApiError(
+        kind === 'physique' ? 'Couldn’t save it. Body photos are 18+ only, and you can add 3 photos a day.' : 'That’s 3 progress photos today already. Come back tomorrow.'
+      );
+    }
+    socialMissing(error);
+    fail(error);
+  }
+}
+
+/** Deletes the photo file and its entry for good. */
+export async function deleteProgressPhoto(p: ProgressPhoto) {
+  await supabase.storage.from('proofs').remove([p.path]);
+  const { error } = await supabase.from('progress_photos').delete().eq('id', p.id);
+  fail(error);
 }

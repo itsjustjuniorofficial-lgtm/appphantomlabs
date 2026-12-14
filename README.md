@@ -48,10 +48,24 @@ Also:
   challenge a week (mile run, hike, swim, bike ride…), picked by the server.
   24 hours once started, one swap, photo needed, +105 XP.
 - **Daily streak** 🔥 on the Track screen: days in a row you did at least
-  one habit or workout, with a nudge when today isn't done yet.
+  one habit, workout or quest, with a nudge when today isn't done yet.
+  **Streak freeze** ❄️: one a week (Mon–Sun) saves a single missed day, so one
+  bad day doesn't wipe a long streak.
+- **Friends**: add people by username, accept requests, and race them on a
+  friends-only leaderboard (Ranks → Friends) that shows their weekly XP and
+  streak. Friends see nothing else about you.
+- **Badges**: 22 to unlock (7-day streak, first quest, 100 workouts, Gold
+  rank…), worked out by the server so they can't be faked. Shown on your
+  profile and on other people's.
+- **Progress photos** (You → Progress): a private timeline with a
+  before/after slider. Only you can see them. Body photos are 18+ only; under
+  18s get face and outfit photos.
+- **Weekly recap card** (You → My week, and after the Sunday check-in): an
+  image of your last 7 days (XP, streak, habits, workouts, badges, rank) to
+  share or save. Never shows weight or photos.
 - **Today's secret**: one research-backed tip a day on the Track screen.
-- **Celebrations**: confetti and a buzz for a perfect day (every habit done)
-  and for every new rank.
+- **Celebrations**: confetti and a buzz for a perfect day (every habit done),
+  every new rank and every new badge.
 - **Daily reminder** at a time you pick (You tab), with a different line each
   day of the week. Phone app only.
 
@@ -87,10 +101,15 @@ src/app/              screens (Expo Router: every file is a route)
   gym.tsx, diet.tsx   My Plan pages
   looks/              Looks page and its sections
   products/           top picks for one product category
+  friends.tsx         add friends, requests, your crew
+  progress.tsx        private progress photos + before/after slider
+  recap.tsx           shareable weekly recap card
 src/components/       shared UI pieces, forms and the coach chat
 src/lib/              theme, ranks, data store, coach logic, chat filter
   looks.ts            Looks tips, sources and product picks
   muscles.ts          which muscles each exercise trains, muscle ranks
+  badges.ts           every badge: name, icon, how to unlock
+  dates.ts            day keys and the streak (with the weekly freeze)
   supabase.ts         Supabase client
   api.ts              every database / storage call
 supabase/migrations/  the database: tables, security rules, XP logic
@@ -122,7 +141,10 @@ in the app or share it.
    and click **Run**. It adds the weekly coach quests.
 7. New query again: paste `supabase/migrations/20261218000000_coach_ai.sql`
    and click **Run**. It adds the daily AI message allowance.
-8. **AI coach** (optional; without it the coach answers from its library):
+8. New query again: paste `supabase/migrations/20261219000000_social.sql`
+   and click **Run**. It adds friends, the streak freeze, badges and progress
+   photos. Until it's run, those parts of the app say so and the rest works.
+9. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -135,7 +157,7 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-9. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+10. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -154,7 +176,13 @@ in the app or share it.
   with real muscle names.
 - Quests are picked by the server, last 24 hours, allow one swap, and pay
   once a week with a real photo.
-- Birthdays, habits, workouts, quests, XP history and proof photos are private to their owner.
+- Birthdays, habits, workouts, quests, XP history, proof photos and progress
+  photos are private to their owner.
+- Friend requests only go through database functions (30 a day, 200 friends
+  max); friends see each other's weekly XP and streak, nobody else does.
+- Streaks and badges are counted by the server from what you actually did.
+  Progress photos: 3 a day, dated today, in your own folder; body photos are
+  refused for under-18s by the database, not just hidden in the app.
 - The AI coach checks who's asking, reads their age from the database (so the
   under-18 rules can't be skipped), and spends one of their daily messages
   before calling the AI; only the Edge Function can touch that counter, and
@@ -167,8 +195,6 @@ in the app or share it.
   `src/lib/plan/`): exact exercises/sets/reps around injuries and equipment,
   3 meal days with a shopping list, swaps and a bedtime. Typed check-in
   answers are matched by keywords; only "Just talk" uses the real AI so far.
-- **Streak freeze**: the streak is worked out on the phone from your habits
-  and workouts; a "freeze" to save a missed day would need a server rule.
 - **Photo checks**: proof photos are stored but not checked, so someone could
   photograph something else. An AI check on the server would close this.
 - **Moderator tools**: reports are saved in `message_reports`; there's no

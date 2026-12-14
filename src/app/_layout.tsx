@@ -68,6 +68,9 @@ function RootNavigator() {
           <Stack.Screen name="looks/[section]" />
           <Stack.Screen name="products/[category]" />
           <Stack.Screen name="coach" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="friends" />
+          <Stack.Screen name="progress" />
+          <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
       {ready && checkIn ? <CoachButton /> : null}

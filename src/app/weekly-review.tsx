@@ -59,6 +59,7 @@ export default function WeeklyReviewScreen() {
       });
       router.back();
       if (adjust === 'rebuild') setTimeout(() => router.push('/check-in'), 300);
+      else setTimeout(() => router.push('/recap'), 300);
     } catch (e) {
       setError(errorText(e));
       setSaving(false);
