@@ -50,6 +50,32 @@ owner has to run each file by hand (README → "One-time setup").
 - Weekly quests, the real AI coach (Edge Function), daily/Sunday reminders,
   celebrations.
 
+## Right now (owner's priorities, 2026-12-14)
+
+- **Real users:** four of the owner's friends use the live app (website).
+  Treat the live data with care. Every migration must be safe on existing
+  rows.
+- **Goal:** get people using the app daily and building the habit.
+  **Payments and prizes are paused** for a couple of weeks; don't build them
+  unless asked.
+- **Don't run `plans.sql` on the live project yet.** Without it the app is in
+  "Early access" (`access.enabled = false`): everything is unlocked, with no
+  trial banner and no locks.
+  - If it was already run, extend everyone's trial instead:
+    `update public.private_profiles set trial_ends_at = now() + interval '90 days';`
+    and
+    `alter table public.private_profiles alter column trial_ends_at set default now() + interval '90 days';`
+- **iPhone app:** the owner is on iPhone. `eas.json`, the app icon/splash and
+  the iOS settings are ready. `docs/IPHONE.md` is the step-by-step for the
+  owner and a parent (Apple Developer account → `npx testflight` → TestFlight
+  link for friends).
+  - Not done yet: a native build has never been run. Check the first
+    TestFlight build carefully.
+  - After the first `npx testflight`, `app.json` gets an EAS project ID. Make
+    sure it's committed.
+- **Open question:** how to help new users find their way around (tour,
+  checklist, tips). See "Next up".
+
 ## Not confirmed with the owner
 
 - **Which SQL files has the owner actually run on the live Supabase?** The
@@ -62,13 +88,21 @@ owner has to run each file by hand (README → "One-time setup").
     `plan_expires_at` far in the future.
 - **Tier split**: the current perks per tier (README → "Plans") are a first
   guess. The owner said they'd decide the exact split later.
-- **Phone app**: the owner asked how to open it as an app.
-  - Answer given: "Add to Home Screen" for now. A real build needs EAS:
-    Android APK is free; iPhone needs a $99/yr Apple Developer account held
-    by an adult.
-  - Still waiting on: which phone they have. Then add `eas.json`.
 
 ## Next up (owner's ideas, not started)
+
+**Helping new users find everything** (proposed, waiting on the owner):
+- A "Getting started" checklist card on Home that teaches by doing: check off
+  a habit, open your gym plan, finish a workout, say hi in Community, add a
+  friend, ask the coach. It disappears when done.
+- A short 3–4 card welcome tour after the first check-in, explaining the tabs
+  and XP.
+
+**Before a public App Store release:** a privacy policy page, a "block user"
+option in community chat (Apple requires it for apps with user posts), and
+store screenshots. See `docs/IPHONE.md`.
+
+**Paused (owner said a couple of weeks):**
 
 **Payments**
 - Phone apps must use Apple/Google in-app purchases; RevenueCat is the usual
