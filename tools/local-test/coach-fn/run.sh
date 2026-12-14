@@ -19,7 +19,7 @@ SR=$(node -e '
 const c=require("crypto");const b=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
 const h=b({alg:"HS256",typ:"JWT"}),p=b({role:"service_role",exp:4102444800});
 console.log(h+"."+p+"."+c.createHmac("sha256","local-test-secret-that-is-at-least-32-chars-long").update(h+"."+p).digest("base64url"))')
-(cd "$FN" && SUPABASE_URL=http://localhost:4000 SUPABASE_SERVICE_ROLE_KEY=$SR ANTHROPIC_API_KEY=test-key ANTHROPIC_BASE_URL=http://localhost:4000 COACH_DAILY_LIMIT=3 DENO_NO_UPDATE_CHECK=1 DENO_DIR="$HERE/.bin/denocache" "$HERE/.bin/deno" run --node-modules-dir=none --allow-net --allow-env --allow-read index.ts > "$HERE/out/fn.log" 2>&1 &)
+(cd "$FN" && SUPABASE_URL=http://localhost:4000 SUPABASE_SERVICE_ROLE_KEY=$SR ANTHROPIC_API_KEY=test-key ANTHROPIC_BASE_URL=http://localhost:4000 COACH_DAILY_LIMIT=3 DENO_NO_UPDATE_CHECK=1 DENO_DIR="$HERE/.bin/denocache" "$HERE/.bin/deno" run --no-lock --node-modules-dir=none --allow-net --allow-env --allow-read index.ts > "$HERE/out/fn.log" 2>&1 &)
 for i in $(seq 1 90); do curl -s -o /dev/null -X OPTIONS http://localhost:8000 && break; sleep 1; done
 node coach-fn/test.mjs
 pkill -f "coach-fn/mock.mjs" || true; pkill -f "deno run" || true
