@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linkified } from '../../components/Linkified';
 import { Avatar, Card, ProgressBar, RankBadge, Stat } from '../../components/ui';
 import { getProfileByUsername } from '../../lib/api';
+import { monthYear } from '../../lib/dates';
 import { nextRank, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, space, type } from '../../lib/theme';
@@ -51,7 +52,7 @@ export default function PublicProfileScreen() {
           <Card style={{ flexDirection: 'row' }}>
             <Stat label="Total XP" value={profile.xp.toLocaleString()} />
             <Stat label="Rank" value={`${rankFor(profile.xp).tier}/10`} />
-            <Stat label="Joined" value={new Date(profile.joined).toLocaleDateString(undefined, { month: 'short', year: '2-digit' })} />
+            <Stat label="Joined" value={monthYear(profile.joined)} />
           </Card>
 
           <Card style={{ gap: space.sm }}>

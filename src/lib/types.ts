@@ -19,6 +19,7 @@ export type User = {
   birthdate: string; // YYYY-MM-DD
   avatarUri?: string;
   bio?: string;
+  joined: string; // ISO date the account was created
 };
 
 export type CheckIn = {
