@@ -58,3 +58,39 @@ export async function pickProgressPhoto(from: 'camera' | 'library'): Promise<Pho
   if (res.canceled || !res.assets?.[0]) return null;
   return { uri: keep(res.assets[0].uri) };
 }
+
+export type FacePhoto = { uri: string; base64: string; mediaType: string } | { error: string } | null;
+
+/**
+ * A face photo for the face check: square, small, and read as base64 so it can
+ * be sent once and then forgotten. It's never copied into the app's folder.
+ */
+export async function pickFacePhoto(from: 'camera' | 'library'): Promise<FacePhoto> {
+  if (from === 'camera' && Platform.OS !== 'web') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return { error: 'Camera access is off. Turn it on in Settings, or pick a photo from your library.' };
+  }
+  const options: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.3,
+    base64: true,
+    cameraType: ImagePicker.CameraType.front,
+  };
+  const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const a = res.canceled ? null : res.assets?.[0];
+  if (!a) return null;
+  let base64 = a.base64 ?? '';
+  let mediaType = a.mimeType ?? 'image/jpeg';
+  // On the web the picker gives a data: address instead.
+  const m = /^data:([^;]+);base64,(.*)$/.exec(base64 || a.uri);
+  if (m) {
+    mediaType = m[1];
+    base64 = m[2];
+  }
+  if (!base64) return { error: 'Couldn’t read that photo. Try another one.' };
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mediaType)) return { error: 'Use a JPG or PNG photo.' };
+  if (base64.length > 6_500_000) return { error: 'That photo is too big. Crop it closer to your face or pick a smaller one.' };
+  return { uri: a.uri, base64, mediaType };
+}

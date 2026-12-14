@@ -16,7 +16,7 @@ const WHY: Record<Feature, string> = {
   progress: 'Private before/after photos so you can see the change.',
   recap: 'A good-looking card of your week to share.',
   diet: 'Your daily calories and macros, a food list, meal ideas and easy swaps built around you.',
-  looks: 'Skin, hair, teeth, style and posture: what actually works.',
+  looks: 'Your glow-up plan: skin, hair, teeth, tan, colors and scent, with the products that work.',
   coach_ai: 'Ask anything and get answers built around your plan.',
   products: 'The best products for your skin and hair, and what to avoid.',
 };

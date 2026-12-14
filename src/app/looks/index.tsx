@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LockedScreen } from '../../components/Locked';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LooksProfileCard, SourceList, TipCard, sourceNumbers } from '../../components/LooksBits';
 import { BackHeader, Card, Screen, SectionLabel, type IconName } from '../../components/ui';
-import { AVOID, looksProfile, PRODUCTS, SECTIONS, skinRoutine } from '../../lib/looks';
+import { colorSeason } from '../../lib/colors';
+import { AVOID, glowUpPlan, looksProfile, PRODUCTS, SECTIONS, skinRoutine } from '../../lib/looks';
+import { scentProfileFor } from '../../lib/scents';
 import { useStore } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 
@@ -14,6 +16,9 @@ function LooksScreenUnlocked() {
   const profile = looksProfile(checkIn);
   const routine = skinRoutine(profile);
   const avoidRefs = sourceNumbers(AVOID);
+  const plan = glowUpPlan(profile);
+  const season = colorSeason(profile);
+  const scent = scentProfileFor(profile.scent);
 
   return (
     <Screen>
@@ -23,6 +28,76 @@ function LooksScreenUnlocked() {
       </Text>
 
       <LooksProfileCard profile={profile} />
+
+      {/* ── Glow-up plan ── */}
+      <SectionLabel>Your glow-up plan</SectionLabel>
+      <Card style={{ padding: 0 }}>
+        {plan.map((step, i) => (
+          <Pressable
+            key={step.title}
+            onPress={() => router.push(step.href as Href)}
+            style={[styles.planRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel={step.title}
+          >
+            <View style={styles.planNum}>
+              <Text style={{ color: colors.accent, fontWeight: '800' }}>{i + 1}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.heading}>{step.title}</Text>
+              <Text style={[type.small, { fontSize: 12 }]}>{step.why}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+          </Pressable>
+        ))}
+      </Card>
+
+      {/* ── Face check ── */}
+      <Pressable onPress={() => router.push('/looks/face-check')} accessibilityRole="button" accessibilityLabel="Face check">
+        <Card style={[styles.row, { gap: space.md, borderColor: colors.accent + '55' }]}>
+          <Ionicons name="scan-outline" size={28} color={colors.accent} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.heading}>Face check</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>Send a selfie, get what’s working and what to work on. No score, ever.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+        </Card>
+      </Pressable>
+
+      {/* ── Colors and scent ── */}
+      <View style={styles.grid}>
+        <Pressable
+          onPress={() => router.push('/looks/colors')}
+          style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Your colors"
+        >
+          <Ionicons name="color-palette-outline" size={22} color={colors.accent} />
+          <Text style={type.heading}>Your colors</Text>
+          {season ? (
+            <View style={styles.swatches}>
+              {season.best.slice(0, 5).map((c) => (
+                <View key={c.hex} style={[styles.swatch, { backgroundColor: c.hex }]} />
+              ))}
+            </View>
+          ) : null}
+          <Text style={[type.small, { fontSize: 12 }]} numberOfLines={2}>
+            {season ? season.title : 'Find the colors that make your skin pop'}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/looks/scent')}
+          style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Your scent"
+        >
+          <Ionicons name="flask-outline" size={22} color={colors.accent} />
+          <Text style={type.heading}>Your scent</Text>
+          <Text style={[type.small, { fontSize: 12 }]} numberOfLines={3}>
+            {scent ? `${scent.title}: cologne, body wash and lotion that match` : 'Cologne, body wash and lotion that match'}
+          </Text>
+        </Pressable>
+      </View>
 
       {/* ── Routine at a glance ── */}
       <SectionLabel>Your skin routine</SectionLabel>
@@ -118,6 +193,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  planRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 12 },
+  planNum: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent + '22',
+  },
+  swatches: { flexDirection: 'row', gap: 4 },
+  swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.border },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
 });
 

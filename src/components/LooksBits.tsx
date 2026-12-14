@@ -1,7 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { FACIAL_HAIR, HAIR_CONCERNS, HAIR_TYPES, SKIN_CONCERNS, SKIN_TYPES, SOURCES, type LooksProfile, type Tip } from '../lib/looks';
+import {
+  EYE_COLORS,
+  FACIAL_HAIR,
+  HAIR_COLORS,
+  HAIR_CONCERNS,
+  HAIR_TYPES,
+  LOOKS_EFFORT,
+  LOOKS_WILLING,
+  SCENTS,
+  SKIN_CONCERNS,
+  SKIN_TYPES,
+  SOURCES,
+  SUN_REACT,
+  SUN_TAN,
+  VEINS,
+  type LooksProfile,
+  type Tip,
+} from '../lib/looks';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import { Button, Card, Chip } from './ui';
@@ -92,10 +109,25 @@ function PickMany({ label, options, value, onChange }: { label: string; options:
 }
 
 /** Skin and hair profile: shows a summary, or the pickers while editing. */
-export function LooksProfileCard({ profile }: { profile: LooksProfile }) {
+const one = (v?: string) => (v ? [v] : []);
+
+/**
+ * Your looks profile: skin, hair, and the answers behind your glow-up plan,
+ * colors, tan and scent. Saving redoes the check-in with these answers, so
+ * the whole plan stays in step.
+ */
+export function LooksProfileCard({ profile, startEditing }: { profile: LooksProfile; startEditing?: boolean }) {
   const { checkIn, completeCheckIn } = useStore();
   const empty = !profile.skinType && !profile.hairType;
-  const [editing, setEditing] = useState(empty);
+  const [editing, setEditing] = useState(empty || !!startEditing);
+  const [effort, setEffort] = useState<string[]>(one(profile.effort));
+  const [willing, setWilling] = useState<string[]>(profile.willing);
+  const [sunTan, setSunTan] = useState<string[]>(one(profile.sunTan));
+  const [sunReact, setSunReact] = useState<string[]>(one(profile.sunReact));
+  const [veins, setVeins] = useState<string[]>(one(profile.veins));
+  const [hairColor, setHairColor] = useState<string[]>(one(profile.hairColor));
+  const [eyeColor, setEyeColor] = useState<string[]>(one(profile.eyeColor));
+  const [scent, setScent] = useState<string[]>(one(profile.scent));
   const [skin, setSkin] = useState<string[]>(profile.skinType ? [profile.skinType] : []);
   const [skinC, setSkinC] = useState<string[]>(profile.skinConcerns);
   const [hair, setHair] = useState<string[]>(profile.hairType ? [profile.hairType] : []);
@@ -118,6 +150,14 @@ export function LooksProfileCard({ profile }: { profile: LooksProfile }) {
         hairType: hair[0] ?? '',
         hairConcerns: hairC.length ? hairC : ['None'],
         facialHair: facial[0] ?? '',
+        looksEffort: effort[0] ?? '',
+        looksWilling: willing,
+        sunTan: sunTan[0] ?? '',
+        sunReact: sunReact[0] ?? '',
+        veins: veins[0] ?? '',
+        hairColor: hairColor[0] ?? '',
+        eyeColor: eyeColor[0] ?? '',
+        scent: scent[0] ?? '',
         completedAt: new Date().toISOString(),
       });
       setEditing(false);
@@ -133,11 +173,15 @@ export function LooksProfileCard({ profile }: { profile: LooksProfile }) {
       ['Skin', [profile.skinType, ...profile.skinConcerns].filter(Boolean).join(' · ') || 'Not set'],
       ['Hair', [profile.hairType, ...profile.hairConcerns].filter(Boolean).join(' · ') || 'Not set'],
       ['Facial hair', profile.facialHair || 'Not set'],
+      ['Going for', [profile.effort, ...profile.willing].filter(Boolean).join(' · ') || 'Not set'],
+      ['Sun', [profile.sunTan, profile.sunReact].filter(Boolean).join(' · ') || 'Not set'],
+      ['Colors', [profile.veins && `${profile.veins} veins`, profile.hairColor && `${profile.hairColor} hair`, profile.eyeColor && `${profile.eyeColor} eyes`].filter(Boolean).join(' · ') || 'Not set'],
+      ['Scent', profile.scent || 'Not set'],
     ];
     return (
       <Card style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[type.label, { flex: 1 }]}>Your skin & hair</Text>
+          <Text style={[type.label, { flex: 1 }]}>Your looks profile</Text>
           <Text onPress={() => setEditing(true)} style={{ color: colors.accent, fontWeight: '600' }} accessibilityRole="button">
             Edit
           </Text>
@@ -157,7 +201,7 @@ export function LooksProfileCard({ profile }: { profile: LooksProfile }) {
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
         <Ionicons name="sparkles" size={18} color={colors.accent} style={{ marginTop: 2 }} />
         <Text style={[type.body, { flex: 1 }]}>
-          Tell me about your skin and hair and everything on this page (routine, products, tips) gets tailored to you.
+          Tell me about your skin, hair, colors and style, and everything in Looks (routine, colors, tan, scent, products) gets tailored to you.
         </Text>
       </View>
       <Pick label="Skin type (by midday)" options={SKIN_TYPES} value={skin} onChange={setSkin} />
@@ -168,12 +212,20 @@ export function LooksProfileCard({ profile }: { profile: LooksProfile }) {
       <Pick label="Hair type" options={HAIR_TYPES} value={hair} onChange={setHair} />
       <PickMany label="Hair concerns" options={HAIR_CONCERNS} value={hairC} onChange={setHairC} />
       <Pick label="Facial hair" options={FACIAL_HAIR} value={facial} onChange={setFacial} />
+      <Pick label="How far do you want to go?" options={LOOKS_EFFORT} value={effort} onChange={setEffort} />
+      <PickMany label="What are you up for?" options={LOOKS_WILLING} value={willing} onChange={setWilling} />
+      <Pick label="Tan" options={SUN_TAN} value={sunTan} onChange={setSunTan} />
+      <Pick label="Your skin in the sun" options={SUN_REACT} value={sunReact} onChange={setSunReact} />
+      <Pick label="Wrist veins in daylight (for your colors)" options={VEINS} value={veins} onChange={setVeins} />
+      <Pick label="Natural hair color" options={HAIR_COLORS} value={hairColor} onChange={setHairColor} />
+      <Pick label="Eye color" options={EYE_COLORS} value={eyeColor} onChange={setEyeColor} />
+      <Pick label="Your scent" options={SCENTS} value={scent} onChange={setScent} />
       {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
       {saving ? (
         <ActivityIndicator color={colors.primary} />
       ) : (
         <View style={{ gap: space.sm }}>
-          <Button label="Save" onPress={save} disabled={!skin.length && !hair.length} />
+          <Button label="Save" onPress={save} disabled={!skin.length && !hair.length && !veins.length && !scent.length} />
           {!empty ? <Button label="Cancel" variant="ghost" onPress={() => setEditing(false)} /> : null}
         </View>
       )}

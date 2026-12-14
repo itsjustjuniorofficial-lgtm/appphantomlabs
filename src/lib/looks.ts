@@ -14,6 +14,14 @@ export const SKIN_CONCERNS = ['Acne / breakouts', 'Dark marks', 'Redness', 'Dry 
 export const HAIR_TYPES = ['Straight', 'Wavy', 'Curly', 'Coily'] as const;
 export const HAIR_CONCERNS = ['Dandruff', 'Frizz / dry', 'Oily scalp', 'Thinning', 'None'];
 export const FACIAL_HAIR = ['Can’t grow much yet', 'Patchy', 'Full beard', 'I keep it shaved', 'Not for me'];
+export const LOOKS_EFFORT = ['Just the basics', 'Pretty serious', 'All in: full glow-up'];
+export const LOOKS_WILLING = ['Daily skincare', 'Whiten my teeth', 'Get a tan', 'New haircut', 'Better clothes & colors', 'Smell good every day', 'Clean up brows & facial hair'];
+export const SUN_TAN = ['Already tan', 'Pale, want a tan', 'Pale, happy with it', 'In between'];
+export const SUN_REACT = ['Burns easily, barely tans', 'Burns a little, then tans', 'Tans easily, rarely burns', 'Deep skin, almost never burns'];
+export const VEINS = ['Blue or purple', 'Green or olive', 'A mix / can’t tell'];
+export const HAIR_COLORS = ['Black', 'Dark brown', 'Light brown', 'Blonde', 'Red / auburn'];
+export const EYE_COLORS = ['Dark brown', 'Light brown / hazel', 'Green', 'Blue / gray'];
+export const SCENTS = ['Vanilla & sweet', 'Bourbon & whiskey', 'Tobacco & smoky', 'Fresh & clean'];
 
 export type SkinType = (typeof SKIN_TYPES)[number];
 export type HairType = (typeof HAIR_TYPES)[number];
@@ -24,10 +32,19 @@ export type LooksProfile = {
   hairType?: HairType;
   hairConcerns: string[];
   facialHair?: string;
+  /** How far they want to go, what they're up for, and the answers behind colors, tan and scent. */
+  effort?: string;
+  willing: string[];
+  sunTan?: string;
+  sunReact?: string;
+  veins?: string;
+  hairColor?: string;
+  eyeColor?: string;
+  scent?: string;
 };
 
 export function looksProfile(a: Answers | null | undefined): LooksProfile {
-  if (!a) return { skinConcerns: [], hairConcerns: [] };
+  if (!a) return { skinConcerns: [], hairConcerns: [], willing: [] };
   const skin = SKIN_TYPES.find((t) => t === str(a, 'skinType'));
   const hair = HAIR_TYPES.find((t) => t === str(a, 'hairType'));
   return {
@@ -36,6 +53,14 @@ export function looksProfile(a: Answers | null | undefined): LooksProfile {
     hairType: hair,
     hairConcerns: list(a, 'hairConcerns').filter((c) => c !== 'None'),
     facialHair: str(a, 'facialHair') || undefined,
+    effort: str(a, 'looksEffort') || undefined,
+    willing: list(a, 'looksWilling'),
+    sunTan: str(a, 'sunTan') || undefined,
+    sunReact: str(a, 'sunReact') || undefined,
+    veins: str(a, 'veins') || undefined,
+    hairColor: str(a, 'hairColor') || undefined,
+    eyeColor: str(a, 'eyeColor') || undefined,
+    scent: str(a, 'scent') || undefined,
   };
 }
 
@@ -105,6 +130,8 @@ export const SOURCES: Record<string, string> = {
     'Boniol M, et al. Cutaneous melanoma attributable to sunbed use: systematic review and meta-analysis. BMJ 2012;345:e4757.',
   aad: 'American Academy of Dermatology (aad.org) patient guidance.',
   ada: 'American Dental Association (ada.org / MouthHealthy) guidance.',
+  fda_sunless: 'U.S. Food and Drug Administration. Sunless tanners & bronzers (fda.gov consumer guidance).',
+  fda_eyedrops: 'U.S. Food and Drug Administration. Over-the-counter eye drop labeling and safety guidance (fda.gov).',
 };
 
 // ─────────────────────────────── Tips ───────────────────────────────
@@ -117,7 +144,7 @@ export type Tip = {
   adultsOnly?: boolean;
 };
 
-export type SectionId = 'skin' | 'sleep' | 'food' | 'eyes' | 'mouth' | 'teeth' | 'facialHair' | 'hair' | 'body';
+export type SectionId = 'skin' | 'tan' | 'sleep' | 'food' | 'eyes' | 'mouth' | 'teeth' | 'facialHair' | 'hair' | 'body';
 
 export type Section = {
   id: SectionId;
@@ -130,12 +157,13 @@ export type Section = {
 
 export const SECTIONS: Section[] = [
   { id: 'skin', title: 'Skin', icon: 'sparkles-outline', blurb: 'Your morning and night routine', products: ['cleansers', 'moisturizers', 'sunscreen', 'acne'] },
+  { id: 'tan', title: 'Tan', icon: 'sunny-outline', blurb: 'Get color without burning', products: ['tanning'] },
   { id: 'sleep', title: 'Sleep', icon: 'moon-outline', blurb: 'The cheapest glow-up there is' },
   { id: 'food', title: 'Food', icon: 'nutrition-outline', blurb: 'What you eat shows on your face' },
-  { id: 'eyes', title: 'Eye area', icon: 'eye-outline', blurb: 'Dark circles, puffiness, brows' },
-  { id: 'mouth', title: 'Mouth & lips', icon: 'happy-outline', blurb: 'Lips, breath and breathing', products: ['lips'] },
-  { id: 'teeth', title: 'Teeth', icon: 'medical-outline', blurb: 'Whiter, healthier teeth', products: ['teeth'] },
-  { id: 'facialHair', title: 'Facial hair', icon: 'cut-outline', blurb: 'Shaving, beards and razor bumps', products: ['shaving'] },
+  { id: 'eyes', title: 'Eye area', icon: 'eye-outline', blurb: 'Whiter eyes, dark circles, puffiness', products: ['eyedrops'] },
+  { id: 'mouth', title: 'Mouth & lips', icon: 'happy-outline', blurb: 'Pinker, smoother lips and fresh breath', products: ['lips'] },
+  { id: 'teeth', title: 'Teeth', icon: 'medical-outline', blurb: 'Whiter, healthier teeth', products: ['whitening', 'teeth'] },
+  { id: 'facialHair', title: 'Facial hair', icon: 'cut-outline', blurb: 'Shaving, beards, brows and razor bumps', products: ['shaving'] },
   { id: 'hair', title: 'Hair', icon: 'water-outline', blurb: 'Care for your hair type', products: ['hair'] },
   { id: 'body', title: 'Body & grooming', icon: 'body-outline', blurb: 'Smell good, clear skin everywhere', products: ['body'] },
 ];
@@ -146,6 +174,21 @@ export const AVOID: Tip[] = [
     title: 'Tanning beds',
     body: 'Starting sunbeds before age 35 raised melanoma risk by about 59% in a large review. A tan is skin damage. Use self-tanner if you want color.',
     sources: ['boniol2012'],
+  },
+  {
+    title: 'Melanotan, tanning nasal sprays and tanning shots',
+    body: 'Sold online as “tan without the sun”. They’re unapproved drugs: no quality control, side effects like nausea and changing moles, and doctors warn against them. Self-tanner does the job safely.',
+    sources: ['fda_sunless'],
+  },
+  {
+    title: 'Redness eye drops every day',
+    body: 'Old-school whitening drops (tetrahydrozoline, like original Visine) shrink blood vessels, and when they wear off the redness can come back worse, so you need them more. Fine once in a while; not daily.',
+    sources: ['fda_eyedrops'],
+  },
+  {
+    title: 'Lemon juice, toothpaste or baking soda on your face or lips',
+    body: 'Popular “hacks” that irritate and can burn skin. They don’t lighten or clear anything safely.',
+    sources: ['aad'],
   },
   {
     title: '“Bone smashing” or hitting your face',
@@ -585,6 +628,11 @@ export const FOOD_TIPS: Tip[] = [
 
 export const EYE_TIPS: Tip[] = [
   {
+    title: 'Whiter eyes',
+    body: 'Red eyes mostly come from short sleep, dry eyes and staring at screens. Sleep first, look away from your screen every 20 minutes, and use lubricating drops (artificial tears) when they feel dry. Low-dose brimonidine drops (Lumify) whiten for a few hours; save them for photos or big days. Eyes that are always red or hurt: see a doctor.',
+    sources: ['sundelin2013', 'fda_eyedrops'],
+  },
+  {
     title: 'Know your dark-circle type',
     body: 'Brown circles are pigment (helped by sunscreen and niacinamide). Blue/purple are thin skin showing blood vessels (helped by sleep). Shadows are from shape (lighting, not creams).',
     sources: ['vrcek2016'],
@@ -612,6 +660,11 @@ export const EYE_TIPS: Tip[] = [
 ];
 
 export const MOUTH_TIPS: Tip[] = [
+  {
+    title: 'Pinker, smoother lips',
+    body: 'Lips look pinker when they’re smooth and hydrated. 1–2 times a week, gently scrub with a sugar lip scrub (or sugar mixed with Vaseline), then seal with ointment. Balm with SPF during the day, Vaseline at night. Vaping and smoking darken lips over time.',
+    sources: ['aad'],
+  },
   {
     title: 'Lip balm with SPF 30',
     body: 'Lips burn too, and sun damage on the lower lip builds up over years. Reapply when you reapply sunscreen.',
@@ -710,8 +763,57 @@ export const BODY_TIPS: Tip[] = [
   },
 ];
 
+export function tanTips(p: LooksProfile): Tip[] {
+  const burns = /burns easily/i.test(p.sunReact ?? '');
+  const wants = /want a tan/i.test(p.sunTan ?? '') || p.willing.includes('Get a tan');
+  const happyPale = /happy with it/i.test(p.sunTan ?? '');
+  const tips: Tip[] = [];
+  if (happyPale) {
+    tips.push({
+      title: 'Pale is a look',
+      body: 'Clear, even skin looks better than a tan on damaged skin. Keep your sunscreen habit and pick clothes from your colors page; that does more than a tan would.',
+      sources: ['hughes2013'],
+    });
+  }
+  tips.push(
+    {
+      title: 'Self-tanner is the safe tan',
+      body: 'Self-tanners use DHA, which reacts with the very top layer of your skin to turn it brown. No sun damage, and it fades in about a week as that layer sheds.',
+      sources: ['fda_sunless'],
+    },
+    {
+      title: wants ? 'Start with a gradual tanning lotion' : 'Want a little color? Start gradual',
+      body: 'A gradual lotion (like Jergens Natural Glow) adds a shade every day or two, so mistakes are almost impossible. Once you like it, move to a foam or mousse for a deeper tan.',
+      sources: ['aad'],
+    },
+    {
+      title: 'How to apply with no streaks',
+      body: 'Exfoliate the night before. Shave a few hours before, not after. Put plain lotion on elbows, knees, ankles and knuckles so they don’t go dark. Apply with a tanning mitt in thin layers, blend into your wrists and ankles, and wash your palms right after. Don’t sweat or shower for about 8 hours.',
+      sources: ['aad'],
+    },
+    {
+      title: 'Your face: drops in your moisturizer',
+      body: 'Mix 2–4 tanning drops into your night moisturizer and spread it evenly, including your ears and neck. Add a drop or two to deepen it.',
+      sources: ['aad'],
+    },
+    {
+      title: 'A tan isn’t sunscreen',
+      body: `Self-tan gives zero sun protection, and a sun tan only gives about SPF 3. Keep wearing SPF 30 outside.${burns ? ' Your skin burns before it tans, so skip sun tanning completely: self-tanner only.' : ''}`,
+      sources: ['hughes2013', 'aad'],
+    },
+    {
+      title: 'Spray tans: protect your eyes, nose and lips',
+      body: 'DHA isn’t approved for breathing in or for eyes and lips. At a spray tan, wear the goggles and nose plugs they offer and keep your mouth closed.',
+      sources: ['fda_sunless'],
+    },
+  );
+  return tips;
+}
+
 export function tipsFor(id: SectionId, p: LooksProfile, adult: boolean): Tip[] {
   switch (id) {
+    case 'tan':
+      return tanTips(p);
     case 'skin':
       return skinTips(p, adult);
     case 'sleep':
@@ -744,6 +846,8 @@ export type Product = {
   price: Price;
   /** Extra warning, e.g. age or prescription notes. */
   note?: string;
+  /** Phantom pick: a favorite of the Phantom Labs team. */
+  pick?: boolean;
 };
 
 export type ProductCategory = { id: string; title: string; icon: string; intro: string; products: Product[] };
@@ -755,6 +859,7 @@ export const PRODUCTS: ProductCategory[] = [
     icon: 'water-outline',
     intro: 'Wash morning and night with lukewarm water. Gentle beats harsh: you want clean, not squeaky.',
     products: [
+      { name: 'Based Body Works Face Wash', why: 'Made for guys, simple to use, and a Phantom Labs team favorite.', for: [], price: '$', pick: true },
       { name: 'CeraVe Hydrating Facial Cleanser', why: 'Ceramides and hyaluronic acid; cleans without stripping.', for: ['Dry', 'Normal', 'Sensitive'], price: '$' },
       { name: 'CeraVe Foaming Facial Cleanser', why: 'Removes oil with niacinamide and ceramides so it doesn’t dry you out.', for: ['Oily', 'Combination'], price: '$' },
       { name: 'Vanicream Gentle Facial Cleanser', why: 'No fragrance, dyes or common irritants. Very low reaction risk.', for: ['Sensitive', 'Dry'], price: '$' },
@@ -827,6 +932,9 @@ export const PRODUCTS: ProductCategory[] = [
       { name: 'Aquaphor Lip Protectant + Sunscreen SPF 30', why: 'Healing ointment with sun protection.', for: [], price: '$' },
       { name: 'Vaseline Original Petroleum Jelly', why: 'The simplest, most effective seal for dry lips overnight.', for: [], price: '$' },
       { name: 'CeraVe Healing Ointment', why: 'Petrolatum plus ceramides for cracked lips.', for: [], price: '$' },
+      { name: 'Sara Happ The Lip Scrub', why: 'Sugar scrub that smooths flaky lips so they look pinker. 1–2× a week.', for: [], price: '$$', note: 'Gentle pressure only.' },
+      { name: 'DIY scrub: sugar + a little Vaseline', why: 'Does the same as a store scrub for almost nothing. Rub gently for 30 seconds, wipe off, then ointment.', for: [], price: '$' },
+      { name: 'Vaseline Lip Therapy Rosy Lips', why: 'Petroleum jelly with a subtle pink tint. Hydrates and evens out lip color.', for: [], price: '$' },
       { name: 'Laneige Lip Sleeping Mask', why: 'Thick overnight mask; nice, but plain ointment does the same job.', for: [], price: '$$', note: 'Contains fragrance.' },
     ],
   },
@@ -842,8 +950,47 @@ export const PRODUCTS: ProductCategory[] = [
       { name: 'Philips Sonicare 4100', why: 'Sonic brush with a timer and pressure sensor.', for: [], price: '$$' },
       { name: 'GUM Soft-Picks or TePe interdental brushes', why: 'Easiest way to clean between teeth daily.', for: [], price: '$' },
       { name: 'Waterpik Aquarius Water Flosser', why: 'Great if you have braces or hate flossing.', for: [], price: '$$$' },
-      { name: 'Crest 3D Whitestrips', why: 'Peroxide strips that really whiten.', for: [], price: '$$', note: 'Teens: ask your dentist first. Stop if teeth get sensitive.' },
       { name: 'Stainless steel tongue scraper', why: 'Helps fresh breath. Cheap and easy.', for: [], price: '$' },
+    ],
+  },
+  {
+    id: 'whitening',
+    title: 'Teeth whitening',
+    icon: 'sparkles-outline',
+    intro: 'Pick one: strips whiten the most, whitening toothpaste is the gentle start. Teens: ask your dentist before strips. Whitening doesn’t change fillings or crowns.',
+    products: [
+      { name: 'Crest 3D Whitestrips Classic Vivid', why: 'The easy starter strips: 30 minutes a day for 10 days.', for: [], price: '$$', note: 'Teens: ask your dentist first. Stop if teeth get sensitive.' },
+      { name: 'Crest 3D Whitestrips Professional Effects', why: 'Stronger strips for a bigger change over 20 days.', for: [], price: '$$', note: 'More sensitivity than the starter strips. Teens: ask your dentist first.' },
+      { name: 'Colgate Optic White Pro Series toothpaste', why: '5% hydrogen peroxide paste: the strongest whitening toothpaste. Brush 2 minutes.', for: [], price: '$' },
+      { name: 'Crest 3D White Brilliance toothpaste', why: 'Polishes off surface stains from coffee, soda and food. Still has fluoride.', for: [], price: '$' },
+      { name: 'Sensodyne Extra Whitening', why: 'Whitening paste for sensitive teeth.', for: [], price: '$' },
+      { name: 'Arm & Hammer Advance White', why: 'Baking soda paste with fluoride. Cheap stain remover.', for: [], price: '$' },
+    ],
+  },
+  {
+    id: 'tanning',
+    title: 'Self-tanners',
+    icon: 'sunny-outline',
+    intro: 'Safe color with no sun. Start gradual, use a mitt, and remember: none of these are sunscreen.',
+    products: [
+      { name: 'Jergens Natural Glow Daily Moisturizer', why: 'Gradual tan in a lotion. The easiest, most forgiving start.', for: [], price: '$' },
+      { name: 'Bondi Sands Self Tanning Foam', why: 'Quick-drying foam for a real tan in one go. Comes in light to dark.', for: [], price: '$' },
+      { name: 'St. Tropez Self Tan Classic Bronzing Mousse', why: 'Classic mousse with a guide color so you see where it’s going.', for: [], price: '$$' },
+      { name: 'Isle of Paradise Self-Tanning Drops', why: 'Mix into your moisturizer for face or body. More drops = darker.', for: [], price: '$$' },
+      { name: 'Tan-Luxe The Face drops', why: 'Face drops that blend into your night moisturizer.', for: [], price: '$$' },
+      { name: 'Any self-tanning mitt', why: 'Stops orange palms and streaks. Don’t skip it.', for: [], price: '$' },
+    ],
+  },
+  {
+    id: 'eyedrops',
+    title: 'Eye drops',
+    icon: 'eye-outline',
+    intro: 'Lubricating drops are fine every day. Whitening drops are for photos and big days, not daily. Red, painful or itchy eyes that last: see a doctor.',
+    products: [
+      { name: 'Lumify Redness Reliever Eye Drops', why: 'Low-dose brimonidine whitens the eyes for hours, with less rebound than older drops.', for: [], price: '$$', note: 'Occasional use. Follow the label.' },
+      { name: 'Systane Ultra lubricant eye drops', why: 'Artificial tears for dry, tired screen eyes. Safe to use daily.', for: [], price: '$' },
+      { name: 'Refresh Tears lubricant eye drops', why: 'Another gentle daily lubricant.', for: [], price: '$' },
+      { name: 'Refresh Relieva PF (preservative-free)', why: 'For sensitive eyes or using drops several times a day.', for: [], price: '$$' },
     ],
   },
   {
@@ -852,11 +999,14 @@ export const PRODUCTS: ProductCategory[] = [
     icon: 'cut-outline',
     intro: 'Fewer blades and a little stubble = fewer razor bumps.',
     products: [
+      { name: 'Manscaped The Plow 2.0 razor', why: 'Sharp, smooth cartridge razor with a comfortable handle. A Phantom Labs team favorite.', for: [], price: '$$', pick: true },
+      { name: 'Manscaped The Lawn Mower 5.0 Ultra', why: 'Waterproof body trimmer with a guard that protects your skin. Also a team favorite.', for: [], price: '$$$', pick: true },
       { name: 'Philips Norelco OneBlade', why: 'Trims or shaves close without cutting below the skin, so fewer ingrown hairs.', for: ['Curly', 'Coily'], price: '$$' },
       { name: 'Bevel Safety Razor', why: 'Single blade made for curly, bump-prone beards.', for: ['Curly', 'Coily'], price: '$$' },
       { name: 'Gillette SkinGuard', why: 'Cartridge razor designed for sensitive, bump-prone skin.', for: [], price: '$' },
       { name: 'Cremo Shave Cream', why: 'Slick, cushiony shave with little product.', for: [], price: '$' },
       { name: 'Philips Norelco Multigroom', why: 'Beard, neckline and hair trimming in one.', for: [], price: '$$' },
+      { name: 'Tweezerman Slant Tweezer', why: 'Clean up stray brow hairs between the brows and underneath. Keep the natural shape; don’t over-pluck.', for: [], price: '$' },
       { name: 'Tend Skin', why: 'Helps calm razor bumps after shaving.', for: [], price: '$$', note: 'Contains aspirin-like salicylate; skip if allergic.' },
     ],
   },
@@ -866,6 +1016,7 @@ export const PRODUCTS: ProductCategory[] = [
     icon: 'water-outline',
     intro: 'Match the product to your hair type and scalp. Your scalp needs shampoo; your ends need conditioner.',
     products: [
+      { name: 'Based Body Works Shampoo & Conditioner', why: 'Clean, simple wash and conditioner for guys. A Phantom Labs team favorite.', for: [], price: '$$', pick: true },
       { name: 'Nizoral Anti-Dandruff Shampoo (ketoconazole 1%)', why: 'Antifungal shampoo with strong evidence for dandruff.', for: [], price: '$$', note: 'Leave on 3–5 min. 2× a week.' },
       { name: 'Head & Shoulders Classic Clean', why: 'Zinc pyrithione, cheap, proven for flakes.', for: ['Straight', 'Wavy'], price: '$' },
       { name: 'Vanicream Free & Clear Shampoo', why: 'For an itchy, sensitive scalp. No fragrance.', for: [], price: '$' },
@@ -882,6 +1033,7 @@ export const PRODUCTS: ProductCategory[] = [
     icon: 'body-outline',
     intro: 'Clean skin, good smell, clear back.',
     products: [
+      { name: 'Based Body Works Body Wash', why: 'Good everyday body wash that smells great. A Phantom Labs team favorite.', for: [], price: '$', pick: true },
       { name: 'PanOxyl Acne Foaming Wash 10%', why: 'Benzoyl peroxide for back and chest acne. Leave on 2–5 min.', for: [], price: '$', note: 'Bleaches towels and shirts.' },
       { name: 'Certain Dri Clinical Antiperspirant', why: 'Aluminum chloride for heavy sweating. Apply at night.', for: [], price: '$' },
       { name: 'Dove Men+Care Body Wash', why: 'Gentle, moisturizing everyday wash.', for: [], price: '$' },
@@ -899,5 +1051,49 @@ export function productCategory(id: string): ProductCategory | undefined {
 export function sortedFor(products: Product[], p: LooksProfile): { product: Product; match: string[] }[] {
   const mine = [p.skinType, p.hairType].filter(Boolean) as string[];
   const rows = products.map((product) => ({ product, match: product.for.filter((f) => mine.includes(f)) }));
-  return [...rows.filter((r) => r.match.length), ...rows.filter((r) => !r.match.length)];
+  const picks = rows.filter((r) => r.product.pick);
+  const rest = rows.filter((r) => !r.product.pick);
+  return [...picks, ...rest.filter((r) => r.match.length), ...rest.filter((r) => !r.match.length)];
+}
+
+// ─────────────────────────────── Glow-up plan ───────────────────────────────
+
+export type GlowStep = { title: string; why: string; href: string };
+
+const GLOW_STEPS: Record<string, GlowStep> = {
+  skin: { title: 'Lock in your skin routine', why: 'Clear skin is the biggest visible upgrade, and it’s 2 minutes morning and night.', href: '/looks/skin' },
+  sleep: { title: 'Sleep 8–9 hours', why: 'In studies, people looked healthier and more attractive after a full night’s sleep.', href: '/looks/sleep' },
+  colors: { title: 'Wear your colors', why: 'The right colors near your face make your skin look clearer instantly. Free if you shop smart.', href: '/looks/colors' },
+  scent: { title: 'Pick your signature scent', why: 'Body wash, lotion and cologne that match. People remember how you smell.', href: '/looks/scent' },
+  teeth: { title: 'Whiter teeth', why: 'Whitening toothpaste first, strips if you want more (teens: ask your dentist).', href: '/looks/teeth' },
+  tan: { title: 'Get a safe tan', why: 'Self-tanner gives you color with no sun damage.', href: '/looks/tan' },
+  hair: { title: 'Get a cut that fits', why: 'Bring 2–3 photos of cuts on people with your hair type. Ask your barber what suits your face.', href: '/looks/hair' },
+  grooming: { title: 'Clean up brows and facial hair', why: 'Stray hairs between the brows and a clean neckline make a big difference.', href: '/looks/facialHair' },
+  lips: { title: 'Smooth, pink lips', why: 'Scrub 1–2× a week, ointment at night, SPF in the day.', href: '/looks/mouth' },
+  eyes: { title: 'Brighter eyes', why: 'Sleep, screen breaks and lubricating drops.', href: '/looks/eyes' },
+};
+
+const FROM_WILLING: [RegExp, string][] = [
+  [/skincare/i, 'skin'],
+  [/teeth/i, 'teeth'],
+  [/tan/i, 'tan'],
+  [/haircut/i, 'hair'],
+  [/clothes|colors/i, 'colors'],
+  [/smell/i, 'scent'],
+  [/brows|facial hair/i, 'grooming'],
+];
+
+/**
+ * What to work on first, from what they said they're up for and how far
+ * they want to go. Skin and sleep always come first: they do the most.
+ */
+export function glowUpPlan(p: LooksProfile): GlowStep[] {
+  const keys = ['skin'];
+  for (const w of p.willing) {
+    const k = FROM_WILLING.find(([re]) => re.test(w))?.[1];
+    if (k && !keys.includes(k)) keys.push(k);
+  }
+  for (const k of ['sleep', 'colors', 'scent', 'teeth', 'lips', 'eyes', 'grooming', 'hair']) if (!keys.includes(k)) keys.push(k);
+  const n = /all in/i.test(p.effort ?? '') ? 8 : /serious/i.test(p.effort ?? '') ? 5 : 3;
+  return keys.slice(0, Math.max(n, Math.min(keys.length, p.willing.length + 1))).slice(0, 8).map((k) => GLOW_STEPS[k]);
 }

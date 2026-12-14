@@ -38,6 +38,7 @@ function ProductsScreenUnlocked() {
           </View>
           <Text style={[type.body, { color: colors.textMuted }]}>{p.why}</Text>
           <View style={styles.tags}>
+            {p.pick ? <Text style={[styles.tag, styles.pickTag]}>Phantom pick</Text> : null}
             {match.length > 0 ? <Text style={[styles.tag, styles.matchTag]}>Good for your {match.join(' / ').toLowerCase()} {p.for.some((f) => SKIN.includes(f)) ? 'skin' : 'hair'}</Text> : null}
             {p.for.length > 0 && !match.length ? <Text style={styles.tag}>Best for {p.for.join(', ').toLowerCase()}</Text> : null}
           </View>
@@ -46,7 +47,7 @@ function ProductsScreenUnlocked() {
       ))}
 
       <Text style={[type.small, { color: colors.textFaint }]}>
-        Not sponsored. Picks are based on ingredients with good evidence and products dermatologists commonly recommend. $ under $15 · $$ $15–30 ·
+        Not sponsored. “Phantom pick” marks the Phantom Labs team’s own favorites. Other picks are based on ingredients with good evidence and products dermatologists commonly recommend. $ under $15 · $$ $15–30 ·
         $$$ over $30 (prices vary). Patch test anything new for a few days first.
       </Text>
     </Screen>
@@ -69,6 +70,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
+  pickTag: { color: colors.gold, borderColor: colors.gold, backgroundColor: colors.goldSoft },
   matchTag: { color: colors.accent, borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });
 

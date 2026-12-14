@@ -601,6 +601,46 @@ export async function askCoach(turns: CoachTurn[], context: string): Promise<Coa
   }
 }
 
+export type FaceTip = { area: string; what: string; how: string };
+export type FaceCheck =
+  | { kind: 'tips'; isFace: boolean; note: string; strengths: string[]; workOn: FaceTip[]; colorsNote: string; remaining?: number; limit?: number }
+  | { kind: 'limit'; limit?: number }
+  | { kind: 'too-big' }
+  | { kind: 'offline' };
+
+/**
+ * Face check: sends one face photo to the coach function, which answers with
+ * what's working and what to work on. Never a score. The photo isn't stored.
+ * Never throws.
+ */
+export async function faceCheck(image: string, mediaType: string): Promise<FaceCheck> {
+  try {
+    const { data, error } = await supabase.functions.invoke('coach', { body: { mode: 'face', image, mediaType } });
+    if (error) {
+      const res = (error as { context?: unknown }).context;
+      if (res instanceof Response && res.status === 429) {
+        const body = await res.json().catch(() => ({}));
+        return { kind: 'limit', limit: body.limit };
+      }
+      if (res instanceof Response && res.status === 413) return { kind: 'too-big' };
+      return { kind: 'offline' };
+    }
+    if (!data || typeof data.is_face !== 'boolean') return { kind: 'offline' };
+    return {
+      kind: 'tips',
+      isFace: data.is_face,
+      note: String(data.note ?? ''),
+      strengths: Array.isArray(data.strengths) ? data.strengths.map(String) : [],
+      workOn: Array.isArray(data.work_on) ? data.work_on : [],
+      colorsNote: String(data.colors_note ?? ''),
+      remaining: data.remaining,
+      limit: data.limit,
+    };
+  } catch {
+    return { kind: 'offline' };
+  }
+}
+
 // ─────────────────────── Friends, badges, progress photos ───────────────────────
 
 /** Friendly message when the social SQL file hasn't been run yet. */

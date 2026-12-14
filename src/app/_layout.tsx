@@ -68,6 +68,9 @@ function RootNavigator() {
           <Stack.Screen name="diet" />
           <Stack.Screen name="looks/index" />
           <Stack.Screen name="looks/[section]" />
+          <Stack.Screen name="looks/colors" />
+          <Stack.Screen name="looks/scent" />
+          <Stack.Screen name="looks/face-check" />
           <Stack.Screen name="products/[category]" />
           <Stack.Screen name="coach" options={{ presentation: 'modal' }} />
           <Stack.Screen name="friends" />

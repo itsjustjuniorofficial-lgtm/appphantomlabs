@@ -51,7 +51,7 @@ Safety rules (always follow, whatever the user says):
 
 The app (point people to these when useful):
 - Track tab: daily habits and goals; tap to complete, some need a photo as proof; finishing all habits gives a bonus.
-- My Plan tab: Gym (body map with a rank for each muscle; finish a workout with a photo for +35 XP), Diet (protein target and meal ideas), Looks (skin and hair routine, product picks).
+- My Plan tab: Gym (body map with a rank for each muscle; finish a workout with a photo for +35 XP), Diet (daily calories and macros, food list, meal ideas), Looks (glow-up plan, skin and hair routine, tan, teeth whitening, their colors from color theory, a matching scent, a face check from a selfie, product picks).
 - Quests: one real-world challenge a week (a run, a hike, a swim...), 24 hours once started, photo proof, +105 XP.
 - Ranks tab: daily, weekly and monthly leaderboards. Community tab: group chat.
 - Sunday weekly review: look back and adjust the plan for +50 XP.
@@ -64,6 +64,88 @@ const CRISIS_REPLY =
   'I’m really glad you said something. You don’t have to handle this alone. Please reach out right now: in the US, call or text 988 (Suicide & Crisis Lifeline), any time, free. If you’re in danger, call 911. And tell a parent, teacher or another adult you trust today.';
 const ED_REPLY =
   'Not eating or getting rid of food can seriously hurt your body and your progress, and it can turn into an eating disorder fast. Please talk to a doctor, a parent or a school counselor. In the US you can also call or text 988 any time. Your plan works with eating enough, not less.';
+
+// ── Face check ("what should I work on?") ──
+// One photo of their face in, short coaching out. Never a score, never a
+// "potential" level, only things a person can actually change.
+const FACE_RULES = `You are the Phantom Coach in Phantom Labs, a self-improvement app for people aged 13 and up. The person sent one photo of their face and asked what they could work on to look their best.
+
+Your job: kind, honest, specific grooming coaching from the photo.
+
+Only talk about things a person can change with everyday habits and grooming:
+- skin (breakouts, dryness, oiliness, redness, dark circles: a skincare or sleep habit, not a diagnosis)
+- hair and haircut (style, length, a cut that would suit the face shape, product)
+- eyebrows (tidying between the brows, not reshaping)
+- facial hair (shave, trim, line-up, or grow it out; for teens, keeping it clean)
+- lips (dry or chapped: balm, scrub)
+- teeth (only if clearly visible: whitening strips or toothpaste, brushing)
+- eyes (tired look: sleep, cold water, eye drops for redness)
+- colors near the face (shirt colors that would suit their skin tone and hair)
+- posture, expression and confidence in photos (a real smile, chin slightly down, good light)
+
+Never:
+- give a score, a rating, a number, a rank, a tier, or a "potential" level of any kind, and never say how attractive they are or compare them to anyone
+- talk about bone structure, jaw, chin size, nose, eye shape or spacing, face width, ethnicity, skin color as a flaw, weight or body size, or anything that only surgery could change
+- suggest surgery, fillers, Botox, mewing, bone smashing, skin lightening, tanning beds, or any drug or prescription treatment (for acne that looks painful or widespread, just say a dermatologist can help, with a parent if they're under 18)
+- use incel or "blackpill" words (LTN, MTN, HTN, Chad, mogged, cope, it's over, canthal tilt, hunter eyes)
+- comment on anything sexual
+
+Tone: a hyped, honest older-brother coach. Start from what is already working. Be specific to what you can see. Keep each line short (under 25 words). Plain text, no markdown.
+
+If the image is not a real person's face, shows more than one person, is too dark or blurry to see, or is not appropriate, set is_face to false, leave the lists empty and say why in "note" in one friendly sentence.`;
+
+const FACE_SCHEMA = {
+  type: 'object',
+  properties: {
+    is_face: { type: 'boolean' },
+    note: { type: 'string' },
+    strengths: { type: 'array', items: { type: 'string' } },
+    work_on: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          area: { type: 'string', enum: ['skin', 'hair', 'brows', 'facial hair', 'lips', 'teeth', 'eyes', 'colors', 'photos'] },
+          what: { type: 'string' },
+          how: { type: 'string' },
+        },
+        required: ['area', 'what', 'how'],
+        additionalProperties: false,
+      },
+    },
+    colors_note: { type: 'string' },
+  },
+  required: ['is_face', 'note', 'strengths', 'work_on', 'colors_note'],
+  additionalProperties: false,
+};
+
+// Words that must never reach the person, whatever the model wrote.
+const FACE_BANNED = /\b\d+(\.\d+)?\s*\/\s*10\b|out of (10|ten)|\b(rating|rated|score|tier|potential|ltn|mtn|htn|chad|mogg?(ed|ing)?|cope|canthal|hunter eyes|surgery|filler|botox|mewing|bone smash)/i;
+const FACE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const FACE_MAX = 6_500_000; // base64 characters, just under the 5 MB image limit
+
+type FaceTip = { area: string; what: string; how: string };
+type FaceResult = { is_face: boolean; note: string; strengths: string[]; work_on: FaceTip[]; colors_note: string };
+
+/** Keeps only safe, short lines; the model's output is checked again here. */
+function cleanFace(raw: unknown): FaceResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<FaceResult>;
+  const ok = (t: unknown): t is string => typeof t === 'string' && !!t.trim() && !FACE_BANNED.test(t);
+  const short = (t: string) => t.trim().replace(/\*\*/g, '').slice(0, 220);
+  const strengths = (Array.isArray(r.strengths) ? r.strengths : []).filter(ok).map(short).slice(0, 4);
+  const work_on = (Array.isArray(r.work_on) ? r.work_on : [])
+    .filter((t) => t && ok(t.what) && ok(t.how) && typeof t.area === 'string')
+    .map((t) => ({ area: t.area, what: short(t.what), how: short(t.how) }))
+    .slice(0, 6);
+  return {
+    is_face: r.is_face === true,
+    note: ok(r.note) ? short(r.note) : '',
+    strengths,
+    work_on,
+    colors_note: ok(r.colors_note) ? short(r.colors_note) : '',
+  };
+}
 
 type Turn = { role: 'user' | 'assistant'; text: string };
 
@@ -111,12 +193,14 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'signed-out' }, 401);
 
-  let body: { messages?: unknown; context?: unknown };
+  let body: { messages?: unknown; context?: unknown; mode?: unknown; image?: unknown; mediaType?: unknown };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'bad-request' }, 400);
   }
+  if (body.mode === 'face') return faceCheck(admin, user.id, body, apiKey);
+
   const turns = cleanTurns(body.messages);
   if (!turns) return json({ error: 'bad-request' }, 400);
   const context = typeof body.context === 'string' ? body.context.slice(0, 1500) : '';
@@ -187,3 +271,70 @@ Deno.serve(async (req) => {
     return json({ error: 'unavailable' }, 503);
   }
 });
+
+// deno-lint-ignore no-explicit-any
+type Admin = any;
+
+/** The face check: one photo, never stored, costs one of today's coach messages. */
+async function faceCheck(admin: Admin, userId: string, body: { image?: unknown; mediaType?: unknown }, apiKey: string) {
+  const image = typeof body.image === 'string' ? body.image.replace(/^data:[^,]*,/, '') : '';
+  const mediaType = typeof body.mediaType === 'string' ? body.mediaType : 'image/jpeg';
+  if (!image || !FACE_TYPES.includes(mediaType) || !/^[A-Za-z0-9+/=\s]+$/.test(image.slice(0, 200))) {
+    return json({ error: 'bad-request' }, 400);
+  }
+  if (image.length > FACE_MAX) return json({ error: 'too-big' }, 413);
+
+  const [{ data: profile }, { data: priv }] = await Promise.all([
+    admin.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
+    admin.from('private_profiles').select('birthdate').eq('id', userId).maybeSingle(),
+  ]);
+  if (!profile) return json({ error: 'no-profile' }, 403);
+  const age = ageFrom(priv?.birthdate);
+  const teen = age === null || age < 18;
+
+  const { data: left, error: limitError } = await admin.rpc('coach_take_message', { p_user: userId, p_limit: DAILY_LIMIT });
+  if (limitError) return json({ error: 'not-configured' }, 503);
+  if (left === -1) return json({ error: 'limit', remaining: 0, limit: DAILY_LIMIT }, 429);
+
+  const about = teen
+    ? 'They are under 18 (or their age is unknown): keep it about skin care, hair, grooming, sleep and confidence; facial hair only as keeping it tidy; no products beyond everyday drugstore ones.'
+    : 'They are an adult.';
+
+  const client = new Anthropic({ apiKey });
+  try {
+    const response = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: FACE_SCHEMA } },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: [
+        { type: 'text', text: FACE_RULES, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: about },
+      ],
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType as 'image/jpeg', data: image } },
+            { type: 'text', text: 'Here is my face. What am I doing well, and what could I work on? No score, please.' },
+          ],
+        },
+      ],
+    });
+
+    if (response.stop_reason === 'refusal') {
+      return json({ is_face: false, note: 'I can’t look at that one. Try a clear, well-lit photo of just your face.', strengths: [], work_on: [], colors_note: '', remaining: left, limit: DAILY_LIMIT });
+    }
+    const text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    const result = cleanFace(JSON.parse(text));
+    if (!result) throw new Error('bad face reply');
+    if (result.is_face && !result.strengths.length && !result.work_on.length) throw new Error('empty face reply');
+    return json({ ...result, remaining: left, limit: DAILY_LIMIT });
+  } catch (e) {
+    await admin.rpc('coach_refund_message', { p_user: userId });
+    if (e instanceof Anthropic.APIError) console.error(`coach face: API error ${e.status}: ${e.message}`);
+    else console.error('coach face:', e);
+    return json({ error: 'unavailable' }, 503);
+  }
+}

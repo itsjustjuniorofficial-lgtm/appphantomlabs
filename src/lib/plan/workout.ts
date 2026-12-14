@@ -533,7 +533,7 @@ function whyNotes(goal: Goal, detailed: FitnessGoal, c: ReturnType<typeof cardio
   } else {
     out.push('You don’t like cardio, so it’s just walking. 8,000–10,000 steps a day does a lot for your heart and keeps you lean.');
   }
-  if (c.pool) out.push('Why swimming: it works your whole body with zero impact, so it’s great on days off when your legs are sore.');
+  if (c.pool) out.push('Why swimming: it works your whole body with zero impact. Your gym has a pool, so swap any cardio day for easy laps when your legs are sore.');
   if (c.sauna) out.push('Why the sauna: it’s relaxing and may help recovery and heart health. Keep it to 10–15 min, skip it if you’re sick or feel off, and never use it to sweat out weight.');
   return out;
 }

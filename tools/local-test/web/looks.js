@@ -24,6 +24,7 @@ const log = (...a) => console.log(...a);
     await p.getByText('Let’s go', { exact: true }).click();
   });
   const errs = [];
+  const faceCalls = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime|websocket/i.test(m.text())) errs.push('console: ' + m.text()); });
   p.on('dialog', (d) => d.accept());
@@ -39,6 +40,13 @@ const log = (...a) => console.log(...a);
       delete headers.apikey; delete headers.host;
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
+    }
+    if (u.pathname === '/functions/v1/coach') {
+      const body = JSON.parse(req.postData() || '{}');
+      faceCalls.push(body);
+      return json({ is_face: true, note: '', strengths: ['Clear skin on your forehead and cheeks'],
+        work_on: [{ area: 'brows', what: 'A few stray hairs between the brows', how: 'Tweeze 2–3 after a shower, then leave the shape alone.' }],
+        colors_note: 'Olive and rust near your face would suit your warm undertone.', remaining: 19, limit: 20 });
     }
     if (u.pathname.startsWith('/storage/v1/object/sign/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/list/')) return json([]);
@@ -82,6 +90,9 @@ const log = (...a) => console.log(...a);
   await tap('Curly');
   await tap('Dandruff'); await tap('Done');
   await tap('Patchy');
+  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
+  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
+  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
   await tap('I lose motivation');
   await type('Clear skin and a 225 bench');
   log('check-in finished:', await has(/Check-in complete/));
@@ -141,6 +152,27 @@ const log = (...a) => console.log(...a);
   log('match tag:', await has(/^Good for your oily skin$/));
   await full('19-cleansers');
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(800);
+  await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
+
+  // Glow-up plan, colors, scent, face check
+  log('glow-up plan:', await has('Your glow-up plan'), await has('Whiter teeth'), await has('Get a safe tan'));
+  await p.getByRole('button', { name: 'Your colors', exact: true }).click(); await p.waitForTimeout(1200);
+  log('colors page season:', await has(/\((Spring|Summer|Autumn|Winter)\)/));
+  await full('19b-colors');
+  await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
+  await p.getByRole('button', { name: 'Your scent', exact: true }).click(); await p.waitForTimeout(1200);
+  log('scent page yours:', await has('Bourbon & whiskey (yours)'), await has('Cologne'));
+  await full('19c-scent');
+  await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
+  await p.getByRole('button', { name: 'Face check', exact: true }).click(); await p.waitForTimeout(1200);
+  log('face check: no score promise:', await has(/No score, no rating, ever/));
+  const fc2 = p.waitForEvent('filechooser', { timeout: 8000 });
+  await p.getByText('Choose a photo', { exact: true }).click();
+  await (await fc2).setFiles(out + '10-hub.png'); await p.waitForTimeout(1500);
+  await p.getByText('Check my face', { exact: true }).click(); await p.waitForTimeout(1500);
+  log('face check request:', faceCalls.length === 1 && faceCalls[0].mode === 'face' && faceCalls[0].image.length > 100 && !faceCalls[0].image.startsWith('data:') && faceCalls[0].mediaType === 'image/png');
+  log('face check result:', await has('Already working'), await has('Work on next'), await has('A few stray hairs between the brows'), await has(/Olive and rust/));
+  await full('19d-face-check');
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
 
   // Change skin type to Dry

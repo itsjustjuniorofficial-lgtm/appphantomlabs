@@ -32,7 +32,7 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your skin and hair profile, a morning/night skin routine for your skin type, sections for skin, sleep, food, eye area, mouth and lips, teeth, facial hair, hair and body, each tip linked to its study or guideline, top product picks per category (cleansers, moisturizers, sunscreen, acne, lips, teeth, shaving, hair, body), and a "skip these" list of harmful trends. |
+| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and hold-to-report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
@@ -118,7 +118,9 @@ src/app/              screens (Expo Router: every file is a route)
   oauth/consent.tsx   "Log in with Phantom Labs" page AI apps send people to
 src/components/       shared UI pieces, forms and the coach chat
 src/lib/              theme, ranks, data store, coach logic, chat filter
-  looks.ts            Looks tips, sources and product picks
+  looks.ts            Looks tips, sources, product picks and the glow-up plan
+  colors.ts           Color theory: season and swatches from the looks answers
+  scents.ts           Scent profiles: matching cologne, body wash and lotion
   muscles.ts          which muscles each exercise trains, muscle ranks
   badges.ts           every badge: name, icon, how to unlock
   dates.ts            day keys and the streak (with the weekly freeze)
@@ -177,7 +179,9 @@ in the app or share it.
       `ANTHROPIC_API_KEY` with the key as its value.
    3. **Edge Functions** → **Deploy a new function** → **Via Editor**, name it
       `coach`, paste all of `supabase/functions/coach/index.ts`, and deploy.
-   4. Optional secrets: `COACH_DAILY_LIMIT` (messages per person per day,
+   4. When `index.ts` changes (like the face check update), open the `coach`
+      function, replace all its code with the new file and deploy again.
+   5. Optional secrets: `COACH_DAILY_LIMIT` (messages per person per day,
       default 20) and `COACH_MODEL` (default `claude-opus-5-5`).
    Cost: roughly 1–3 cents per AI message with the default model, so up to
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
@@ -319,14 +323,9 @@ Claude or ChatGPT). Messages posted through it show "via AI" in Community.
   use Stripe. Until then you can give someone a plan by hand (see "Plans").
 - **Connector, still to check**: the ChatGPT steps. Listing it in the Claude and ChatGPT
   directories needs a privacy policy, a support contact and a review.
-- **AI photo feedback** (planned, Pro tier): the coach asks for face/body
-  photos and gives a specific breakdown (skin, jawline, hair, physique…) with
-  steps to improve. 18+ also get an overall 0–10 score with decimals, a
-  "potential" score, and a looks rank using the app's own tier names (e.g.
-  "Looks rank: Gold → potential Diamond"). Under-18s get the breakdown and
-  steps, no overall number. Body photos 18+ only; photos deleted after
-  analysis. Needs an AI model behind a Supabase Edge Function (key never in
-  the app), and the provider must allow this use.
+- **Body photo feedback** (planned): the face check is done (Looks → Face
+  check: strengths and what to work on, no score for anyone, photo not saved).
+  A physique version would be 18+ only, also with no score.
 
 Photos, haptics and notifications work in Expo Go. The Sunday and daily
 reminders need the phone app (browsers don't get them).

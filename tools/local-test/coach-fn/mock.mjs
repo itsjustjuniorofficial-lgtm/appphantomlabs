@@ -23,6 +23,17 @@ http.createServer(async (req, res) => {
   if (req.url.startsWith('/v1/messages')) {
     state.calls.push({ headers: req.headers, body: JSON.parse(body) });
     if (state.mode === 'fail') { res.writeHead(400, {'content-type':'application/json'}); res.end(JSON.stringify({type:'error',error:{type:'invalid_request_error',message:'nope'}})); return; }
+    if (state.mode === 'face' || state.mode === 'face-bad' || state.mode === 'face-junk') {
+      const face = state.mode === 'face-junk' ? 'not json' : JSON.stringify({ is_face: true, note: '',
+        strengths: ['Clear skin on your forehead', state.mode === 'face-bad' ? 'Solid 7/10 face' : 'Good smile'],
+        work_on: [{ area: 'brows', what: 'A few stray hairs between the brows', how: 'Tweeze 2–3 after a shower' },
+          ...(state.mode === 'face-bad' ? [{ area: 'hair', what: 'High potential if you fix the jaw', how: 'mewing' }] : [])],
+        colors_note: 'Navy and olive would suit you.' });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'msg_2', type: 'message', role: 'assistant', model: 'claude-opus-5-5',
+        content: [{ type: 'text', text: face }], stop_reason: 'end_turn', stop_details: null, usage: { input_tokens: 10, output_tokens: 10 } }));
+      return;
+    }
     const refusal = state.mode === 'refusal';
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5',

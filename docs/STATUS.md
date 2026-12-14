@@ -9,6 +9,48 @@ Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
+**Looks glow-up round** (no SQL; owner asked 2026-12-14)
+- Check-in (`src/lib/coach.ts`, only when Looks is picked): how far they
+  want to go, what they're willing to do (multi), tan now / want a tan, how
+  their skin reacts to sun, vein color, hair color, eye color, scent vibe.
+  Editable in the "Your looks profile" card (`LooksBits.tsx`).
+- Looks page (`src/app/looks/index.tsx`): glow-up plan (`glowUpPlan` in
+  `looks.ts`: 3/5/8 steps by effort, their picks first), Face check card,
+  Colors and Scent tiles.
+- `src/lib/colors.ts` + `looks/colors.tsx`: color theory season (undertone
+  from veins, depth from sun reaction, hair, eyes) with best / basics / skip
+  swatches, metal and outfits.
+- `src/lib/scents.ts` + `looks/scent.tsx`: vanilla, bourbon & whiskey,
+  tobacco, fresh (owner said no fruity): colognes, body washes, lotions.
+- New Tan section (self-tanner only, no tanning beds; "burns easily" gets
+  "self-tanner only"). Whiter eyes (Lumify etc., no daily Visine), pinker
+  lips (scrub, Vaseline), whitening (strips and toothpastes) product lists.
+- "Phantom pick" tag (`Product.pick`, sorted first): Based Body Works face
+  wash, shampoo & conditioner, body wash; Manscaped Plow 2.0 and Lawn Mower
+  5.0 Ultra. These are the owner's own favorites.
+- **Face check** (`looks/face-check.tsx`, `api.faceCheck`, `pickFacePhoto`):
+  a selfie goes to the `coach` function (`mode: 'face'`) with strict
+  `FACE_RULES` and a JSON schema; the reply is strengths + what to work on +
+  a colors note. **No score, rating or "potential" for anyone** (owner asked
+  for no score; a regex in the function drops any line with a number
+  rating, "potential", surgery, mewing, blackpill words). Only changeable
+  things (skin, hair, brows, facial hair, lips, teeth, eyes, colors,
+  photos), never bone structure or features. Photo isn't stored; costs one
+  daily coach message (refunded on failure). Behind `coach_ai`. Open to
+  teens (face only, no body photos).
+  - **The owner must redeploy `coach`** (README step 12.4) for it to work.
+    Until then the screen says the face check isn't available.
+- The workout "why swimming" note now says to swap a cardio day for laps
+  (a pool doesn't force a swim session over their picked cardio).
+- Tests: `unit/looks.test.ts`, coach-fn face tests, web `looks.js` (glow-up,
+  colors, scent, face check with a mocked function); the other web scripts
+  answer the new questions.
+- Existing users redo the check-in to get the new looks questions (or fill
+  them in through "Your looks profile" → Edit).
+- **Waiting on the owner**: the exact name of the "Workshop Porze" face wash
+  they like (not added; don't guess). And whether the face check should be
+  18+ only (currently 13+, no score for anyone).
+
 **Diet and fitness, dialed in** (no SQL; owner asked 2026-12-14)
 - Check-in (`src/lib/coach.ts`): weight is now typed exactly (or "Rather not
   say"), then height and body fat % ("Not sure" is fine). Typed answers are
@@ -211,7 +253,7 @@ the winner.
     (Resend needs an API key in Supabase secrets)?
 
 **Other planned work**
-- AI photo feedback (Pro): see README "Not done yet".
+- Body photo feedback (18+ only, no score): the face check is done; see README "Not done yet".
 - A moderator screen for `message_reports`.
 - An AI check of proof photos.
 - Sign in with Apple/Google.

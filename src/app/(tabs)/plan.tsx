@@ -46,7 +46,7 @@ export default function PlanScreen() {
       icon: 'sparkles',
       color: colors.looks,
       line: looks.skinType ? `${looks.skinType} skin${looks.hairType ? ` · ${looks.hairType} hair` : ''}` : 'Set up your skin & hair',
-      sub: 'Skin · teeth · hair · sleep · products',
+      sub: 'Glow-up plan · colors · scent · face check',
       locked: !can('looks'),
     },
   ];

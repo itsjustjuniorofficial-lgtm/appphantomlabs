@@ -1,6 +1,20 @@
 import { list, str, type Answers } from './plan/answers';
 import { checkBodyFat, checkHeight, checkWeight, parseWeightLb } from './plan/macros';
-import { FACIAL_HAIR, HAIR_CONCERNS, HAIR_TYPES, SKIN_CONCERNS, SKIN_TYPES } from './looks';
+import {
+  EYE_COLORS,
+  FACIAL_HAIR,
+  HAIR_COLORS,
+  HAIR_CONCERNS,
+  HAIR_TYPES,
+  LOOKS_EFFORT,
+  LOOKS_WILLING,
+  SCENTS,
+  SKIN_CONCERNS,
+  SKIN_TYPES,
+  SUN_REACT,
+  SUN_TAN,
+  VEINS,
+} from './looks';
 import type { Difficulty } from './types';
 
 export { buildPlan } from './plan';
@@ -41,7 +55,7 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     key: 'goalWhy',
     label: 'Why I started',
     prompt: (n) =>
-      `Hey ${n}, I’m your Phantom Coach. I’m going to ask you about 20 quick questions so I can build a plan that’s actually yours. Tap an answer or type your own. First: what made you want to start?`,
+      `Hey ${n}, I’m your Phantom Coach. I’m going to ask you some quick questions so I can build a plan that’s actually yours. Tap an answer or type your own. First: what made you want to start?`,
     options: ['Get in shape', 'Build discipline', 'Feel better mentally', 'Look better', 'Get better at my sport', 'Fix my sleep'],
     react: () => 'Love that. Let’s make it happen. ',
   },
@@ -276,7 +290,66 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     prompt: () => 'And facial hair?',
     options: FACIAL_HAIR,
     when: wantsLooks,
-    react: () => 'Got it. Your Looks page will be built around this. ',
+  },
+  {
+    key: 'looksEffort',
+    label: 'Looks: how far',
+    prompt: () => 'Real question: how far do you want to take your looks right now?',
+    options: LOOKS_EFFORT,
+    when: wantsLooks,
+    react: (v) => (/all in/i.test(v) ? 'Say less. Let’s build the full glow-up. ' : 'Got it. '),
+  },
+  {
+    key: 'looksWilling',
+    label: 'Up for',
+    prompt: () => 'What are you up for? Pick everything you’d actually do.',
+    options: LOOKS_WILLING,
+    multi: true,
+    when: wantsLooks,
+  },
+  {
+    key: 'sunTan',
+    label: 'Tan',
+    prompt: () => 'Are you tan, or do you barely go outside? Want more color?',
+    options: SUN_TAN,
+    when: wantsLooks,
+  },
+  {
+    key: 'sunReact',
+    label: 'In the sun',
+    prompt: () => 'What does your skin do in the sun?',
+    options: SUN_REACT,
+    when: wantsLooks,
+  },
+  {
+    key: 'veins',
+    label: 'Wrist veins',
+    prompt: () =>
+      'Now color theory, so I can tell you which colors make you look best. Look at the veins on the inside of your wrist in daylight. What color are they?',
+    options: VEINS,
+    when: wantsLooks,
+  },
+  {
+    key: 'hairColor',
+    label: 'Hair color',
+    prompt: () => 'Natural hair color?',
+    options: HAIR_COLORS,
+    when: wantsLooks,
+  },
+  {
+    key: 'eyeColor',
+    label: 'Eye color',
+    prompt: () => 'Eye color?',
+    options: EYE_COLORS,
+    when: wantsLooks,
+  },
+  {
+    key: 'scent',
+    label: 'Scent',
+    prompt: () => 'Last looks one: what kind of scent fits you? I’ll match a cologne, body wash and lotion to it.',
+    options: SCENTS,
+    when: wantsLooks,
+    react: () => 'Got it. Your Looks page will be built around all of this. ',
   },
   {
     key: 'obstacle',
