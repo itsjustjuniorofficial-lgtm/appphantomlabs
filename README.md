@@ -28,8 +28,8 @@ open it in a browser.
 
 | Tab | What it does |
 | --- | --- |
-| **Track** | Daily habits and goals. Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Gym and water habits need a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Goals have milestones. |
-| **Plan** | Everything in one place: weekly workout routine, diet rules and sample day, habits, goals. |
+| **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
+| **Plan** | Built from the coach check-in: weekly workouts (exercises, sets, reps, rest, warm-ups), protein and water targets, 3 meal days, a shopping list, food swaps, a bedtime plan, plus your habits and goals. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and hold-to-report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
@@ -43,8 +43,10 @@ Also:
   keep the plan, make it easier (drop habits), push harder (add a challenge) or
   redo the workout/diet plan. +50 XP, saved on your profile.
 
-XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50,
-goal complete 200, weekly check-in 50. The 10 ranks and their thresholds are in `src/lib/ranks.ts`.
+XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
+(first 3 a day), goal complete 200 (goals at least 2 days old), weekly
+check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
+5 new a week, 8 milestones each. The 10 ranks and their thresholds are in `src/lib/ranks.ts`.
 
 ## Project layout
 
@@ -79,7 +81,9 @@ in the app or share it.
 3. New query again: paste `supabase/migrations/20261214000000_table_grants.sql`
    and click **Run**. It lets signed-in users reach their own data (newer
    Supabase projects don't allow this by default).
-4. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+4. New query again: paste `supabase/migrations/20261215000000_edit_and_limits.sql`
+   and click **Run**. It allows editing habits and adds the fair-XP limits.
+5. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -98,8 +102,11 @@ in the app or share it.
 
 ### Not done yet
 
-- **AI coach**: still scripted questions and rule-based plans
-  (`src/lib/coach.ts`). A real AI model should be called from a Supabase Edge
+- **AI coach**: about 20 scripted questions (tap or type your own, with
+  follow-ups) and a rule-based plan builder (`src/lib/coach.ts`,
+  `src/lib/plan/`): exact exercises/sets/reps around injuries and equipment,
+  3 meal days with a shopping list, swaps and a bedtime. Typed answers are
+  matched by keywords, not understood like a real AI would. A real AI model should be called from a Supabase Edge
   Function so the API key never ships inside the app.
 - **Photo checks**: proof photos are stored but not checked, so someone could
   photograph something else. An AI check on the server would close this.

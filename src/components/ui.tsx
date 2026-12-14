@@ -115,9 +115,15 @@ export function Button({
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipSelected, icon && { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+    >
+      {icon ? <Ionicons name={icon} size={14} color={colors.accent} /> : null}
       <Text style={[styles.chipText, selected && { color: colors.text }]}>{label}</Text>
     </Pressable>
   );

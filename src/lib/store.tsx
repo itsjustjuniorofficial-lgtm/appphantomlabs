@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import * as api from './api';
-import { buildPlan, buildStarterGoal, buildStarterHabits, STRETCH_HABITS } from './coach';
-import { dayKey } from './dates';
+import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
+import { ageOn, dayKey } from './dates';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, XpEvent } from './types';
 
@@ -67,7 +67,10 @@ type Store = State & {
   toggleHabit: (id: string, photoUri?: string) => Promise<api.ToggleResult>;
   addHabit: (title: string, difficulty: Difficulty, proofPrompt?: string) => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
+  editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
   addGoal: (title: string, milestones: string[]) => Promise<void>;
+  /** Milestones keep their id when renamed; ones without an id are new. */
+  editGoal: (id: string, changes: { title: string; milestones: { id?: string; title: string }[] }) => Promise<void>;
   toggleMilestone: (goalId: string, milestoneId: string) => Promise<void>;
   removeGoal: (id: string) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
@@ -186,17 +189,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     async completeCheckIn(c) {
       requireUser();
-      const firstTime = state.checkIn === null;
-      await api.saveCheckIn(c, buildPlan(c));
-      if (firstTime) {
-        await api.addHabits(buildStarterHabits(c));
-        const goal = buildStarterGoal(c);
-        await api.addGoal(
-          goal.title,
-          goal.why,
-          goal.milestones.map((m) => m.title)
-        );
-      }
+      // Habits and goals are left for you to set yourself.
+      const age = state.user ? ageOn(state.user.birthdate) : null;
+      await api.saveCheckIn(c, buildPlan(c, age));
       await refresh();
     },
 
@@ -243,6 +238,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     async removeHabit(id) {
       await api.archiveHabits([id]);
+      await refresh();
+    },
+
+    async editHabit(id, { title, difficulty, photoProof }) {
+      const habit = state.habits.find((h) => h.id === id);
+      if (!habit) return;
+      const proofPrompt = photoProof ? (habit.proofPrompt ?? suggestProof(title) ?? 'Snap a photo to prove it and earn your XP.') : null;
+      await api.updateHabit(id, {
+        title: title.trim(),
+        difficulty,
+        proofPrompt,
+        icon: photoProof ? 'camera-outline' : habit.icon === 'camera-outline' ? 'checkmark-circle-outline' : habit.icon,
+      });
+      await refresh();
+    },
+
+    async editGoal(id, { title, milestones }) {
+      const goal = state.goals.find((g) => g.id === id);
+      if (!goal) return;
+      const keep = milestones.map((m) => ({ ...m, title: m.title.trim() })).filter((m) => m.title);
+      const removed = goal.milestones.filter((m) => !keep.some((k) => k.id === m.id)).map((m) => m.id);
+      await api.updateGoal(id, title.trim());
+      await api.deleteMilestones(removed);
+      for (const [i, m] of keep.entries()) {
+        const before = goal.milestones.find((x) => x.id === m.id);
+        if (m.id && before) {
+          const pos = goal.milestones.indexOf(before);
+          if (before.title !== m.title || pos !== i) await api.updateMilestone(m.id, m.title, i);
+        }
+      }
+      await api.addMilestones(
+        id,
+        keep.flatMap((m, i) => (m.id ? [] : [{ title: m.title, position: i }]))
+      );
       await refresh();
     },
 

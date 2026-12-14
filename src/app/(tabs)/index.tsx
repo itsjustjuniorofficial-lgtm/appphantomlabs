@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, Header, ProgressBar, RankBadge, Screen, SectionLabel, Segmented, type IconName } from '../../components/ui';
-import { suggestProof } from '../../lib/coach';
+import { GoalEditor, HabitEditor } from '../../components/EditSheets';
+import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
 import { takeProofPhoto } from '../../lib/photos';
 import { nextRank, rankProgress } from '../../lib/ranks';
@@ -64,7 +65,7 @@ export default function Track() {
           </Text>
         </Card>
 
-        {reviewIsDue(weeklyReviews) ? (
+        {reviewIsDue(weeklyReviews, new Date(), user?.joined) ? (
           <Pressable onPress={() => router.push('/weekly-review')} style={styles.reviewCard}>
             <Ionicons name="calendar-outline" size={22} color={colors.accent} />
             <View style={{ flex: 1 }}>
@@ -98,22 +99,12 @@ export default function Track() {
   );
 }
 
-function confirm(title: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (globalThis.confirm?.(title)) onYes();
-    return;
-  }
-  Alert.alert(title, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: onYes },
-  ]);
-}
-
 type Toast = { text: string; tone: 'good' | 'bad' };
 
 function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast) => void }) {
-  const { toggleHabit, addHabit, removeHabit } = useStore();
+  const { toggleHabit, addHabit } = useStore();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Habit | null>(null);
   const [title, setTitle] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [photoProof, setPhotoProof] = useState(false);
@@ -162,7 +153,27 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
 
   return (
     <View style={{ gap: space.sm }}>
-      {habits.length === 0 ? <Text style={type.small}>No habits yet. Add your first one below.</Text> : null}
+      {habits.length === 0 && !adding ? (
+        <Card style={{ gap: space.md }}>
+          <Text style={type.heading}>Build your own routine</Text>
+          <Text style={type.small}>
+            Add the habits you want to track every day. You earn XP each time you complete one. Need a starting point? Tap an idea to fill it in.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {HABIT_IDEAS.map((idea) => (
+              <Chip
+                key={idea}
+                label={idea}
+                onPress={() => {
+                  setTitle(idea);
+                  setPhotoProof(!!suggestProof(idea));
+                  setAdding(true);
+                }}
+              />
+            ))}
+          </View>
+        </Card>
+      ) : null}
       {habits.map((h) => {
         const done = h.completions.includes(today);
         const streak = currentStreak(h.completions);
@@ -170,7 +181,8 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
           <Pressable
             key={h.id}
             onPress={() => tap(h)}
-            onLongPress={() => confirm(`Delete "${h.title}"?`, () => removeHabit(h.id).catch(fail))}
+            onLongPress={() => setEditing(h)}
+            delayLongPress={350}
             style={({ pressed }) => [styles.habit, done && styles.habitDone, pressed && { opacity: 0.85 }]}
           >
             <View style={[styles.habitIcon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
@@ -240,7 +252,9 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
       ) : (
         <Button label="Add habit" variant="ghost" icon="add" onPress={() => setAdding(true)} />
       )}
-      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap to complete · hold to delete · finish all for +25 bonus</Text>
+      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap to complete · hold to edit or delete · finish all for +25 bonus</Text>
+
+      {editing ? <HabitEditor habit={editing} onClose={() => setEditing(null)} /> : null}
 
       <Modal visible={!!proofFor} transparent animationType="fade" onRequestClose={() => setProofFor(null)}>
         <View style={styles.backdrop}>
@@ -262,7 +276,8 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
 }
 
 function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => void }) {
-  const { toggleMilestone, addGoal, removeGoal } = useStore();
+  const { toggleMilestone, addGoal } = useStore();
+  const [editing, setEditing] = useState<Goal | null>(null);
   const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -275,13 +290,13 @@ function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => 
     const complete = g.milestones.filter((m) => m.done).length;
     return (
       <Card key={g.id} style={{ gap: space.md }}>
-        <Pressable onLongPress={() => confirm(`Delete goal "${g.title}"?`, () => removeGoal(g.id).catch(fail))}>
+        <Pressable onLongPress={() => setEditing(g)} delayLongPress={350}>
           <View style={styles.row}>
             <Text style={[type.heading, { flex: 1 }]}>{g.title}</Text>
             {g.completedAt ? <Ionicons name="trophy" size={18} color={colors.gold} /> : null}
           </View>
           <Text style={[type.small, { marginTop: 4 }]}>
-            {complete}/{g.milestones.length} milestones · +{XP_MILESTONE} each, +{XP_GOAL_COMPLETE} when finished
+            {complete}/{g.milestones.length} milestones · +{XP_MILESTONE} each · +{XP_GOAL_COMPLETE} to finish
           </Text>
         </Pressable>
         <ProgressBar
@@ -302,7 +317,26 @@ function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => 
 
   return (
     <View style={{ gap: space.md }}>
-      {active.length === 0 && !adding ? <Text style={type.small}>No active goals. Set one below.</Text> : null}
+      {active.length === 0 && !adding ? (
+        <Card style={{ gap: space.md }}>
+          <Text style={type.heading}>Set your own goals</Text>
+          <Text style={type.small}>
+            A goal is something bigger, broken into milestones. +{XP_MILESTONE} XP per milestone (up to 3 a day), and +{XP_GOAL_COMPLETE} for finishing a goal you’ve worked on for at least 2 days. Tap an idea to fill it in.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {GOAL_IDEAS.map((idea) => (
+              <Chip
+                key={idea}
+                label={idea}
+                onPress={() => {
+                  setTitle(idea);
+                  setAdding(true);
+                }}
+              />
+            ))}
+          </View>
+        </Card>
+      ) : null}
       {active.map(renderGoal)}
 
       {adding ? (
@@ -345,6 +379,11 @@ function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => 
       ) : (
         <Button label="New goal" variant="ghost" icon="add" onPress={() => setAdding(true)} />
       )}
+
+      {active.length + done.length > 0 ? (
+        <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap a milestone to check it off · hold a goal to edit or delete</Text>
+      ) : null}
+      {editing ? <GoalEditor goal={editing} onClose={() => setEditing(null)} /> : null}
 
       {done.length > 0 ? (
         <>

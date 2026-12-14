@@ -1,56 +1,225 @@
-import type { CheckIn, Difficulty, Goal, Habit, Plan, WorkoutDay } from './types';
-import { uid } from './uid';
+import { list, str, type Answers } from './plan/answers';
+import type { Difficulty } from './types';
+
+export { buildPlan } from './plan';
 
 /**
- * The onboarding coach. For now the questions are scripted and the plan is
- * built by rules below. Later this is where a real AI model plugs in (through
- * a backend, so the API key never ships inside the app).
+ * The Phantom Coach check-in. Every question can be answered by tapping an
+ * option or typing your own answer. Some questions only show up when an
+ * earlier answer makes them relevant (e.g. equipment if you train at home).
+ * The plan is built from these answers in src/lib/plan.
  */
 export type CoachQuestion = {
-  key: keyof Omit<CheckIn, 'completedAt'>;
-  prompt: (name: string) => string;
+  key: string;
+  /** Short label for showing the answer on your profile. */
+  label: string;
+  prompt: (name: string, a: Answers) => string;
   options?: string[];
+  /** Pick several. */
   multi?: boolean;
+  /** Typing is the main way to answer; options are quick picks. */
   freeText?: boolean;
   placeholder?: string;
+  /** Only ask when this is true. */
+  when?: (a: Answers) => boolean;
+  /** What the coach says back before the next question. */
+  react?: (answer: string, a: Answers) => string;
 };
 
+const trains = (a: Answers) => str(a, 'workouts') !== 'Never';
+
 export const COACH_QUESTIONS: CoachQuestion[] = [
+  // ── Getting to know you ──
   {
-    key: 'sleep',
-    prompt: (n) => `Hey ${n}. I'm your Phantom coach. Let's see where you're starting from. How many hours do you usually sleep a night?`,
-    options: ['Under 5', '5–6', '7–8', '9+'],
+    key: 'goalWhy',
+    label: 'Why I started',
+    prompt: (n) =>
+      `Hey ${n}, I’m your Phantom Coach. I’m going to ask you about 20 quick questions so I can build a plan that’s actually yours. Tap an answer or type your own. First: what made you want to start?`,
+    options: ['Get in shape', 'Build discipline', 'Feel better mentally', 'Look better', 'Get better at my sport', 'Fix my sleep'],
+    react: () => 'Love that. Let’s make it happen. ',
   },
   {
-    key: 'eating',
-    prompt: () => 'How would you describe the way you eat right now?',
-    options: ['I skip meals', 'Lots of fast food', 'Pretty balanced', 'I track what I eat'],
+    key: 'bedtime',
+    label: 'Falls asleep',
+    prompt: () => 'Let’s start with sleep, because everything else runs on it. What time do you actually fall asleep on a school or work night?',
+    options: ['Before 10pm', '10–11pm', '11pm–12am', '12–1am', 'After 1am'],
+    react: (v) => (/12|after 1|1am|2am|3am/i.test(v) ? 'Late nights, got it. We’ll fix that gradually. ' : 'Nice. '),
   },
+  {
+    key: 'wakeTime',
+    label: 'Wakes up',
+    prompt: () => 'And what time do you have to wake up?',
+    options: ['Before 6am', '6–7am', '7–8am', 'After 8am'],
+  },
+
+  // ── Training ──
   {
     key: 'workouts',
-    prompt: () => 'How often do you work out?',
+    label: 'Works out',
+    prompt: () => 'Now training. How often do you work out right now?',
     options: ['Never', '1–2x a week', '3–4x a week', '5+ a week'],
+    react: (v) => (v === 'Never' ? 'All good, everyone starts at zero. ' : 'Good, we can build on that. '),
+  },
+  {
+    key: 'currentRoutine',
+    label: 'Current workouts',
+    prompt: () => 'What are your workouts right now? Tell me what you actually do, like “bench, curls and treadmill” or “basketball practice”.',
+    freeText: true,
+    placeholder: 'e.g. push/pull/legs, or I just run',
+    options: ['Lifting, no real plan', 'I follow a split', 'Mostly cardio', 'Sports practice', 'Home workouts'],
+    when: trains,
+    react: () => 'Got it. ',
+  },
+  {
+    key: 'experience',
+    label: 'Training for',
+    prompt: () => 'How long have you been training?',
+    options: ['Under 6 months', '6 months – 2 years', '2+ years'],
+    when: trains,
   },
   {
     key: 'trainingSpot',
-    prompt: () => 'Where would you train?',
-    options: ['Gym', 'At home', 'Both'],
+    label: 'Trains at',
+    prompt: () => 'Where are you going to train?',
+    options: ['Gym', 'At home', 'Both', 'Outside / park'],
   },
   {
-    key: 'focusAreas',
-    prompt: () => 'What do you want to improve? Pick as many as you want.',
-    options: ['Sleep', 'Fitness', 'Nutrition', 'Focus', 'Mindset', 'Screen time', 'Social', 'Money'],
+    key: 'equipment',
+    label: 'Equipment',
+    prompt: () => 'What equipment do you have there? Pick everything you’ve got.',
+    options: ['Nothing', 'Dumbbells', 'Pull-up bar', 'Resistance bands', 'Bench', 'Kettlebell', 'Barbell & rack'],
+    multi: true,
+    when: (a) => /home|outside|park/i.test(str(a, 'trainingSpot')),
+    react: (v) => (/nothing/i.test(v) ? 'Bodyweight it is. You can get really strong with zero equipment. ' : 'Perfect, I’ll use those. '),
+  },
+  {
+    key: 'fitnessGoal',
+    label: 'Fitness goal',
+    prompt: () => 'What’s your main fitness goal?',
+    options: ['Build muscle', 'Lose fat', 'Get stronger', 'Get more athletic', 'Just be healthier'],
+  },
+  {
+    key: 'trainingDays',
+    label: 'Days a week',
+    prompt: () => 'Realistically, how many days a week can you train? Be honest. A plan you actually follow beats a perfect one.',
+    options: ['2', '3', '4', '5', '6'],
+  },
+  {
+    key: 'sessionTime',
+    label: 'Workout length',
+    prompt: () => 'How long can each workout be?',
+    options: ['20 min', '30–45 min', '60 min', '90 min'],
+  },
+  {
+    key: 'injuries',
+    label: 'Injuries',
+    prompt: () => 'Any injuries or pain I should plan around?',
+    options: ['None', 'Knees', 'Lower back', 'Shoulders', 'Wrists'],
+    multi: true,
+    react: (v) => (/^none$/i.test(v) ? 'Great. ' : 'Thanks for telling me. I’ll swap out anything that usually aggravates that. '),
+  },
+
+  // ── Food ──
+  {
+    key: 'eating',
+    label: 'Eating style',
+    prompt: () => 'Now food. How would you describe the way you eat right now?',
+    options: ['I skip meals', 'Lots of fast food', 'Pretty balanced', 'I track what I eat'],
+    react: (v) => (/balanced|track/i.test(v) ? 'Nice, good foundation. ' : 'No judgment, that’s what we’re here for. '),
+  },
+  {
+    key: 'usualFood',
+    label: 'Usually eats',
+    prompt: () => 'Walk me through what you usually eat in a day: breakfast, lunch, dinner and snacks. The more detail, the better your plan.',
+    freeText: true,
+    placeholder: 'e.g. skip breakfast, school lunch, chips, pasta for dinner, soda',
+    options: ['I skip breakfast', 'School lunch', 'Lots of fast food', 'Mostly home-cooked', 'Lots of snacks & soda'],
+    react: () => 'That helps a lot. ',
+  },
+  {
+    key: 'dietStyle',
+    label: 'Diet',
+    prompt: () => 'Do you eat everything, or is there anything you don’t eat?',
+    options: ['I eat everything', 'No pork', 'Halal', 'Vegetarian', 'Vegan', 'No dairy', 'No gluten'],
     multi: true,
   },
   {
+    key: 'avoidFoods',
+    label: 'Won’t eat',
+    prompt: () => 'Any foods you hate or are allergic to? I’ll keep them off your plan.',
+    freeText: true,
+    placeholder: 'e.g. mushrooms, shellfish allergy',
+    options: ['None', 'Eggs', 'Fish', 'Nuts', 'Peanuts', 'Dairy'],
+  },
+  {
+    key: 'cooking',
+    label: 'Food made by',
+    prompt: () => 'Who makes most of your food?',
+    options: ['My family cooks', 'I cook for myself', 'I mostly buy food', 'A mix'],
+  },
+  {
+    key: 'budget',
+    label: 'Food budget',
+    prompt: () => 'About how much can you spend on food a week?',
+    options: ['Under $40', '$40–80', '$80+', 'Not sure'],
+    when: (a) => !/family/i.test(str(a, 'cooking')),
+  },
+  {
+    key: 'water',
+    label: 'Water a day',
+    prompt: () => 'How much water do you drink a day?',
+    options: ['Barely any', '1–3 glasses', '4–7 glasses', '8+ glasses'],
+  },
+  {
+    key: 'weight',
+    label: 'Weight',
+    prompt: () => 'Optional: about how much do you weigh? I only use it to set your daily protein. Tap “Skip” if you’d rather not say.',
+    options: ['Skip', 'Under 120 lb', '120–150 lb', '150–180 lb', '180–210 lb', '210+ lb'],
+    react: (v) => (/skip/i.test(v) ? 'No problem. ' : 'Thanks. '),
+  },
+
+  // ── Mindset ──
+  {
+    key: 'focusAreas',
+    label: 'Working on',
+    prompt: () => 'Almost done. Besides fitness and food, what else do you want to improve? Pick as many as you want.',
+    options: ['Sleep', 'Focus', 'Mindset', 'Screen time', 'Confidence', 'Social', 'Money', 'Grades'],
+    multi: true,
+    react: () => 'Great picks. ',
+  },
+  {
+    key: 'obstacle',
+    label: 'Usually quits because',
+    prompt: () => 'Real talk: what usually makes you quit when you start something like this?',
+    options: ['I lose motivation', 'No time', 'I don’t know what to do', 'I get bored', 'People around me'],
+    react: (v) =>
+      /know what/i.test(v)
+        ? 'That’s exactly what the plan fixes. '
+        : /time/i.test(v)
+          ? 'Your workouts fit the time you gave me, so that’s handled. '
+          : 'Streaks, XP and the leaderboard are built for exactly that. ',
+  },
+  {
     key: 'bigGoal',
-    prompt: () => "Last one. 90 days from now, what's the one thing you want to be different?",
+    label: '90-day goal',
+    prompt: () => 'Last one. 90 days from now, what’s the one thing you want to be different?',
     freeText: true,
     placeholder: 'e.g. Lose 10 lbs and stop staying up till 3am',
   },
 ];
 
-type HabitSeed = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
+/** The questions that apply, given the answers so far. */
+export function activeQuestions(a: Answers): CoachQuestion[] {
+  return COACH_QUESTIONS.filter((q) => !q.when || q.when(a));
+}
+
+/** Label + answer pairs for showing a check-in on the profile. */
+export function answerRows(a: Answers): { label: string; value: string }[] {
+  return COACH_QUESTIONS.filter((q) => a[q.key] !== undefined && (!q.when || q.when(a))).map((q) => ({
+    label: q.label,
+    value: list(a, q.key).join(', '),
+  }));
+}
 
 export const GYM_PROOF = 'Are you at the gym? Snap a photo to earn your XP.';
 export const WATER_PROOF = 'Show us your water bottle to earn your XP.';
@@ -63,49 +232,9 @@ export function suggestProof(title: string): string | undefined {
   return undefined;
 }
 
-export function habitFrom(seed: HabitSeed): Habit {
-  return { ...seed, id: uid(), completions: [], createdAt: new Date().toISOString() };
-}
+type HabitSeed = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
 
-export function buildStarterHabits(c: CheckIn): Habit[] {
-  const seeds: HabitSeed[] = [];
-  const wants = (a: string) => c.focusAreas.includes(a);
-
-  if (c.sleep === 'Under 5' || c.sleep === '5–6' || wants('Sleep')) {
-    seeds.push({ title: 'In bed by 11pm', icon: 'moon-outline', difficulty: 'medium' });
-  }
-  if (c.workouts === 'Never' || c.workouts === '1–2x a week') {
-    seeds.push({ title: 'Move for 20 minutes', icon: 'walk-outline', difficulty: 'medium' });
-  } else {
-    seeds.push({ title: "Finish today's workout", icon: 'barbell-outline', difficulty: 'hard', proofPrompt: GYM_PROOF });
-  }
-  seeds.push({ title: 'Drink 8 glasses of water', icon: 'water-outline', difficulty: 'easy', proofPrompt: WATER_PROOF });
-  if (c.eating === 'I skip meals' || c.eating === 'Lots of fast food' || wants('Nutrition')) {
-    seeds.push({ title: 'Eat 3 real meals', icon: 'restaurant-outline', difficulty: 'medium' });
-  }
-  if (wants('Focus')) seeds.push({ title: '45 min of deep work', icon: 'timer-outline', difficulty: 'hard' });
-  if (wants('Mindset')) seeds.push({ title: 'Journal for 5 minutes', icon: 'create-outline', difficulty: 'easy' });
-  if (wants('Screen time')) seeds.push({ title: 'Under 2h of social media', icon: 'phone-portrait-outline', difficulty: 'hard' });
-  if (wants('Social')) seeds.push({ title: 'Reach out to one person', icon: 'chatbubble-outline', difficulty: 'easy' });
-  if (wants('Money')) seeds.push({ title: 'Log what I spent', icon: 'wallet-outline', difficulty: 'easy' });
-
-  return seeds.slice(0, 6).map(habitFrom);
-}
-
-export function buildStarterGoal(c: CheckIn): Goal {
-  const title = c.bigGoal.trim() || 'Become a better version of myself in 90 days';
-  return {
-    id: uid(),
-    title,
-    why: 'Set during your first check-in.',
-    createdAt: new Date().toISOString(),
-    milestones: ['Hit a 7-day streak on any habit', 'Make it to day 30', 'Make it to day 60', 'Day 90: look back at how far you came'].map(
-      (t) => ({ id: uid(), title: t, done: false })
-    ),
-  };
-}
-
-/** Extra habits the weekly review can offer when someone wants to push harder. */
+/** Extra habits the weekly review can offer when someone asks to be pushed harder. */
 export const STRETCH_HABITS: HabitSeed[] = [
   { title: 'Wake up before 7am', icon: 'sunny-outline', difficulty: 'hard' },
   { title: '10 min of stretching', icon: 'body-outline', difficulty: 'easy' },
@@ -115,60 +244,6 @@ export const STRETCH_HABITS: HabitSeed[] = [
   { title: 'Cold shower', icon: 'snow-outline', difficulty: 'medium' },
 ];
 
-const GYM_SPLIT: WorkoutDay[] = [
-  { day: 'Mon', focus: 'Push', exercises: ['Bench press 4×8', 'Overhead press 3×10', 'Incline DB press 3×10', 'Triceps pushdown 3×12'] },
-  { day: 'Tue', focus: 'Pull', exercises: ['Lat pulldown 4×10', 'Barbell row 4×8', 'Face pulls 3×15', 'Biceps curl 3×12'] },
-  { day: 'Wed', focus: 'Recovery', exercises: ['20–30 min walk', '10 min stretching'] },
-  { day: 'Thu', focus: 'Legs', exercises: ['Squat 4×6', 'Romanian deadlift 3×8', 'Leg press 3×12', 'Calf raises 4×15'] },
-  { day: 'Fri', focus: 'Upper', exercises: ['Pull-ups 4×max', 'DB bench 3×10', 'Cable row 3×12', 'Lateral raises 3×15'] },
-  { day: 'Sat', focus: 'Conditioning', exercises: ['Intervals: 10× 30s hard / 60s easy', 'Core circuit 3 rounds'] },
-  { day: 'Sun', focus: 'Rest', exercises: ['Full rest, sleep in, plan the week'] },
-];
-
-const HOME_SPLIT: WorkoutDay[] = [
-  { day: 'Mon', focus: 'Full body A', exercises: ['Push-ups 4×max', 'Bodyweight squats 4×20', 'Plank 3×45s', 'Glute bridges 3×15'] },
-  { day: 'Tue', focus: 'Cardio', exercises: ['25 min jog or brisk walk'] },
-  {
-    day: 'Wed',
-    focus: 'Full body B',
-    exercises: ['Pike push-ups 3×10', 'Reverse lunges 3×12/leg', 'Superman holds 3×30s', 'Mountain climbers 3×30s'],
-  },
-  { day: 'Thu', focus: 'Recovery', exercises: ['10 min mobility', 'Light walk'] },
-  { day: 'Fri', focus: 'Full body A', exercises: ['Push-ups 4×max', 'Split squats 3×10/leg', 'Side plank 3×30s', 'Burpees 3×10'] },
-  { day: 'Sat', focus: 'Long cardio', exercises: ['40 min walk, bike or hike'] },
-  { day: 'Sun', focus: 'Rest', exercises: ['Full rest, sleep in, plan the week'] },
-];
-
-const STARTER_SPLIT: WorkoutDay[] = [
-  { day: 'Mon', focus: 'Full body', exercises: ['Push-ups 3×8', 'Squats 3×12', 'Plank 3×20s'] },
-  { day: 'Tue', focus: 'Walk', exercises: ['20 min walk'] },
-  { day: 'Wed', focus: 'Rest', exercises: ['Stretch for 5 minutes'] },
-  { day: 'Thu', focus: 'Full body', exercises: ['Incline push-ups 3×10', 'Lunges 3×8/leg', 'Glute bridges 3×12'] },
-  { day: 'Fri', focus: 'Walk', exercises: ['20 min walk'] },
-  { day: 'Sat', focus: 'Fun', exercises: ['Any sport or activity you enjoy'] },
-  { day: 'Sun', focus: 'Rest', exercises: ['Full rest'] },
-];
-
-export function buildPlan(c: CheckIn): Plan {
-  const beginner = c.workouts === 'Never';
-  const workout = beginner ? STARTER_SPLIT : c.trainingSpot === 'At home' ? HOME_SPLIT : GYM_SPLIT;
-
-  const rules: string[] = ['Protein in every meal', 'Water before coffee or soda', 'Fruit or veg with 2 meals a day'];
-  if (c.eating === 'I skip meals') rules.unshift('Never skip breakfast: even something small');
-  if (c.eating === 'Lots of fast food') rules.unshift('Fast food max 2x a week, then 1x');
-  if (c.eating === 'I track what I eat') rules.push('Keep tracking: aim for consistency, not perfection');
-
-  return {
-    workout,
-    diet: {
-      headline: beginner ? 'Simple, steady fuel' : 'Fuel for training',
-      rules,
-      sampleDay: [
-        { meal: 'Breakfast', idea: 'Eggs or Greek yogurt, fruit, toast' },
-        { meal: 'Lunch', idea: 'Chicken or beans, rice, vegetables' },
-        { meal: 'Snack', idea: 'Nuts, banana, protein shake' },
-        { meal: 'Dinner', idea: 'Protein + potatoes or pasta + a vegetable' },
-      ],
-    },
-  };
-}
+/** Ideas shown on an empty Track tab. Tapping one only fills in the form. */
+export const HABIT_IDEAS = ['Drink 8 glasses of water', 'Go to the gym', 'In bed by 11pm', 'Read 10 pages', 'No phone for the first hour'];
+export const GOAL_IDEAS = ['Bench 135 lb', 'Run a mile under 8 min', 'Sleep 8 hours for 30 days', 'Lose 10 lb'];

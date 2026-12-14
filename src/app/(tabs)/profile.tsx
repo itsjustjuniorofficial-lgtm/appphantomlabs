@@ -3,11 +3,14 @@ import { router } from 'expo-router';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Linkified } from '../../components/Linkified';
 import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
+import { answerRows } from '../../lib/coach';
 import { bestStreak, monthYear } from '../../lib/dates';
+import { LEGACY_LABELS, list } from '../../lib/plan/answers';
 import { cancelWeeklyReview, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, space, type } from '../../lib/theme';
+import type { CheckIn } from '../../lib/types';
 
 /** Everything about you, so you can look back on how far you've come. */
 export default function Profile() {
@@ -124,11 +127,9 @@ export default function Profile() {
         <>
           <SectionLabel>Your check-in</SectionLabel>
           <Card style={{ gap: space.md }}>
-            <Answer label="Sleep" value={`${checkIn.sleep} hours`} />
-            <Answer label="Eating" value={checkIn.eating} />
-            <Answer label="Workouts" value={`${checkIn.workouts} · ${checkIn.trainingSpot}`} />
-            <Answer label="Working on" value={checkIn.focusAreas.join(', ')} />
-            <Answer label="90-day goal" value={checkIn.bigGoal} />
+            {checkInRows(checkIn).map((r) => (
+              <Answer key={r.label} label={r.label} value={r.value} />
+            ))}
             <Text style={[type.small, { fontSize: 12 }]}>Last updated {new Date(checkIn.completedAt).toLocaleDateString()}</Text>
           </Card>
         </>
@@ -209,10 +210,19 @@ export default function Profile() {
   );
 }
 
+/** Answers to the current questions, or to the shorter check-in from before. */
+function checkInRows(c: CheckIn): { label: string; value: string }[] {
+  const rows = answerRows(c);
+  if (rows.length) return rows;
+  return Object.entries(LEGACY_LABELS)
+    .filter(([k]) => c[k] !== undefined)
+    .map(([k, label]) => ({ label, value: list(c, k).join(', ') }));
+}
+
 function Answer({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: space.md }}>
-      <Text style={[type.small, { width: 92 }]}>{label}</Text>
+      <Text style={[type.small, { width: 110 }]}>{label}</Text>
       <Text style={[type.body, { flex: 1 }]}>{value}</Text>
     </View>
   );

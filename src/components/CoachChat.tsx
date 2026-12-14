@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,58 +12,119 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COACH_QUESTIONS } from '../lib/coach';
-import type { CheckIn } from '../lib/types';
+import { activeQuestions, type CoachQuestion } from '../lib/coach';
+import type { Answers } from '../lib/plan/answers';
 import { colors, radius, space, type } from '../lib/theme';
+import type { CheckIn } from '../lib/types';
 import { Button, Chip } from './ui';
 
+type Entry = { key: string; display: string };
 type Bubble = { from: 'coach' | 'me'; text: string };
 
-/** Chat-style check-in: the coach asks, the user taps an answer or types one. */
+const MAX_TYPED = 300;
+
+/**
+ * Chat-style check-in. The coach asks one question at a time; tap an answer
+ * or type your own. "Back" undoes the last answer.
+ */
 export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c: CheckIn) => Promise<void>; onClose?: () => void }) {
+  const [answers, setAnswers] = useState<Answers>({});
+  const [log, setLog] = useState<Entry[]>([]);
+  const [typing, setTyping] = useState(false);
+  const [custom, setCustom] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Partial<CheckIn>>({});
-  const [bubbles, setBubbles] = useState<Bubble[]>([{ from: 'coach', text: COACH_QUESTIONS[0].prompt(name) }]);
-  const [multi, setMulti] = useState<string[]>([]);
-  const [text, setText] = useState('');
-  const [typing, setTyping] = useState(false);
   const scroller = useRef<ScrollViewInstance>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const q = COACH_QUESTIONS[step];
-  const finished = step >= COACH_QUESTIONS.length;
+  const questions = useMemo(() => activeQuestions(answers), [answers]);
+  const answered = new Set(log.map((e) => e.key));
+  const q: CoachQuestion | undefined = questions.find((x) => !answered.has(x.key));
+  const finished = !q;
+  const total = questions.length;
+  const done = Math.min(log.length, total);
+
+  // The conversation so far: each question, then the answer to it.
+  const bubbles: Bubble[] = [];
+  log.forEach((e, i) => {
+    const asked = questions.find((x) => x.key === e.key);
+    const prev = i > 0 ? log[i - 1] : null;
+    const prevQ = prev ? questions.find((x) => x.key === prev.key) : undefined;
+    const lead = prev && prevQ?.react ? prevQ.react(prev.display, answers) : '';
+    if (asked) bubbles.push({ from: 'coach', text: lead + asked.prompt(name, answers) });
+    bubbles.push({ from: 'me', text: e.display });
+  });
+  if (!typing) {
+    const last = log[log.length - 1];
+    const lastQ = last ? questions.find((x) => x.key === last.key) : undefined;
+    const lead = last && lastQ?.react ? lastQ.react(last.display, answers) : '';
+    if (q) bubbles.push({ from: 'coach', text: lead + q.prompt(name, answers) });
+    else
+      bubbles.push({
+        from: 'coach',
+        text:
+          lead +
+          'That’s everything. I built your plan: a weekly workout with exact exercises, sets and reps; 3 days of meals with a shopping list; food swaps; and a bedtime plan. After this, head to Track and set your own habits and goals. You choose them.',
+      });
+  }
 
   useEffect(() => {
     const t = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
     return () => clearTimeout(t);
-  }, [bubbles, typing]);
+  }, [log.length, typing, custom]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
 
   function answer(display: string, value: string | string[]) {
-    const next = { ...answers, [q.key]: value };
-    setAnswers(next);
-    setBubbles((b) => [...b, { from: 'me', text: display }]);
-    setMulti([]);
+    if (!q) return;
+    setAnswers((a) => ({ ...a, [q.key]: value }));
+    setLog((l) => [...l, { key: q.key, display }]);
+    setPicked([]);
     setText('');
+    setCustom(false);
     setTyping(true);
-
-    setTimeout(() => {
-      setTyping(false);
-      const nextStep = step + 1;
-      if (nextStep < COACH_QUESTIONS.length) {
-        setBubbles((b) => [...b, { from: 'coach', text: reaction(q.key, value) + COACH_QUESTIONS[nextStep].prompt(name) }]);
-      } else {
-        setBubbles((b) => [
-          ...b,
-          {
-            from: 'coach',
-            text: 'Got it. I built your starter habits, a 90-day goal, a weekly workout plan and simple diet rules. You can change any of it later.',
-          },
-        ]);
-      }
-      setStep(nextStep);
-    }, 700);
+    timer.current = setTimeout(() => setTyping(false), 650);
   }
+
+  function back() {
+    const last = log[log.length - 1];
+    if (!last) return;
+    if (timer.current) clearTimeout(timer.current);
+    setTyping(false);
+    setLog((l) => l.slice(0, -1));
+    setAnswers((a) => {
+      const next = { ...a };
+      delete next[last.key];
+      return next;
+    });
+    setPicked([]);
+    setText('');
+    setCustom(false);
+  }
+
+  async function finish() {
+    setSaving(true);
+    setSaveError(null);
+    // Keep only answers to questions that still apply.
+    const keep: Answers = {};
+    for (const x of activeQuestions(answers)) if (answers[x.key] !== undefined) keep[x.key] = answers[x.key];
+    try {
+      await onDone({ ...keep, completedAt: new Date().toISOString() } as CheckIn);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Could not save. Check your connection and try again.');
+      setSaving(false);
+    }
+  }
+
+  const typed = text.trim();
+  const showInput = q && (q.freeText || custom);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -73,22 +134,26 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
         </View>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>Phantom Coach</Text>
-          <Text style={type.small}>
-            Check-in · {Math.min(step + 1, COACH_QUESTIONS.length)} of {COACH_QUESTIONS.length}
-          </Text>
+          <Text style={type.small}>{finished ? 'Check-in complete' : `Question ${done + 1} of ${total}`}</Text>
         </View>
+        {log.length > 0 && !saving ? (
+          <Pressable onPress={back} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Change last answer">
+            <Ionicons name="arrow-undo" size={14} color={colors.textMuted} />
+            <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '600' }}>Back</Text>
+          </Pressable>
+        ) : null}
         {onClose ? (
-          <Pressable onPress={onClose} hitSlop={12}>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color={colors.textMuted} />
           </Pressable>
         ) : null}
       </View>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${(Math.min(step, COACH_QUESTIONS.length) / COACH_QUESTIONS.length) * 100}%` }]} />
+        <View style={[styles.progressFill, { width: `${(done / Math.max(total, 1)) * 100}%` }]} />
       </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView ref={scroller} contentContainerStyle={styles.thread}>
+        <ScrollView ref={scroller} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled">
           {bubbles.map((b, i) => (
             <View key={i} style={[styles.bubble, b.from === 'me' ? styles.mine : styles.theirs]}>
               <Text style={[type.body, b.from === 'me' && { color: '#fff' }]}>{b.text}</Text>
@@ -103,75 +168,73 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
 
         <View style={styles.composer}>
           {finished ? (
-            <View style={{ gap: space.sm }}>
-              {saveError ? <Text style={[type.small, { color: colors.danger }]}>{saveError}</Text> : null}
-              <Button
-                label={saving ? 'Building your plan…' : 'See my plan'}
-                disabled={saving}
-                icon="arrow-forward"
-                onPress={async () => {
-                  setSaving(true);
-                  setSaveError(null);
-                  try {
-                    await onDone({ ...(answers as CheckIn), completedAt: new Date().toISOString() });
-                  } catch (e) {
-                    setSaveError(e instanceof Error ? e.message : 'Could not save. Check your connection and try again.');
-                    setSaving(false);
-                  }
-                }}
-              />
-            </View>
-          ) : typing ? null : q.freeText ? (
-            <View style={styles.inputRow}>
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                placeholder={q.placeholder}
-                placeholderTextColor={colors.textFaint}
-                style={styles.input}
-                multiline
-                maxLength={200}
-              />
-              <Pressable
-                onPress={() => text.trim() && answer(text.trim(), text.trim())}
-                style={[styles.send, { opacity: text.trim() ? 1 : 0.4 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Send answer"
-              >
-                <Ionicons name="arrow-up" size={20} color="#fff" />
-              </Pressable>
-            </View>
-          ) : (
-            <View style={{ gap: space.md }}>
-              <View style={styles.chips}>
-                {q.options!.map((o) => (
-                  <Chip
-                    key={o}
-                    label={o}
-                    selected={multi.includes(o)}
-                    onPress={() => (q.multi ? setMulti((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o])) : answer(o, o))}
-                  />
-                ))}
+            typing ? null : (
+              <View style={{ gap: space.sm }}>
+                {saveError ? <Text style={[type.small, { color: colors.danger }]}>{saveError}</Text> : null}
+                <Button label={saving ? 'Building your plan…' : 'See my plan'} disabled={saving} icon="arrow-forward" onPress={finish} />
               </View>
-              {q.multi ? <Button label="Done" disabled={multi.length === 0} onPress={() => answer(multi.join(', '), multi)} /> : null}
+            )
+          ) : typing ? null : (
+            <View style={{ gap: space.md }}>
+              {/* Options (quick picks for typed questions) */}
+              {q.options && !custom ? (
+                <View style={styles.chips}>
+                  {(q.multi ? [...q.options, ...picked.filter((p) => !q.options!.includes(p))] : q.options).map((o) => (
+                    <Chip
+                      key={o}
+                      label={o}
+                      selected={picked.includes(o)}
+                      onPress={() => (q.multi ? setPicked((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o])) : answer(o, o))}
+                    />
+                  ))}
+                  {!q.freeText ? <Chip label={q.multi ? 'Add my own' : 'Type my own'} icon="create-outline" onPress={() => setCustom(true)} /> : null}
+                </View>
+              ) : null}
+
+              {showInput ? (
+                <View style={{ gap: space.sm }}>
+                  <View style={styles.inputRow}>
+                    <TextInput
+                      value={text}
+                      onChangeText={setText}
+                      placeholder={q.placeholder ?? 'Type your answer'}
+                      placeholderTextColor={colors.textFaint}
+                      style={styles.input}
+                      multiline
+                      maxLength={MAX_TYPED}
+                      autoFocus={custom}
+                    />
+                    <Pressable
+                      onPress={() => {
+                        if (!typed) return;
+                        if (q.multi) {
+                          setPicked((m) => (m.includes(typed) ? m : [...m, typed]));
+                          setText('');
+                          setCustom(false);
+                        } else answer(typed, typed);
+                      }}
+                      style={[styles.send, { opacity: typed ? 1 : 0.4 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={q.multi ? 'Add answer' : 'Send answer'}
+                    >
+                      <Ionicons name={q.multi ? 'add' : 'arrow-up'} size={20} color="#fff" />
+                    </Pressable>
+                  </View>
+                  {custom ? (
+                    <Pressable onPress={() => setCustom(false)} hitSlop={8}>
+                      <Text style={{ color: colors.textMuted, fontSize: 13 }}>← Back to options</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {q.multi && !custom ? <Button label="Done" disabled={picked.length === 0} onPress={() => answer(picked.join(', '), picked)} /> : null}
             </View>
           )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-}
-
-function reaction(key: string, value: string | string[]): string {
-  if (key === 'sleep')
-    return value === '7–8' || value === '9+' ? 'Solid, sleep is the base of everything. ' : "Noted. We'll work on getting you more rest. ";
-  if (key === 'eating')
-    return value === 'Pretty balanced' || value === 'I track what I eat'
-      ? 'Nice, good foundation. '
-      : "No judgment, that's what we're here for. ";
-  if (key === 'workouts') return value === 'Never' ? "We'll start small and build up. " : 'Good, we can build on that. ';
-  if (key === 'focusAreas') return 'Great picks. ';
-  return '';
 }
 
 const styles = StyleSheet.create({
@@ -187,6 +250,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   progressTrack: { height: 2, backgroundColor: colors.surfaceRaised, marginHorizontal: space.xl, borderRadius: 2 },
   progressFill: { height: 2, backgroundColor: colors.primary, borderRadius: 2 },
   thread: { padding: space.xl, gap: space.md },
@@ -199,7 +272,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 4,
   },
   mine: { backgroundColor: colors.primary, alignSelf: 'flex-end', borderBottomRightRadius: 4 },
-  composer: { padding: space.xl, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border },
+  composer: { padding: space.xl, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border, gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   input: {
