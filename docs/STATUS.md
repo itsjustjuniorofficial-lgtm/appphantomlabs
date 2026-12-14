@@ -1,0 +1,142 @@
+# Status
+
+_Last updated: 2026-12-14. Update this file at the end of every session:
+move finished work to "Done", record new decisions and open questions._
+
+## Done (newest first)
+
+Each round below came with its own SQL file in `supabase/migrations/`. The
+owner has to run each file by hand (README → "One-time setup").
+
+**Lift tracker and routine editing** (`20261221000000_lifts.sql`)
+- `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
+  weighted lift in your routine (`liftsInRoutine` in `plan/workout.ts`).
+  - The first entry is your start; the PR is the heaviest (more reps wins a tie).
+  - Pounds only. No XP, so fake numbers gain nothing.
+- `src/app/edit-routine.tsx`: the "Edit" button on Gym opens a scripted
+  Phantom Coach chat.
+  - Flow: pick a day → pick an exercise → say why (hurts / equipment / too
+    hard / too easy / bored) → pick a swap that fits your equipment and
+    injuries, or type your own. You can also add (by muscle group), remove,
+    or undo.
+  - Each change saves to `check_ins.plan` right away (owners can update that
+    one column).
+  - Typing "I want to change my workout routine" in the coach chat opens it
+    too (`wantsRoutineEdit` in `coachTalk.ts`).
+  - Works on every plan, Free included, and needs no AI.
+
+**Plans and 7-day free trial** (`20261220000000_plans.sql`)
+- Free / Basic $5 / Plus $10 / Pro $15. The feature map is in `src/lib/access.ts`.
+- The trial is `private_profiles.trial_ends_at`. A plan is changed by hand in
+  the Table Editor until payments exist.
+- Locked screens show `LockedScreen`; `/plans` is the plans page.
+- **No payments yet.**
+
+**Social round** (`20261219000000_social.sql`)
+- Friends with a friends leaderboard.
+- Weekly streak freeze.
+- 22 badges.
+- Private progress photos with a before/after slider (physique 18+ only).
+- Shareable weekly recap card.
+
+**Earlier rounds**
+- Auth (13+ only, enforced in the database).
+- Scripted check-in → plan builder.
+- Habits/goals/XP, 10 ranks, leaderboards.
+- Community chat with filter and reports.
+- Profile, photo proof for gym habits.
+- My Plan: Gym with muscle ranks and a body map, Diet, and Looks with
+  product picks.
+- Weekly quests, the real AI coach (Edge Function), daily/Sunday reminders,
+  celebrations.
+
+## Not confirmed with the owner
+
+- **Which SQL files has the owner actually run on the live Supabase?** The
+  newest ones (plans, lifts) may not be run yet. Until they are, those
+  features show "run the SQL file" messages and everything else works.
+  Remind the owner:
+  - Running `plans.sql` starts the 7-day trial clock for every existing
+    account, the owner's included.
+  - To give themselves Pro: Table Editor → `private_profiles` → `plan = pro`,
+    `plan_expires_at` far in the future.
+- **Tier split**: the current perks per tier (README → "Plans") are a first
+  guess. The owner said they'd decide the exact split later.
+- **Phone app**: the owner asked how to open it as an app.
+  - Answer given: "Add to Home Screen" for now. A real build needs EAS:
+    Android APK is free; iPhone needs a $99/yr Apple Developer account held
+    by an adult.
+  - Still waiting on: which phone they have. Then add `eas.json`.
+
+## Next up (owner's ideas, not started)
+
+**Payments**
+- Phone apps must use Apple/Google in-app purchases; RevenueCat is the usual
+  choice. The website can use Stripe.
+- Stripe, Apple and Google accounts must be opened by an adult account holder.
+  Check with the owner who that will be before building anything.
+- When payments exist, set `private_profiles.plan` / `plan_expires_at` from a
+  server webhook (Edge Function with the service role), never from the app.
+
+**Monthly prizes**: a winner from each leaderboard (monthly, weekly, daily) gets
+a prize (about $100 or shoes), and the owner is notified so they can contact
+the winner.
+- Discussed; not built. The owner hasn't answered the questions yet.
+- Legal and safety points already explained (not legal advice):
+  - Pick winners by skill (top XP), **not a random draw**. A random draw plus
+    paid access can be an illegal lottery in the US.
+  - Free users already count on the boards, so no purchase is necessary.
+    Keep it that way.
+  - Review a winner's proof photos before awarding, because of cheating.
+  - Under-18 winners need a parent's permission.
+  - The contest needs an adult running it and official rules.
+  - Keep each prize under $600 a year per person (US tax forms above that).
+- Questions waiting on the owner:
+  - How are winners chosen?
+  - What do daily/weekly/monthly mean? Current reading: the monthly #1, plus
+    the best single week and the best single day of the month, so 3 winners.
+  - Who's eligible (everyone, Free included; US only)?
+  - How should the owner be notified: an admin screen in the app, or email
+    (Resend needs an API key in Supabase secrets)?
+
+**Other planned work**
+- AI photo feedback (Pro): see README "Not done yet".
+- A moderator screen for `message_reports`.
+- An AI check of proof photos.
+- Sign in with Apple/Google.
+
+## Decisions (and why)
+
+**Plans**
+- Free = habits, goals, streak, badges, gym routine, lift tracker, routine
+  editing and muscle ranks. The owner asked for "the gym routine and habits",
+  no AI, no community, no ranks.
+- Free users still earn XP and appear on leaderboards; they just can't open
+  them. That's fair, and it matters for prizes (no purchase necessary).
+- Plan locks are enforced in SQL, so the UI isn't the only gate.
+
+**Routine editing**
+- It's a scripted chat, not AI, so it works on Free and costs nothing.
+- The owner asked that it not be advertised: don't add marketing copy or
+  onboarding tips about it.
+- Redoing the check-in builds a fresh plan and replaces the edits; the edit
+  chat says so.
+
+**Under-18s**
+- No looks score, ever.
+- No physique photos (also enforced in SQL).
+- The AI coach reads age from the database, not from the client.
+
+**Placeholders and test data**: neutral examples only ("Phantom",
+"og.phantom"). The owner doesn't want their own name in the app.
+
+## Gotchas
+
+- New SQL file → add a numbered README step, keep it idempotent, and add a
+  `xxxMissing` friendly error in `api.ts`.
+- `src/lib/access.ts` `FEATURE_PLAN` and SQL `feature_level()` must match.
+- The floating coach button (`CoachButton.tsx`) has a `HIDDEN` path list.
+  Add full-screen chats there, or it covers their Send button.
+- `Button` and `Chip` have `accessibilityRole="button"`; the web tests find
+  them by role.
+- On web, SVG `<Text>` needs an explicit `fontFamily`; the recap card does this.

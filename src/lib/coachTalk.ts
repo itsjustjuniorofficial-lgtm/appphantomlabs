@@ -315,3 +315,12 @@ export function coachContext(s: {
   }
   return lines.join('\n').slice(0, 1500);
 }
+
+/** "I want to change my workout routine", "swap an exercise", "I don't like my workouts"… */
+export function wantsRoutineEdit(text: string): boolean {
+  return (
+    /\b(change|edit|switch|swap|modify|customi[sz]e|update|replace|redo|fix|tweak)\b.{0,40}\b(workouts?|routine|exercises?|lifts?|split|gym plan|training plan)\b/i.test(text) ||
+    /\b(workouts?|routine|exercises?)\b.{0,30}\b(change|edit|swap|switch|replace)/i.test(text) ||
+    /\b(don'?t|do not) like\b.{0,30}\b(workouts?|routine|exercises?)\b/i.test(text)
+  );
+}

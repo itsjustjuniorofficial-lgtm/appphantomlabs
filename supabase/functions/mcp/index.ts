@@ -32,7 +32,7 @@ const METADATA_URL = `${PUBLIC_URL}/.well-known/oauth-protected-resource`;
 const VERSION = '1.0.0';
 
 // ─────────────────────────── Plans (keep in step) ───────────────────────────
-// Same numbers as public.feature_level (supabase/migrations/20261221000000_connector.sql)
+// Same numbers as public.feature_level (supabase/migrations/20261222000000_connector.sql)
 // and FEATURE_PLAN in src/lib/access.ts. 0 Free · 1 Basic · 2 Plus · 3 Pro.
 type Feature = 'connector' | 'ranks' | 'community' | 'quests' | 'progress' | 'recap' | 'diet' | 'looks' | 'coach_ai' | 'products';
 const FEATURE_LEVEL: Record<Feature, number> = {

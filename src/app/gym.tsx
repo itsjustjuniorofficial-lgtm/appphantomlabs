@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BodyMap } from '../components/BodyMap';
 import { RankIcon } from '../components/RankIcon';
 import { BackHeader, Button, Card, Chip, ProgressBar, Screen, SectionLabel } from '../components/ui';
 import { dayKey } from '../lib/dates';
+import { formatLift, summarize, useLifts } from '../lib/lifts';
 import {
   MUSCLE_NAMES,
   MUSCLES,
@@ -17,6 +19,7 @@ import {
   type Muscle,
 } from '../lib/muscles';
 import { takeProofPhoto } from '../lib/photos';
+import { liftsInRoutine } from '../lib/plan/workout';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import type { WorkoutDay } from '../lib/types';
@@ -25,7 +28,8 @@ const isTraining = (d: WorkoutDay) => !!d.warmup;
 
 /** Gym: muscle ranks on a body map, today's workout, and the weekly routine. */
 export default function GymScreen() {
-  const { plan, workouts, logWorkout } = useStore();
+  const { plan, workouts, logWorkout, user } = useStore();
+  const lifts = useLifts(user?.id);
   const { width } = useWindowDimensions();
   const [selected, setSelected] = useState<Muscle | null>(null);
   const [openDay, setOpenDay] = useState(todayName());
@@ -74,11 +78,21 @@ export default function GymScreen() {
   }
 
   const sel = selected ? muscleRank(points[selected]) : null;
+  const routineLifts = liftsInRoutine(plan.workout);
   const ranked = [...MUSCLES].sort((a, b) => points[b] - points[a]);
 
   return (
     <Screen>
-      <BackHeader eyebrow="My plan" title="Gym" />
+      <BackHeader
+        eyebrow="My plan"
+        title="Gym"
+        right={
+          <Pressable onPress={() => router.push('/edit-routine')} style={styles.edit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Edit your workout routine">
+            <Ionicons name="create-outline" size={16} color={colors.accent} />
+            <Text style={styles.editText}>Edit</Text>
+          </Pressable>
+        }
+      />
 
       {/* ── Body map ── */}
       <Card style={{ gap: space.lg, alignItems: 'stretch' }}>
@@ -173,6 +187,47 @@ export default function GymScreen() {
         ) : null}
         {message ? <Text style={[type.small, { color: message.bad ? colors.danger : colors.success }]}>{message.text}</Text> : null}
       </Card>
+
+      {/* ── Lift tracker ── */}
+      {routineLifts.length ? (
+        <>
+          <SectionLabel>Lift tracker</SectionLabel>
+          <Card style={{ padding: 0 }}>
+            {routineLifts.map((l, i) => {
+              const s = summarize(lifts.records, l);
+              return (
+                <Pressable
+                  key={l}
+                  onPress={() => router.push({ pathname: '/lifts', params: { lift: l } })}
+                  style={[styles.rankRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={s.pr ? `${l}: started at ${formatLift(s.start!)}, PR ${formatLift(s.pr)}` : `${l}: add your starting weight`}
+                >
+                  <Ionicons name="barbell-outline" size={20} color={s.pr ? colors.accent : colors.textFaint} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={type.body}>{l}</Text>
+                    {s.start ? (
+                      <Text style={type.small}>
+                        Start {formatLift(s.start)}
+                        {s.gained > 0 ? <Text style={{ color: colors.success }}> · +{s.gained} lb</Text> : null}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {s.pr ? (
+                    <Text style={[type.small, { color: colors.gold, fontWeight: '700' }]}>PR {formatLift(s.pr)}</Text>
+                  ) : (
+                    <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>Add start</Text>
+                  )}
+                  <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+                </Pressable>
+              );
+            })}
+          </Card>
+          <Text style={[type.small, { color: colors.textFaint }]}>
+            {lifts.error ?? 'Just the weighted lifts in your routine. Change your routine and this list follows.'}
+          </Text>
+        </>
+      ) : null}
 
       {/* ── Muscle ranks ── */}
       <SectionLabel>Muscle ranks</SectionLabel>
@@ -286,6 +341,18 @@ function Bullet({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  edit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  editText: { color: colors.accent, fontWeight: '700', fontSize: 14 },
   detail: {
     flexDirection: 'row',
     alignItems: 'center',

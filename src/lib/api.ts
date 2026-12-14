@@ -724,3 +724,42 @@ export async function deleteProgressPhoto(p: ProgressPhoto) {
   const { error } = await supabase.from('progress_photos').delete().eq('id', p.id);
   fail(error);
 }
+
+// ───────────────────────── Lifts & editing your routine ─────────────────────────
+
+function liftsMissing(error: { message: string } | null) {
+  if (error && /lift_records|schema cache|permission denied for table check_ins/i.test(error.message)) {
+    throw new ApiError('The lift tracker and routine editing aren’t switched on yet. Run the lifts SQL file in Supabase (see the README).');
+  }
+}
+
+export type LiftRecord = { id: string; lift: string; weight: number; reps: number; day: string };
+
+export async function loadLifts(): Promise<LiftRecord[]> {
+  const { data, error } = await supabase.from('lift_records').select('id, lift, weight, reps, day').order('day').order('created_at');
+  liftsMissing(error);
+  fail(error);
+  return (data ?? []).map((r) => ({ ...r, weight: Number(r.weight) }));
+}
+
+export async function addLift(r: Omit<LiftRecord, 'id'>) {
+  const { error } = await supabase.from('lift_records').insert(r);
+  liftsMissing(error);
+  fail(error);
+}
+
+export async function removeLift(id: string) {
+  const { error } = await supabase.from('lift_records').delete().eq('id', id);
+  fail(error);
+}
+
+/** Saves an edited plan over your latest check-in's plan (no new check-in). */
+export async function savePlan(plan: Plan) {
+  const { data, error } = await supabase.from('check_ins').select('id').order('created_at', { ascending: false }).limit(1);
+  fail(error);
+  const id = data?.[0]?.id;
+  if (!id) throw new ApiError('Finish your check-in first.');
+  const res = await supabase.from('check_ins').update({ plan }).eq('id', id);
+  liftsMissing(res.error);
+  fail(res.error);
+}
