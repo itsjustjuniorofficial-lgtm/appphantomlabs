@@ -544,3 +544,31 @@ export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void)
     supabase.removeChannel(channel);
   };
 }
+
+// ──────────────────────────────── Coach AI ────────────────────────────────
+
+export type CoachTurn = { role: 'user' | 'assistant'; text: string };
+export type CoachAnswer =
+  | { kind: 'reply'; text: string; urgent?: boolean; remaining?: number; limit?: number }
+  | { kind: 'limit'; limit?: number }
+  /** The AI isn't set up or is down: the app answers from its own tips instead. */
+  | { kind: 'offline' };
+
+/** Ask the real AI coach (the "coach" Supabase Edge Function). Never throws. */
+export async function askCoach(turns: CoachTurn[], context: string): Promise<CoachAnswer> {
+  try {
+    const { data, error } = await supabase.functions.invoke('coach', { body: { messages: turns, context } });
+    if (error) {
+      const res = (error as { context?: unknown }).context;
+      if (res instanceof Response && res.status === 429) {
+        const body = await res.json().catch(() => ({}));
+        return { kind: 'limit', limit: body.limit };
+      }
+      return { kind: 'offline' };
+    }
+    if (!data || typeof data.text !== 'string') return { kind: 'offline' };
+    return { kind: 'reply', text: data.text, urgent: !!data.urgent, remaining: data.remaining, limit: data.limit };
+  } catch {
+    return { kind: 'offline' };
+  }
+}

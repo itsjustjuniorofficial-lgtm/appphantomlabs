@@ -76,3 +76,11 @@ export function monthYear(iso: string): string {
   const d = new Date(iso);
   return `${d.toLocaleDateString(undefined, { month: 'short' })} ’${String(d.getFullYear()).slice(-2)}`;
 }
+
+/**
+ * The app-wide streak: days in a row you did *something* (a habit, a workout
+ * or a quest). Today still counts as "in progress" until midnight.
+ */
+export function activeStreak(...days: string[][]): number {
+  return currentStreak(days.flat());
+}

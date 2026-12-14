@@ -27,11 +27,11 @@ const PHANTOM =
  * crown, and a glowing phantom at the top.
  */
 export function RankIcon({ rank, size = 40, locked = false }: { rank: Rank; size?: number; locked?: boolean }) {
-  const base = locked ? '#3A4358' : rank.color;
+  const base = locked ? '#46527A' : rank.color;
   const id = `r${rank.tier}${locked ? 'l' : ''}`;
   const light = shade(base, 0.45);
   const dark = shade(base, -0.45);
-  const emblem = locked ? '#5A6478' : shade(base, -0.62);
+  const emblem = locked ? '#6A7699' : shade(base, -0.62);
   const shell = rank.tier >= 5 ? HEX : SHIELD;
 
   return (

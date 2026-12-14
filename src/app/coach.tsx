@@ -4,19 +4,21 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RankIcon } from '../components/RankIcon';
-import { Button, Card, Chip, Segmented } from '../components/ui';
-import { greeting, replyTo, STARTERS, type CoachReply } from '../lib/coachTalk';
-import { ageOn } from '../lib/dates';
+import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
+import { askCoach, type CoachTurn } from '../lib/api';
+import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, type CoachReply } from '../lib/coachTalk';
+import { activeStreak, ageOn, dayKey } from '../lib/dates';
+import { bigWinFeel } from '../lib/feel';
 import { takeProofPhoto } from '../lib/photos';
 import { daysToNextQuest, QUEST_TIPS, QUEST_XP, questState, timeLeft } from '../lib/quests';
 import { RANKS } from '../lib/ranks';
 import { errorText, useStore } from '../lib/store';
-import { colors, radius, space, type } from '../lib/theme';
+import { colors, gradients, radius, space, type } from '../lib/theme';
 
-type Msg = { from: 'me' | 'coach'; text: string; reply?: CoachReply };
+type Msg = { from: 'me' | 'coach'; text: string; reply?: CoachReply; note?: string };
 
 // Kept for the session so closing and reopening the coach keeps the chat.
-let saved: { userId?: string; msgs: Msg[] } = { msgs: [] };
+let saved: { userId?: string; msgs: Msg[]; left?: number } = { msgs: [] };
 const seen = new Set<string>();
 
 /** The Phantom Coach: "Just talk" for tips, or this week's Quest. */
@@ -54,32 +56,80 @@ export default function CoachScreen() {
   );
 }
 
+/**
+ * What the AI sees of the chat: plain text, the coach's tips included. Crisis
+ * messages and the safety answer to them stay on the phone.
+ */
+function toTurns(msgs: Msg[]): CoachTurn[] {
+  return msgs
+    .filter((m, i) => !m.reply?.urgent && !msgs[i + 1]?.reply?.urgent)
+    .map((m) => ({
+      role: m.from === 'me' ? 'user' : 'assistant',
+      text: [m.text, ...(m.reply?.secrets.map((s) => `• ${s.text}`) ?? [])].join('\n'),
+    }));
+}
+
 function Talk() {
-  const { user, plan } = useStore();
-  const name = user?.name ?? 'there';
-  const [msgs, setMsgs] = useState<Msg[]>(
-    saved.userId === user?.id && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]
-  );
+  const { user, plan, checkIn, habits, goals, totalXp, workouts } = useStore();
+  const name = user?.name.split(' ')[0] ?? 'there';
+  const fresh = saved.userId === user?.id;
+  const [msgs, setMsgs] = useState<Msg[]>(fresh && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]);
+  const [left, setLeft] = useState<number | undefined>(fresh ? saved.left : undefined);
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const scroller = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
-    saved = { userId: user?.id, msgs };
+    saved = { userId: user?.id, msgs, left };
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
-  }, [msgs, typing, user?.id]);
+  }, [msgs, typing, user?.id, left]);
 
-  function send(input: string) {
+  async function send(input: string) {
     const q = input.trim();
     if (!q || typing) return;
     setText('');
-    setMsgs((m) => [...m, { from: 'me', text: q }]);
+    const mine: Msg = { from: 'me', text: q };
+    setMsgs((m) => [...m, mine]);
     setTyping(true);
-    const reply = replyTo(q, { name, plan, adult: user ? (ageOn(user.birthdate) ?? 0) >= 18 : false }, seen);
+    const ctx = { name, plan, adult: user ? (ageOn(user.birthdate) ?? 0) >= 18 : false };
+    const local = (note?: string): Msg => {
+      const reply = replyTo(q, ctx, seen);
+      return { from: 'coach', text: reply.text, reply, note };
+    };
+
+    let answer: Msg;
+    const safe = safetyReply(q, ctx);
+    if (safe) answer = { from: 'coach', text: safe.text, reply: safe };
+    else if (isStarter(q)) answer = local();
+    else {
+      const today = dayKey();
+      const res = await askCoach(
+        toTurns([...msgs, mine]),
+        coachContext({
+          checkIn,
+          plan,
+          habits,
+          goals,
+          totalXp,
+          today,
+          streak: activeStreak(...habits.map((h) => h.completions), workouts.map((w) => w.day)),
+        })
+      );
+      if (res.kind === 'reply') {
+        answer = { from: 'coach', text: res.text, reply: res.urgent ? { text: res.text, secrets: [], urgent: true } : undefined };
+        if (res.remaining !== undefined) setLeft(res.remaining);
+      } else if (res.kind === 'limit') {
+        setLeft(0);
+        answer = local(`You’ve used all ${res.limit ?? 'of today’s'} AI messages for today (they reset at midnight UTC). Here’s one from my notes:`);
+      } else {
+        answer = local();
+      }
+    }
+    // A short pause feels more natural for the instant answers.
     setTimeout(() => {
-      setMsgs((m) => [...m, { from: 'coach', text: reply.text, reply }]);
+      setMsgs((m) => [...m, answer]);
       setTyping(false);
-    }, 700);
+    }, answer.reply && !answer.reply.urgent ? 600 : 0);
   }
 
   return (
@@ -87,6 +137,7 @@ function Talk() {
       <ScrollView ref={scroller} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled">
         {msgs.map((m, i) => (
           <View key={i} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs, m.reply?.urgent && styles.urgent]}>
+            {m.note ? <Text style={[type.small, { color: colors.gold }]}>{m.note}</Text> : null}
             <Text style={[type.body, { color: m.from === 'me' ? '#fff' : colors.text }]}>{m.text}</Text>
             {m.reply?.secrets.map((s, n) => (
               <View key={s.id} style={styles.secret}>
@@ -136,6 +187,11 @@ function Talk() {
             <Ionicons name="arrow-up" size={20} color="#fff" />
           </Pressable>
         </View>
+        {left !== undefined ? (
+          <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
+            {left > 0 ? `${left} AI message${left === 1 ? '' : 's'} left today · topic chips are always free` : 'AI messages are used up for today · topic chips still work'}
+          </Text>
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -174,7 +230,10 @@ function QuestView() {
     if ('error' in photo) return setMessage({ text: photo.error, bad: true });
     await run(async () => {
       const r = await completeQuest(photo.uri);
-      if (r === 'done') setMessage({ text: `Quest complete. +${QUEST_XP} XP. Legend.` });
+      if (r === 'done') {
+        bigWinFeel();
+        setMessage({ text: `Quest complete. +${QUEST_XP} XP. Legend.` });
+      }
       else if (r === 'expired') setMessage({ text: 'Time ran out on this one. New quest Monday.', bad: true });
       else if (r === 'needs-photo') setMessage({ text: 'That photo didn’t upload. Try again.', bad: true });
       else if (r === 'already') setMessage({ text: 'Already done this week.' });
@@ -187,15 +246,21 @@ function QuestView() {
   return (
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.sm, gap: space.lg }}>
       {state === 'none' ? (
-        <Card style={{ gap: space.md, alignItems: 'center' }}>
-          <Ionicons name="flag" size={36} color={colors.accent} />
-          <Text style={[type.title, { textAlign: 'center' }]}>This week’s quest is waiting</Text>
-          <Text style={[type.body, { color: colors.textMuted, textAlign: 'center' }]}>
+        <GradientCard colors={gradients.quest} style={{ alignItems: 'center', padding: space.xl }}>
+          <Ionicons name="flag" size={40} color="#fff" />
+          <Text style={[type.title, { textAlign: 'center', color: '#fff' }]}>This week’s quest is waiting</Text>
+          <Text style={[type.body, { color: 'rgba(255,255,255,0.92)', textAlign: 'center' }]}>
             A real-world challenge: a run, a hike, a swim… Finish it with a photo for +{QUEST_XP} XP (3× a hard habit). You get 24 hours once you start, and one swap if
             you can’t do it.
           </Text>
-          {busy ? <ActivityIndicator color={colors.primary} /> : <Button label="Start my quest" icon="flash" onPress={() => run(startQuest)} />}
-        </Card>
+          {busy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <View style={{ alignSelf: 'stretch' }}>
+              <Button label="Start my quest" icon="flash" onPress={() => run(startQuest)} />
+            </View>
+          )}
+        </GradientCard>
       ) : null}
 
       {quest && state !== 'none' ? (

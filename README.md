@@ -37,13 +37,23 @@ open it in a browser.
 Also:
 
 - **Phantom Coach button** on every screen (gold dot = quest waiting).
-  **Just talk**: ask about sleep, gym, food, skin, focus, discipline,
-  confidence, screen time or height and get research-backed "secrets" with
-  their sources (`src/lib/coachTalk.ts`). It answers from a library, not a
-  real AI yet. Messages about self-harm or eating disorders get crisis
-  resources (988). **Quest**: one real-world challenge a week (mile run,
-  hike, swim, bike ride…), picked by the server. 24 hours once started, one
-  swap, photo needed, +105 XP.
+  **Just talk**: a real AI coach (Claude, through the `coach` Supabase Edge
+  Function) that knows your plan, bedtime, today's workout, habits, goals,
+  rank and streak. 20 AI messages per person per day; the topic chips
+  (sleep, gym, food, skin, focus…) answer instantly from a free library of
+  research-backed "secrets" with sources (`src/lib/coachTalk.ts`), and the
+  library also answers if the AI is off or the day's messages are used up.
+  Messages about self-harm or eating disorders always get crisis resources
+  (988) on the phone and never go to the AI. **Quest**: one real-world
+  challenge a week (mile run, hike, swim, bike ride…), picked by the server.
+  24 hours once started, one swap, photo needed, +105 XP.
+- **Daily streak** 🔥 on the Track screen: days in a row you did at least
+  one habit or workout, with a nudge when today isn't done yet.
+- **Today's secret**: one research-backed tip a day on the Track screen.
+- **Celebrations**: confetti and a buzz for a perfect day (every habit done)
+  and for every new rank.
+- **Daily reminder** at a time you pick (You tab), with a different line each
+  day of the week. Phone app only.
 
 - **13+ only.** Sign-up asks for a birthday; under-13s are blocked, and the
   block sticks on that device.
@@ -84,6 +94,7 @@ src/lib/              theme, ranks, data store, coach logic, chat filter
   supabase.ts         Supabase client
   api.ts              every database / storage call
 supabase/migrations/  the database: tables, security rules, XP logic
+supabase/functions/   server code: coach (the AI coach)
 ```
 
 ## Backend (Supabase)
@@ -109,7 +120,22 @@ in the app or share it.
    and click **Run**. It adds workout logging for the Gym page and muscle ranks.
 6. New query again: paste `supabase/migrations/20261217000000_quests.sql`
    and click **Run**. It adds the weekly coach quests.
-7. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+7. New query again: paste `supabase/migrations/20261218000000_coach_ai.sql`
+   and click **Run**. It adds the daily AI message allowance.
+8. **AI coach** (optional; without it the coach answers from its library):
+   1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
+      it secret: never put it in the app, the website or a chat.
+   2. Supabase dashboard → **Edge Functions** → **Secrets**: add
+      `ANTHROPIC_API_KEY` with the key as its value.
+   3. **Edge Functions** → **Deploy a new function** → **Via Editor**, name it
+      `coach`, paste all of `supabase/functions/coach/index.ts`, and deploy.
+   4. Optional secrets: `COACH_DAILY_LIMIT` (messages per person per day,
+      default 20) and `COACH_MODEL` (default `claude-opus-5-5`).
+   Cost: roughly 1–3 cents per AI message with the default model, so up to
+   about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
+   is far cheaper (a few hundredths of a cent per message) but less sharp.
+   Set a monthly spend limit in the Anthropic console either way.
+9. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -129,15 +155,20 @@ in the app or share it.
 - Quests are picked by the server, last 24 hours, allow one swap, and pay
   once a week with a real photo.
 - Birthdays, habits, workouts, quests, XP history and proof photos are private to their owner.
+- The AI coach checks who's asking, reads their age from the database (so the
+  under-18 rules can't be skipped), and spends one of their daily messages
+  before calling the AI; only the Edge Function can touch that counter, and
+  failed calls are refunded.
 
 ### Not done yet
 
-- **AI coach**: about 20 scripted questions (tap or type your own, with
+- **Check-in**: about 20 scripted questions (tap or type your own, with
   follow-ups) and a rule-based plan builder (`src/lib/coach.ts`,
   `src/lib/plan/`): exact exercises/sets/reps around injuries and equipment,
-  3 meal days with a shopping list, swaps and a bedtime. Typed answers are
-  matched by keywords, not understood like a real AI would. A real AI model should be called from a Supabase Edge
-  Function so the API key never ships inside the app.
+  3 meal days with a shopping list, swaps and a bedtime. Typed check-in
+  answers are matched by keywords; only "Just talk" uses the real AI so far.
+- **Streak freeze**: the streak is worked out on the phone from your habits
+  and workouts; a "freeze" to save a missed day would need a server rule.
 - **Photo checks**: proof photos are stored but not checked, so someone could
   photograph something else. An AI check on the server would close this.
 - **Moderator tools**: reports are saved in `message_reports`; there's no
@@ -156,5 +187,5 @@ in the app or share it.
   analysis. Needs an AI model behind a Supabase Edge Function (key never in
   the app), and the provider must allow this use.
 
-Photos and notifications work in Expo Go. The Sunday reminder needs the phone
-app (browsers don't get it).
+Photos, haptics and notifications work in Expo Go. The Sunday and daily
+reminders need the phone app (browsers don't get them).
