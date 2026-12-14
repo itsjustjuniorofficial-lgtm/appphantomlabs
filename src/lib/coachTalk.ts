@@ -1,10 +1,12 @@
-import type { Plan } from './types';
+import { rankFor } from './ranks';
+import type { CheckIn, Goal, Habit, Plan } from './types';
 
 /**
- * "Just talk" with the Phantom Coach. Not a real AI yet: questions are matched
- * to a topic by keywords and answered with research-backed "secrets", a few at
- * a time, so asking again gives new ones. A real AI model can replace
- * replyTo() later (called from a Supabase Edge Function, never from the app).
+ * "Just talk" with the Phantom Coach. Typed questions go to the real AI (the
+ * "coach" Supabase Edge Function, see api.askCoach). The topic chips, and any
+ * question while the AI is offline or out of messages, are answered here:
+ * matched to a topic by keywords and answered with research-backed "secrets",
+ * a few at a time, so asking again gives new ones.
  */
 
 type Secret = { id: string; text: string; source?: string };
@@ -182,8 +184,8 @@ function pickNew(t: Topic, seen: Set<string>, n = 3): Secret[] {
   return picked;
 }
 
-/** Answer a message. `seen` remembers which secrets were already shared. */
-export function replyTo(input: string, c: TalkContext, seen: Set<string>): CoachReply {
+/** Crisis, eating-disorder and steroid questions get a fixed safe answer, never the AI. */
+export function safetyReply(input: string, c: TalkContext): CoachReply | null {
   const text = input.trim();
   if (CRISIS.test(text)) {
     return {
@@ -206,6 +208,19 @@ export function replyTo(input: string, c: TalkContext, seen: Set<string>): Coach
       topic: 'gym',
     };
   }
+  return null;
+}
+
+/** True if the text is one of the topic chips (answered from the tips library). */
+export function isStarter(input: string): boolean {
+  return TOPICS.some((t) => t.label.toLowerCase() === input.trim().toLowerCase());
+}
+
+/** Answer a message from the tips library. `seen` remembers which secrets were already shared. */
+export function replyTo(input: string, c: TalkContext, seen: Set<string>): CoachReply {
+  const text = input.trim();
+  const safe = safetyReply(text, c);
+  if (safe) return safe;
 
   const byLabel = TOPICS.find((t) => t.label.toLowerCase() === text.toLowerCase());
   // Keywords must start a word, so "weather" doesn't count as "eat".
@@ -220,4 +235,83 @@ export function replyTo(input: string, c: TalkContext, seen: Set<string>): Coach
     };
   }
   return { text: topic.intro(c), secrets: pickNew(topic, seen), topic: topic.id };
+}
+
+/** A day-of-year number, so everyone gets the same tip on the same day. */
+function dayNumber(d = new Date()): number {
+  return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86_400_000);
+}
+
+/** Today's tip for the Track screen: one secret a day, cycling through every topic. */
+export function tipOfTheDay(d = new Date()): { topic: string; text: string; source?: string } {
+  // Round-robin across topics, so days in a row come from different topics.
+  const all: { topic: string; text: string; source?: string }[] = [];
+  const most = Math.max(...TOPICS.map((t) => t.secrets.length));
+  for (let i = 0; i < most; i++) {
+    for (const t of TOPICS) if (t.secrets[i]) all.push({ topic: t.label, text: t.secrets[i].text, source: t.secrets[i].source });
+  }
+  return all[(dayNumber(d) + d.getFullYear() * 366) % all.length];
+}
+
+/**
+ * A short summary of the person's plan and progress for the AI coach, so its
+ * advice is about *their* bedtime, workout and goals. Weight is left out.
+ */
+export function coachContext(s: {
+  checkIn: CheckIn | null;
+  plan: Plan | null;
+  habits: Habit[];
+  goals: Goal[];
+  totalXp: number;
+  streak: number;
+  today: string;
+}): string {
+  const a = s.checkIn ?? ({} as CheckIn);
+  const val = (k: string) => {
+    const v = a[k];
+    return Array.isArray(v) ? v.join(', ') : typeof v === 'string' ? v : '';
+  };
+  const lines: string[] = [`Rank: ${rankFor(s.totalXp).name} (${s.totalXp} XP). App-wide streak: ${s.streak} day${s.streak === 1 ? '' : 's'}.`];
+  const facts: [string, string][] = [
+    ['Big goal', 'bigGoal'],
+    ['Why', 'goalWhy'],
+    ['Focus areas', 'focusAreas'],
+    ['Biggest obstacle', 'obstacle'],
+    ['Fitness goal', 'fitnessGoal'],
+    ['Experience', 'experience'],
+    ['Trains', 'trainingDays'],
+    ['Where', 'trainingSpot'],
+    ['Equipment', 'equipment'],
+    ['Injuries', 'injuries'],
+    ['Eating', 'eating'],
+    ['Diet style', 'dietStyle'],
+    ['Avoids', 'avoidFoods'],
+    ['Skin', 'skinType'],
+    ['Skin concerns', 'skinConcerns'],
+    ['Hair', 'hairType'],
+    ['Hair concerns', 'hairConcerns'],
+    ['Facial hair', 'facialHair'],
+  ];
+  for (const [label, key] of facts) {
+    const v = val(key);
+    if (v) lines.push(`${label}: ${v.slice(0, 120)}`);
+  }
+  const p = s.plan;
+  if (p?.sleep) lines.push(`Sleep plan: asleep by ${p.sleep.bedtime}${p.sleep.wake ? `, up at ${p.sleep.wake}` : ''}.`);
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+  const w = p?.workout.find((d) => d.day === day);
+  if (w) lines.push(`Today's workout: ${w.focus}${w.exercises.length ? ` (${w.exercises.slice(0, 5).join('; ')})` : ''}.`);
+  if (p?.diet.proteinTarget) lines.push(`Protein target: ${p.diet.proteinTarget}.`);
+  if (p?.diet.waterTarget) lines.push(`Water target: ${p.diet.waterTarget}.`);
+  if (s.habits.length) {
+    const done = s.habits.filter((h) => h.completions.includes(s.today)).map((h) => h.title);
+    const left = s.habits.filter((h) => !h.completions.includes(s.today)).map((h) => h.title);
+    lines.push(`Habits done today: ${done.join(', ') || 'none yet'}. Still to do: ${left.join(', ') || 'nothing, all done'}.`);
+  }
+  const goals = s.goals.filter((g) => !g.completedAt).slice(0, 3);
+  for (const g of goals) {
+    const next = g.milestones.find((m) => !m.done);
+    lines.push(`Goal: ${g.title}${next ? ` (next step: ${next.title})` : ''}.`);
+  }
+  return lines.join('\n').slice(0, 1500);
 }

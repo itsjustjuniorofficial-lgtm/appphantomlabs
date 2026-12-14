@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
-import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
 import { answerRows } from '../../lib/coach';
 import { bestStreak, monthYear } from '../../lib/dates';
 import { LEGACY_LABELS, list } from '../../lib/plan/answers';
-import { cancelWeeklyReview, scheduleWeeklyReview } from '../../lib/notifications';
+import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, scheduleDailyNudge, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, space, type } from '../../lib/theme';
@@ -29,6 +30,21 @@ export default function Profile() {
     .sort((a, b) => b.day.localeCompare(a.day))
     .slice(0, 30);
   const reviews = [...weeklyReviews].reverse();
+
+  const [nudge, setNudge] = useState<number | null>(null);
+  useEffect(() => {
+    dailyNudgeHour().then(setNudge);
+  }, []);
+
+  async function setDaily(hour: number | null) {
+    if (hour === null) {
+      await cancelDailyNudge();
+      return setNudge(null);
+    }
+    const ok = await scheduleDailyNudge(hour);
+    setNudge(ok ? hour : null);
+    if (!ok) Alert.alert('Notifications are off', 'Turn on notifications for Phantom Labs in Settings to get your daily reminder.');
+  }
 
   async function toggleReminder(on: boolean) {
     if (on) {
@@ -185,6 +201,27 @@ export default function Profile() {
             trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
           />
         </View>
+        <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={type.body}>Daily reminder</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>
+              {Platform.OS === 'web' ? 'Available in the phone app' : nudge === null ? 'Off' : `Every day at ${hourLabel(nudge)}`}
+            </Text>
+          </View>
+          <Switch
+            value={nudge !== null}
+            onValueChange={(on) => setDaily(on ? 19 : null)}
+            disabled={Platform.OS === 'web'}
+            trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+          />
+        </View>
+        {nudge !== null ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {NUDGE_HOURS.map((h) => (
+              <Chip key={h} label={hourLabel(h)} selected={nudge === h} onPress={() => setDaily(h)} />
+            ))}
+          </View>
+        ) : null}
         <Button label="Do a check-in now" variant="ghost" icon="calendar-outline" onPress={() => router.push('/weekly-review')} />
       </Card>
 
@@ -227,6 +264,10 @@ function Answer({ label, value }: { label: string; value: string }) {
       <Text style={[type.body, { flex: 1 }]}>{value}</Text>
     </View>
   );
+}
+
+function hourLabel(h: number): string {
+  return h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h - 12}pm`;
 }
 
 const styles = StyleSheet.create({

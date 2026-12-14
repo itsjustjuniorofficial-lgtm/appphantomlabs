@@ -46,8 +46,8 @@ function mirror(d: string): string {
   return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${200 - Number(x)} ${y}`);
 }
 
-const UNTRAINED = '#1A2338';
-const BASE = '#121A2B';
+const UNTRAINED = '#26345C';
+const BASE = '#1A2547';
 
 function fillFor(points: number): { fill: string; opacity: number } {
   const tier = muscleTier(points);
@@ -97,7 +97,7 @@ function Figure({
               d={d}
               fill={fill}
               fillOpacity={opacity}
-              stroke={isSel ? '#FFFFFF' : today.has(s.muscle) ? colors.accent : '#26314D'}
+              stroke={isSel ? '#FFFFFF' : today.has(s.muscle) ? colors.accent : '#34467A'}
               strokeWidth={isSel ? 2.5 : today.has(s.muscle) ? 1.6 : 1}
               strokeDasharray={!isSel && today.has(s.muscle) ? '4 3' : undefined}
               strokeLinejoin="round"

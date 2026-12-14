@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { rankFor } from '../lib/ranks';
 import { RankIcon } from './RankIcon';
 import { colors, radius, space, type } from '../lib/theme';
@@ -57,6 +58,49 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/**
+ * A card filled with a diagonal two-color gradient (see `gradients` in theme).
+ * Put any <Svg> child inside a <View>, or the website paints it under the gradient.
+ */
+export function GradientCard({
+  children,
+  colors: [from, to],
+  style,
+}: {
+  children: ReactNode;
+  colors: readonly [string, string];
+  style?: StyleProp<ViewStyle>;
+}) {
+  const id = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View style={[styles.gradientCard, style]}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** The app-wide streak: a flame and the number of days in a row. */
+export function StreakFlame({ days, activeToday }: { days: number; activeToday: boolean }) {
+  return (
+    <View
+      style={[styles.flame, activeToday ? { borderColor: colors.flame, backgroundColor: 'rgba(255, 122, 69, 0.16)' } : null]}
+      accessibilityLabel={`${days} day streak${activeToday ? '' : ', do something today to keep it'}`}
+    >
+      <Ionicons name={activeToday ? 'flame' : 'flame-outline'} size={18} color={activeToday ? colors.flame : colors.textMuted} />
+      <Text style={[styles.flameText, { color: activeToday ? colors.flame : colors.textMuted }]}>{days}</Text>
+    </View>
+  );
+}
+
 export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
   return (
     <View style={styles.sectionLabel}>
@@ -66,10 +110,20 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
   );
 }
 
-export function ProgressBar({ value, color = colors.primary, height = 6 }: { value: number; color?: string; height?: number }) {
+export function ProgressBar({
+  value,
+  color = colors.primary,
+  height = 6,
+  trackColor,
+}: {
+  value: number;
+  color?: string;
+  height?: number;
+  trackColor?: string;
+}) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <View style={[styles.track, { height, borderRadius: height }]}>
+    <View style={[styles.track, { height, borderRadius: height }, trackColor ? { backgroundColor: trackColor } : null]}>
       <View style={{ width: `${pct}%`, height, borderRadius: height, backgroundColor: color }} />
     </View>
   );
@@ -152,7 +206,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
 /** Profile picture, or the first letter of the name on a tinted circle. */
 export function Avatar({ uri, name, size = 40, ringColor }: { uri?: string; name: string; size?: number; ringColor?: string }) {
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
-  const tints = ['#16224A', '#1B1F3F', '#112A3A', '#22193F'];
+  const tints = ['#2A3F8F', '#4A3284', '#1F5D78', '#7A3A62'];
   const style = {
     width: size,
     height: size,
@@ -194,6 +248,19 @@ export function Stat({ label, value }: { label: string; value: string | number }
 }
 
 const styles = StyleSheet.create({
+  gradientCard: { borderRadius: radius.lg, padding: space.lg, overflow: 'hidden', gap: space.md },
+  flame: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  flameText: { fontWeight: '800', fontSize: 15 },
   screen: { flex: 1, backgroundColor: colors.bg },
   scrollContent: { padding: space.xl, paddingBottom: 120, gap: space.lg },
   header: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: space.sm },

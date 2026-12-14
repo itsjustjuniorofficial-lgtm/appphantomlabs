@@ -6,7 +6,7 @@ import { currentStreak, dayKey } from '../../lib/dates';
 import { looksProfile } from '../../lib/looks';
 import { todayName } from '../../lib/muscles';
 import { useStore } from '../../lib/store';
-import { colors, radius, space, type } from '../../lib/theme';
+import { colors, radius, soft, space, type } from '../../lib/theme';
 
 /** My Plan: a hub that opens Gym, Diet and Looks, plus your habits and goals. */
 export default function PlanScreen() {
@@ -18,11 +18,12 @@ export default function PlanScreen() {
   const doneToday = workouts.some((w) => w.day === today);
   const looks = looksProfile(checkIn);
 
-  const tiles: { href: '/gym' | '/diet' | '/looks'; title: string; icon: IconName; line: string; sub: string }[] = [
+  const tiles: { href: '/gym' | '/diet' | '/looks'; title: string; icon: IconName; color: string; line: string; sub: string }[] = [
     {
       href: '/gym',
       title: 'Gym',
       icon: 'barbell',
+      color: colors.gym,
       line: doneToday ? 'Today’s workout: done ✓' : todayPlan?.warmup ? `Today: ${todayPlan.focus}` : `Today: ${todayPlan?.focus ?? 'Rest'}`,
       sub: `Muscle ranks · ${workouts.length} workout${workouts.length === 1 ? '' : 's'} logged`,
     },
@@ -30,6 +31,7 @@ export default function PlanScreen() {
       href: '/diet',
       title: 'Diet',
       icon: 'nutrition',
+      color: colors.diet,
       line: plan.diet.proteinTarget ? `Protein: ${plan.diet.proteinTarget.split(/[,:]/)[0]}` : plan.diet.headline,
       sub: 'Meals · shopping list · swaps',
     },
@@ -37,6 +39,7 @@ export default function PlanScreen() {
       href: '/looks',
       title: 'Looks',
       icon: 'sparkles',
+      color: colors.looks,
       line: looks.skinType ? `${looks.skinType} skin${looks.hairType ? ` · ${looks.hairType} hair` : ''}` : 'Set up your skin & hair',
       sub: 'Skin · teeth · hair · sleep · products',
     },
@@ -61,12 +64,12 @@ export default function PlanScreen() {
           <Pressable
             key={t.href}
             onPress={() => router.push(t.href)}
-            style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.tile, { borderColor: soft(t.color, 0.45), backgroundColor: soft(t.color, 0.08) }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             accessibilityLabel={`Open ${t.title}`}
           >
-            <View style={styles.tileIcon}>
-              <Ionicons name={t.icon} size={26} color={colors.accent} />
+            <View style={[styles.tileIcon, { backgroundColor: soft(t.color, 0.2) }]}>
+              <Ionicons name={t.icon} size={26} color={t.color} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={type.title}>{t.title}</Text>
@@ -75,7 +78,7 @@ export default function PlanScreen() {
               </Text>
               <Text style={[type.small, { color: colors.textFaint }]}>{t.sub}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.textFaint} />
+            <Ionicons name="chevron-forward" size={20} color={t.color} />
           </Pressable>
         ))}
       </View>

@@ -2,14 +2,29 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, Header, ProgressBar, RankBadge, Screen, SectionLabel, Segmented, type IconName } from '../../components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  GradientCard,
+  Header,
+  ProgressBar,
+  RankBadge,
+  Screen,
+  SectionLabel,
+  Segmented,
+  StreakFlame,
+  type IconName,
+} from '../../components/ui';
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
 import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
-import { currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
+import { tipOfTheDay } from '../../lib/coachTalk';
+import { activeStreak, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
+import { tapFeel, winFeel } from '../../lib/feel';
 import { takeProofPhoto } from '../../lib/photos';
 import { nextRank, rankProgress } from '../../lib/ranks';
 import { errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
-import { colors, radius, space, type } from '../../lib/theme';
+import { colors, gradients, radius, soft, space, type } from '../../lib/theme';
 import {
   XP_BY_DIFFICULTY,
   XP_GOAL_COMPLETE,
@@ -23,7 +38,7 @@ import { reviewIsDue } from '../../lib/weekly';
 
 /** Habits & goals tracker: the screen people open every day. */
 export default function Track() {
-  const { user, habits, goals, totalXp, xpLog, weeklyReviews } = useStore();
+  const { user, habits, goals, totalXp, xpLog, weeklyReviews, workouts } = useStore();
   const [tab, setTab] = useState<'habits' | 'goals'>('habits');
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -35,35 +50,69 @@ export default function Track() {
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const next = nextRank(totalXp);
+  const workoutDays = workouts.map((w) => w.day);
+  const streak = activeStreak(...habits.map((h) => h.completions), workoutDays);
+  const activeToday = doneToday > 0 || workoutDays.includes(today);
+  const tip = tipOfTheDay();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
-        <Header eyebrow={greeting()} title={user?.name ?? 'Welcome'} right={<RankBadge xp={totalXp} />} />
+        <Header
+          eyebrow={greeting()}
+          title={user?.name.split(' ')[0] ?? 'Welcome'}
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <StreakFlame days={streak} activeToday={activeToday} />
+              <RankBadge xp={totalXp} />
+            </View>
+          }
+        />
 
-        <Card style={{ gap: space.md }}>
+        <GradientCard colors={gradients.hero}>
           <View style={styles.row}>
             <View>
-              <Text style={type.label}>Today</Text>
+              <Text style={styles.heroLabel}>Today</Text>
               <Text style={styles.bigNumber}>
                 +{xpSince(xpLog, startOfDay())} <Text style={styles.unit}>XP</Text>
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={type.label}>Habits done</Text>
+              <Text style={styles.heroLabel}>Habits done</Text>
               <Text style={styles.bigNumber}>
                 {doneToday}
                 <Text style={styles.unit}>/{habits.length}</Text>
               </Text>
             </View>
           </View>
-          <ProgressBar value={rankProgress(totalXp)} />
-          <Text style={type.small}>
+          <ProgressBar value={rankProgress(totalXp)} color="#fff" trackColor="rgba(255,255,255,0.25)" />
+          <Text style={styles.heroSmall}>
             {next
               ? `${totalXp.toLocaleString()} XP · ${(next.minXp - totalXp).toLocaleString()} to ${next.name}`
               : `${totalXp.toLocaleString()} XP · Max rank`}
           </Text>
-        </Card>
+        </GradientCard>
+
+        {!activeToday && streak > 0 ? (
+          <View style={styles.nudge}>
+            <Ionicons name="flame" size={20} color={colors.flame} />
+            <Text style={[type.body, { flex: 1 }]}>
+              Do one habit today to keep your <Text style={{ color: colors.flame, fontWeight: '800' }}>{streak}-day streak</Text> alive.
+            </Text>
+          </View>
+        ) : null}
+
+        <Pressable onPress={() => router.push('/coach')} style={styles.tip} accessibilityRole="button" accessibilityLabel="Today’s secret. Ask the coach for more">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Ionicons name="bulb" size={16} color={colors.gold} />
+            <Text style={[type.label, { color: colors.gold }]}>Today’s secret · {tip.topic}</Text>
+          </View>
+          <Text style={type.body}>{tip.text}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {tip.source ? <Text style={[type.small, { flex: 1, fontSize: 11, color: colors.textFaint }]}>{tip.source}</Text> : <View style={{ flex: 1 }} />}
+            <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>Ask the coach ›</Text>
+          </View>
+        </Pressable>
 
         {reviewIsDue(weeklyReviews, new Date(), user?.joined) ? (
           <Pressable onPress={() => router.push('/weekly-review')} style={styles.reviewCard}>
@@ -90,7 +139,7 @@ export default function Track() {
       {toast ? (
         <View
           pointerEvents="none"
-          style={[styles.toast, toast.tone === 'bad' && { borderColor: colors.danger, backgroundColor: '#1A0D14' }]}
+          style={[styles.toast, toast.tone === 'bad' && { borderColor: colors.danger, backgroundColor: '#2A1424' }]}
         >
           <Text style={[type.body, { color: toast.tone === 'bad' ? colors.danger : colors.success }]}>{toast.text}</Text>
         </View>
@@ -121,6 +170,8 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
     } catch (e) {
       return fail(e);
     }
+    if (result === 'done') winFeel();
+    else if (result === 'undone') tapFeel();
     if (result === 'needs-photo') setProofFor(h);
     else if (result === 'too-many')
       setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
@@ -139,7 +190,10 @@ function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast)
         return;
       }
       const result = await toggleHabit(proofFor.id, res.uri);
-      if (result === 'done') setToast({ text: `📸 Verified · +${XP_BY_DIFFICULTY[proofFor.difficulty]} XP`, tone: 'good' });
+      if (result === 'done') {
+        winFeel();
+        setToast({ text: `📸 Verified · +${XP_BY_DIFFICULTY[proofFor.difficulty]} XP`, tone: 'good' });
+      }
       if (result === 'too-many')
         setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
       setProofFor(null);
@@ -397,8 +451,28 @@ function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bigNumber: { color: colors.text, fontSize: 28, fontWeight: '700', marginTop: 2 },
-  unit: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+  bigNumber: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 2 },
+  unit: { color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' },
+  heroLabel: { ...type.label, color: 'rgba(255,255,255,0.8)' },
+  heroSmall: { ...type.small, color: 'rgba(255,255,255,0.88)' },
+  nudge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: soft(colors.flame, 0.5),
+    backgroundColor: soft(colors.flame, 0.1),
+  },
+  tip: {
+    gap: space.sm,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: soft(colors.gold, 0.35),
+    backgroundColor: soft(colors.gold, 0.07),
+  },
   habit: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -441,7 +515,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.success,
-    backgroundColor: '#0B1A16',
+    backgroundColor: '#123029',
   },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: space.xl },
   sheet: {
