@@ -52,9 +52,12 @@ where it says "no SQL". The owner has to run each file by hand (README →
   answer the new questions.
 - Existing users redo the check-in to get the new looks questions (or fill
   them in through "Your looks profile" → Edit).
-- **Waiting on the owner**: the exact name of the "Workshop Porze" face wash
-  they like (not added; don't guess). And whether the face check should be
-  18+ only (currently 13+, no score for anyone).
+- Owner answered: their other favorite face wash is La Roche-Posay (both
+  Effaclar gel and Toleriane are tagged Phantom picks). The face check stays
+  13+ (owner's call; no score for anyone, face only).
+- The face check says "coming soon" while the `coach` function isn't
+  deployed (404 or `not-configured`). The owner chose to set up the AI coach
+  later.
 
 **Diet and fitness, dialed in** (no SQL; owner asked 2026-12-14)
 - Check-in (`src/lib/coach.ts`): weight is now typed exactly (or "Rather not

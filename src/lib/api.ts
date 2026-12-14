@@ -606,6 +606,8 @@ export type FaceCheck =
   | { kind: 'tips'; isFace: boolean; note: string; strengths: string[]; workOn: FaceTip[]; colorsNote: string; remaining?: number; limit?: number }
   | { kind: 'limit'; limit?: number }
   | { kind: 'too-big' }
+  /** The AI coach function isn't set up on Supabase yet. */
+  | { kind: 'off' }
   | { kind: 'offline' };
 
 /**
@@ -623,6 +625,11 @@ export async function faceCheck(image: string, mediaType: string): Promise<FaceC
         return { kind: 'limit', limit: body.limit };
       }
       if (res instanceof Response && res.status === 413) return { kind: 'too-big' };
+      if (res instanceof Response && res.status === 404) return { kind: 'off' };
+      if (res instanceof Response && res.status === 503) {
+        const body = await res.json().catch(() => ({}));
+        if (body.error === 'not-configured') return { kind: 'off' };
+      }
       return { kind: 'offline' };
     }
     if (!data || typeof data.is_face !== 'boolean') return { kind: 'offline' };

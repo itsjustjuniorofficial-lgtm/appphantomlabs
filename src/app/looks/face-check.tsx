@@ -116,6 +116,11 @@ function FaceCheckUnlocked() {
           <Text style={type.body}>That photo is too big. Crop it closer to your face or pick a smaller one.</Text>
         </Card>
       ) : null}
+      {result?.kind === 'off' ? (
+        <Card>
+          <Text style={type.body}>The face check is coming soon. Your Looks sections have all the tips in the meantime.</Text>
+        </Card>
+      ) : null}
       {result?.kind === 'offline' ? (
         <Card>
           <Text style={type.body}>The face check isn’t available right now. Try again in a bit. Your Looks sections have all the tips in the meantime.</Text>
