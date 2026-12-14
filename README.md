@@ -36,6 +36,15 @@ open it in a browser.
 
 Also:
 
+- **Phantom Coach button** on every screen (gold dot = quest waiting).
+  **Just talk**: ask about sleep, gym, food, skin, focus, discipline,
+  confidence, screen time or height and get research-backed "secrets" with
+  their sources (`src/lib/coachTalk.ts`). It answers from a library, not a
+  real AI yet. Messages about self-harm or eating disorders get crisis
+  resources (988). **Quest**: one real-world challenge a week (mile run,
+  hike, swim, bike ride…), picked by the server. 24 hours once started, one
+  swap, photo needed, +105 XP.
+
 - **13+ only.** Sign-up asks for a birthday; under-13s are blocked, and the
   block sticks on that device.
 - **Sunday check-in.** A notification every Sunday at 6pm asks "How did this
@@ -47,6 +56,7 @@ XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
 (first 3 a day), goal complete 200 (goals at least 2 days old), weekly
 check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
 5 new a week, 8 milestones each. Logged workout 35 (one a day, photo needed).
+Weekly quest 105 (photo needed).
 The 10 ranks (Iron, Bronze, Silver, Gold, Platinum, Emerald, Diamond, Master,
 Grandmaster, Phantom) and their thresholds are in `src/lib/ranks.ts`; each has
 its own badge (`src/components/RankIcon.tsx`).
@@ -97,7 +107,9 @@ in the app or share it.
    and click **Run**. It allows editing habits and adds the fair-XP limits.
 5. New query again: paste `supabase/migrations/20261216000000_workouts.sql`
    and click **Run**. It adds workout logging for the Gym page and muscle ranks.
-6. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+6. New query again: paste `supabase/migrations/20261217000000_quests.sql`
+   and click **Run**. It adds the weekly coach quests.
+7. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -114,7 +126,9 @@ in the app or share it.
   reported by 3 different people is hidden for everyone.
 - Workouts can be logged once a day, only for today, with a photo, and only
   with real muscle names.
-- Birthdays, habits, workouts, XP history and proof photos are private to their owner.
+- Quests are picked by the server, last 24 hours, allow one swap, and pay
+  once a week with a real photo.
+- Birthdays, habits, workouts, quests, XP history and proof photos are private to their owner.
 
 ### Not done yet
 

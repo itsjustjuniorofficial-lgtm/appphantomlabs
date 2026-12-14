@@ -24,6 +24,8 @@ type State = {
   xpLog: XpEvent[];
   weeklyReviews: WeeklyReview[];
   workouts: WorkoutLog[];
+  /** The latest quest (this week's, or an older one). */
+  quest: api.Quest | null;
 };
 
 const EMPTY: State = {
@@ -37,6 +39,7 @@ const EMPTY: State = {
   xpLog: [],
   weeklyReviews: [],
   workouts: [],
+  quest: null,
 };
 
 /** 'signed-out' → 'needs-profile' → 'ready' */
@@ -79,6 +82,9 @@ type Store = State & {
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
   /** Finish today's plan workout with a photo: +35 XP and muscle points. */
   logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri: string) => Promise<api.WorkoutResult>;
+  startQuest: () => Promise<void>;
+  swapQuest: () => Promise<void>;
+  completeQuest: (photoUri: string) => Promise<api.QuestResult>;
   setWeeklyReminder: (on: boolean) => Promise<void>;
 };
 
@@ -320,6 +326,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     async logWorkout(w, photoUri) {
       const result = await api.logWorkout(requireUser(), { ...w, day: dayKey() }, photoUri);
+      await refresh();
+      return result;
+    },
+
+    async startQuest() {
+      const quest = await api.startQuest();
+      setState((s) => ({ ...s, quest }));
+    },
+
+    async swapQuest() {
+      const quest = await api.swapQuest();
+      setState((s) => ({ ...s, quest }));
+    },
+
+    async completeQuest(photoUri) {
+      const result = await api.completeQuest(requireUser(), photoUri);
       await refresh();
       return result;
     },
