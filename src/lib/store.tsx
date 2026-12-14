@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import * as api from './api';
 import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
 import { ageOn, dayKey } from './dates';
+import type { WorkoutLog } from './muscles';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, XpEvent } from './types';
 
@@ -22,6 +23,7 @@ type State = {
   goals: Goal[];
   xpLog: XpEvent[];
   weeklyReviews: WeeklyReview[];
+  workouts: WorkoutLog[];
 };
 
 const EMPTY: State = {
@@ -34,6 +36,7 @@ const EMPTY: State = {
   goals: [],
   xpLog: [],
   weeklyReviews: [],
+  workouts: [],
 };
 
 /** 'signed-out' → 'needs-profile' → 'ready' */
@@ -74,6 +77,8 @@ type Store = State & {
   toggleMilestone: (goalId: string, milestoneId: string) => Promise<void>;
   removeGoal: (id: string) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
+  /** Finish today's plan workout with a photo: +35 XP and muscle points. */
+  logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri: string) => Promise<api.WorkoutResult>;
   setWeeklyReminder: (on: boolean) => Promise<void>;
 };
 
@@ -311,6 +316,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         added: added.map((h) => h.title),
       });
       await refresh();
+    },
+
+    async logWorkout(w, photoUri) {
+      const result = await api.logWorkout(requireUser(), { ...w, day: dayKey() }, photoUri);
+      await refresh();
+      return result;
     },
 
     async setWeeklyReminder(on) {

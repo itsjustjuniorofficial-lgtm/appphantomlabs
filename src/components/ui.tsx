@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { rankFor } from '../lib/ranks';
+import { RankIcon } from './RankIcon';
 import { colors, radius, space, type } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -29,6 +31,24 @@ export function Header({ eyebrow, title, right }: { eyebrow?: string; title: str
         <Text style={[type.display, { marginTop: eyebrow ? 4 : 0 }]}>{title}</Text>
       </View>
       {right}
+    </View>
+  );
+}
+
+/** Header for pages opened from another page: back arrow, then the title. */
+export function BackHeader({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
+  return (
+    <View style={{ gap: space.md }}>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.navigate('/plan'))}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        style={{ alignSelf: 'flex-start', marginLeft: -6 }}
+      >
+        <Ionicons name="chevron-back" size={26} color={colors.text} />
+      </Pressable>
+      <Header eyebrow={eyebrow} title={title} right={right} />
     </View>
   );
 }
@@ -158,7 +178,7 @@ export function RankBadge({ xp, size = 'md' }: { xp: number; size?: 'sm' | 'md' 
   const small = size === 'sm';
   return (
     <View style={[styles.badge, { borderColor: r.color + '66', paddingVertical: small ? 2 : 4, paddingHorizontal: small ? 8 : 10 }]}>
-      <View style={[styles.badgeDot, { backgroundColor: r.color }]} />
+      <RankIcon rank={r} size={small ? 16 : 20} />
       <Text style={[styles.badgeText, { color: r.color, fontSize: small ? 11 : 12 }]}>{small ? r.name : `${r.tier} · ${r.name}`}</Text>
     </View>
   );

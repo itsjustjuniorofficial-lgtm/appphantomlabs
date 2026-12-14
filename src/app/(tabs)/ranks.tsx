@@ -1,6 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RankIcon } from '../../components/RankIcon';
+import { rankFor } from '../../lib/ranks';
 import { Avatar, Header, RankBadge, Screen, Segmented } from '../../components/ui';
 import { leaderboard, type BoardEntry, type Period } from '../../lib/api';
 import { errorText, useStore } from '../../lib/store';
@@ -108,6 +110,7 @@ function Row({ entry, you }: { entry: BoardEntry; you: boolean }) {
     >
       <Text style={[styles.rowPlace, entry.place <= 3 && { color: MEDAL[entry.place - 1] }]}>{entry.place}</Text>
       <Avatar uri={entry.avatarUri} name={entry.username} size={28} />
+      <RankIcon rank={rankFor(entry.totalXp)} size={22} />
       <Text style={[type.body, { flex: 1 }, you && { fontWeight: '700' }]} numberOfLines={1}>
         {you ? `${entry.username} (you)` : entry.username}
       </Text>

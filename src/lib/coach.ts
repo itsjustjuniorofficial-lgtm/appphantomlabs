@@ -1,4 +1,5 @@
 import { list, str, type Answers } from './plan/answers';
+import { FACIAL_HAIR, HAIR_CONCERNS, HAIR_TYPES, SKIN_CONCERNS, SKIN_TYPES } from './looks';
 import type { Difficulty } from './types';
 
 export { buildPlan } from './plan';
@@ -27,6 +28,7 @@ export type CoachQuestion = {
 };
 
 const trains = (a: Answers) => str(a, 'workouts') !== 'Never';
+const wantsLooks = (a: Answers) => list(a, 'focusAreas').includes('Looks');
 
 export const COACH_QUESTIONS: CoachQuestion[] = [
   // ── Getting to know you ──
@@ -183,9 +185,48 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     key: 'focusAreas',
     label: 'Working on',
     prompt: () => 'Almost done. Besides fitness and food, what else do you want to improve? Pick as many as you want.',
-    options: ['Sleep', 'Focus', 'Mindset', 'Screen time', 'Confidence', 'Social', 'Money', 'Grades'],
+    options: ['Looks', 'Sleep', 'Focus', 'Mindset', 'Screen time', 'Confidence', 'Social', 'Money', 'Grades'],
     multi: true,
-    react: () => 'Great picks. ',
+    react: (v) => (/looks/i.test(v) ? 'Great picks. A few quick ones about your skin and hair so I can build your looks routine. ' : 'Great picks. '),
+  },
+  // ── Looks (only if picked) ──
+  {
+    key: 'skinType',
+    label: 'Skin type',
+    prompt: () => 'What’s your skin like by midday? Shiny all over is oily, tight or flaky is dry, shiny only on the forehead and nose is combination.',
+    options: [...SKIN_TYPES],
+    when: wantsLooks,
+  },
+  {
+    key: 'skinConcerns',
+    label: 'Skin concerns',
+    prompt: () => 'Anything you want to fix with your skin?',
+    options: SKIN_CONCERNS,
+    multi: true,
+    when: wantsLooks,
+  },
+  {
+    key: 'hairType',
+    label: 'Hair type',
+    prompt: () => 'What’s your hair type?',
+    options: [...HAIR_TYPES],
+    when: wantsLooks,
+  },
+  {
+    key: 'hairConcerns',
+    label: 'Hair concerns',
+    prompt: () => 'Any hair or scalp problems?',
+    options: HAIR_CONCERNS,
+    multi: true,
+    when: wantsLooks,
+  },
+  {
+    key: 'facialHair',
+    label: 'Facial hair',
+    prompt: () => 'And facial hair?',
+    options: FACIAL_HAIR,
+    when: wantsLooks,
+    react: () => 'Got it. Your Looks page will be built around this. ',
   },
   {
     key: 'obstacle',

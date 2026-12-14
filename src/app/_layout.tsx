@@ -59,6 +59,11 @@ function RootNavigator() {
         <Stack.Screen name="weekly-review" options={{ presentation: 'modal' }} />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="user/[username]" />
+        <Stack.Screen name="gym" />
+        <Stack.Screen name="diet" />
+        <Stack.Screen name="looks/index" />
+        <Stack.Screen name="looks/[section]" />
+        <Stack.Screen name="products/[category]" />
       </Stack.Protected>
     </Stack>
   );
