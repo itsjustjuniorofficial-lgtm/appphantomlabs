@@ -1,0 +1,414 @@
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { addDays, dayKey } from './dates';
+import { supabase } from './supabase';
+import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
+import { uid } from './uid';
+
+/**
+ * Every call to the Supabase database goes through this file. The database
+ * enforces the real rules (see supabase/migrations); this file just moves
+ * data between the app's shapes and the tables.
+ */
+
+export class ApiError extends Error {}
+
+function fail(error: { message: string } | null): never | void {
+  if (error) throw new ApiError(error.message);
+}
+
+// ─────────────────────────────── Accounts ───────────────────────────────
+
+export type SignUpInput = { email: string; password: string; name: string; username: string; birthdate: string };
+
+/** Returns true if the account is ready, false if the email must be confirmed first. */
+export async function signUp(input: SignUpInput): Promise<boolean> {
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+    // Saved with the account so the profile can be created after the email is confirmed.
+    options: { data: { display_name: input.name, username: input.username, birthdate: input.birthdate } },
+  });
+  fail(error);
+  return !!data.session;
+}
+
+export async function signIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new ApiError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function sendPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  fail(error);
+}
+
+export async function createProfile(username: string, name: string, birthdate: string) {
+  const { error } = await supabase.rpc('create_profile', { p_username: username, p_display_name: name, p_birthdate: birthdate });
+  fail(error);
+}
+
+async function removeAllFiles(bucket: 'avatars' | 'proofs', userId: string) {
+  // Files are stored as "<user id>/<file>"; remove them in pages of 100.
+  for (;;) {
+    const { data } = await supabase.storage.from(bucket).list(userId, { limit: 100 });
+    if (!data?.length) return;
+    const { error } = await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`));
+    if (error) return;
+  }
+}
+
+export async function deleteAccount(userId: string) {
+  await Promise.all([removeAllFiles('avatars', userId), removeAllFiles('proofs', userId)]);
+  const { error } = await supabase.rpc('delete_my_account');
+  fail(error);
+  await supabase.auth.signOut();
+}
+
+type ProfileRow = {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  bio: string;
+  total_xp: number;
+  created_at: string;
+};
+
+const PROFILE_COLUMNS = 'id, username, display_name, avatar_url, bio, total_xp, created_at';
+
+function toPublic(p: ProfileRow): PublicProfile {
+  return {
+    id: p.id,
+    username: p.username,
+    name: p.display_name,
+    avatarUri: p.avatar_url ?? undefined,
+    bio: p.bio,
+    xp: p.total_xp,
+    joined: p.created_at,
+  };
+}
+
+/** Your own profile, or null if it hasn't been created yet. */
+export async function loadMe(userId: string, email: string): Promise<{ user: User; totalXp: number; weeklyReminder: boolean } | null> {
+  const [{ data: p, error: e1 }, { data: priv, error: e2 }] = await Promise.all([
+    supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle<ProfileRow>(),
+    supabase.from('private_profiles').select('birthdate, weekly_reminder').eq('id', userId).maybeSingle(),
+  ]);
+  fail(e1);
+  fail(e2);
+  if (!p || !priv) return null;
+  return {
+    user: {
+      id: p.id,
+      name: p.display_name,
+      username: p.username,
+      email,
+      birthdate: priv.birthdate,
+      avatarUri: p.avatar_url ?? undefined,
+      bio: p.bio,
+    },
+    totalXp: p.total_xp,
+    weeklyReminder: priv.weekly_reminder,
+  };
+}
+
+export async function getProfileByUsername(username: string): Promise<PublicProfile | null> {
+  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('username', username).maybeSingle<ProfileRow>();
+  fail(error);
+  return data ? toPublic(data) : null;
+}
+
+export async function updateBio(userId: string, bio: string) {
+  const { error } = await supabase.from('profiles').update({ bio }).eq('id', userId);
+  fail(error);
+}
+
+export async function setWeeklyReminder(userId: string, on: boolean) {
+  const { error } = await supabase.from('private_profiles').update({ weekly_reminder: on }).eq('id', userId);
+  fail(error);
+}
+
+// ─────────────────────────────── Photos ───────────────────────────────
+
+async function readBytes(uri: string): Promise<ArrayBuffer> {
+  if (Platform.OS === 'web' || !uri.startsWith('file:')) return (await fetch(uri)).arrayBuffer();
+  return new File(uri).arrayBuffer();
+}
+
+function contentType(uri: string): string {
+  if (uri.startsWith('data:')) return uri.slice(5, uri.indexOf(';')) || 'image/jpeg';
+  const ext = uri.split('?')[0].split('.').pop()?.toLowerCase();
+  return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
+}
+
+async function upload(bucket: 'avatars' | 'proofs', userId: string, uri: string): Promise<string> {
+  const type = contentType(uri);
+  const path = `${userId}/${uid()}.${type.split('/')[1]}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, await readBytes(uri), { contentType: type });
+  fail(error);
+  return path;
+}
+
+export async function uploadAvatar(userId: string, uri: string): Promise<string> {
+  const path = await upload('avatars', userId, uri);
+  const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
+  fail(error);
+  return url;
+}
+
+export async function removeAvatar(userId: string) {
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
+  fail(error);
+}
+
+// ─────────────────────────────── Your data ───────────────────────────────
+
+export type MyData = {
+  checkIn: CheckIn | null;
+  plan: Plan | null;
+  habits: Habit[];
+  goals: Goal[];
+  xpLog: XpEvent[];
+  weeklyReviews: WeeklyReview[];
+};
+
+const HISTORY_DAYS = 120;
+
+export async function loadMyData(userId: string): Promise<MyData> {
+  const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
+  const [checkIns, habits, completions, goals, xp, reviews] = await Promise.all([
+    supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
+    supabase.from('habits').select('id, title, icon, difficulty, proof_prompt, created_at').is('archived_at', null).order('created_at'),
+    supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
+    supabase.from('goals').select('id, title, why, created_at, completed_at, milestones(id, title, done, position)').order('created_at'),
+    supabase
+      .from('xp_events')
+      .select('id, amount, reason, ref, created_at')
+      .gte('created_at', addDays(new Date(), -HISTORY_DAYS).toISOString())
+      .order('created_at'),
+    supabase.from('weekly_reviews').select('*').order('week_key'),
+  ]);
+  for (const r of [checkIns, habits, completions, goals, xp, reviews]) fail(r.error);
+
+  // Signed links (valid a week) so your proof photos can be shown.
+  const paths = (completions.data ?? []).map((c) => c.proof_path).filter((p): p is string => !!p);
+  const signed: Record<string, string> = {};
+  if (paths.length) {
+    const { data } = await supabase.storage.from('proofs').createSignedUrls(paths.slice(-60), 60 * 60 * 24 * 7);
+    for (const s of data ?? []) if (s.path && s.signedUrl) signed[s.path] = s.signedUrl;
+  }
+
+  const last = checkIns.data?.[0];
+  return {
+    checkIn: last ? { ...(last.answers as Omit<CheckIn, 'completedAt'>), completedAt: last.created_at } : null,
+    plan: (last?.plan as Plan) ?? null,
+    habits: (habits.data ?? []).map((h) => {
+      const mine = (completions.data ?? []).filter((c) => c.habit_id === h.id);
+      const proofs: Record<string, string> = {};
+      for (const c of mine) if (c.proof_path && signed[c.proof_path]) proofs[c.day] = signed[c.proof_path];
+      return {
+        id: h.id,
+        title: h.title,
+        icon: h.icon,
+        difficulty: h.difficulty as Difficulty,
+        proofPrompt: h.proof_prompt ?? undefined,
+        createdAt: h.created_at,
+        completions: mine.map((c) => c.day),
+        proofs,
+      };
+    }),
+    goals: (goals.data ?? []).map((g) => ({
+      id: g.id,
+      title: g.title,
+      why: g.why ?? undefined,
+      createdAt: g.created_at,
+      completedAt: g.completed_at ?? undefined,
+      milestones: [...(g.milestones ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((m) => ({ id: m.id, title: m.title, done: m.done })),
+    })),
+    xpLog: (xp.data ?? []).map((e) => ({ id: String(e.id), ts: e.created_at, amount: e.amount, reason: e.reason, ref: e.ref })),
+    weeklyReviews: (reviews.data ?? []).map((r) => ({
+      id: r.id,
+      weekKey: r.week_key,
+      completedAt: r.created_at,
+      feeling: r.feeling,
+      adjustment: r.adjustment,
+      note: r.note ?? undefined,
+      xpThisWeek: r.xp_this_week,
+      completionRate: r.completion_rate,
+      removedHabits: r.removed_habits,
+      addedHabits: r.added_habits,
+    })),
+  };
+}
+
+export async function saveCheckIn(c: CheckIn, plan: Plan) {
+  const { completedAt: _ignored, ...answers } = c;
+  const { error } = await supabase.from('check_ins').insert({ answers, plan });
+  fail(error);
+}
+
+type NewHabit = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
+
+export async function addHabits(habits: NewHabit[]) {
+  if (!habits.length) return;
+  const { error } = await supabase
+    .from('habits')
+    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: h.difficulty, proof_prompt: h.proofPrompt ?? null })));
+  fail(error);
+}
+
+export async function archiveHabits(ids: string[]) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('habits').update({ archived_at: new Date().toISOString() }).in('id', ids);
+  fail(error);
+}
+
+export type ToggleResult = 'done' | 'undone' | 'needs-photo' | 'too-many';
+
+export async function toggleHabit(userId: string, habitId: string, day: string, photoUri?: string): Promise<ToggleResult> {
+  const proofPath = photoUri ? await upload('proofs', userId, photoUri) : null;
+  const { data, error } = await supabase.rpc('toggle_habit', { p_habit_id: habitId, p_day: day, p_proof_path: proofPath });
+  fail(error);
+  return data as ToggleResult;
+}
+
+export async function addGoal(title: string, why: string | undefined, milestones: string[]) {
+  const { data, error } = await supabase
+    .from('goals')
+    .insert({ title, why: why ?? null })
+    .select('id')
+    .single();
+  fail(error);
+  const rows = milestones.map((m, i) => ({ goal_id: data!.id, title: m, position: i }));
+  if (rows.length) fail((await supabase.from('milestones').insert(rows)).error);
+}
+
+export async function deleteGoal(id: string) {
+  fail((await supabase.from('goals').delete().eq('id', id)).error);
+}
+
+export async function toggleMilestone(id: string) {
+  fail((await supabase.rpc('toggle_milestone', { p_milestone_id: id })).error);
+}
+
+export async function submitWeeklyReview(r: {
+  weekKey: string;
+  feeling: string;
+  adjustment: string;
+  note?: string;
+  completionRate: number;
+  removed: string[];
+  added: string[];
+}) {
+  const { error } = await supabase.rpc('submit_weekly_review', {
+    p_week_key: r.weekKey,
+    p_feeling: r.feeling,
+    p_adjustment: r.adjustment,
+    p_note: r.note ?? '',
+    p_completion_rate: r.completionRate,
+    p_removed: r.removed,
+    p_added: r.added,
+  });
+  fail(error);
+}
+
+// ─────────────────────────────── Leaderboard ───────────────────────────────
+
+export type Period = 'day' | 'week' | 'month';
+export type BoardEntry = { place: number; userId: string; username: string; avatarUri?: string; totalXp: number; xp: number };
+
+export async function leaderboard(period: Period): Promise<{ list: BoardEntry[]; myPlace: number; myXp: number }> {
+  const [board, mine] = await Promise.all([
+    supabase.rpc('leaderboard', { p_period: period }),
+    supabase.rpc('my_place', { p_period: period }).single<{ place: number; xp: number }>(),
+  ]);
+  fail(board.error);
+  fail(mine.error);
+  return {
+    list: (board.data ?? []).map(
+      (r: { place: number; user_id: string; username: string; avatar_url: string | null; total_xp: number; xp: number }) => ({
+        place: Number(r.place),
+        userId: r.user_id,
+        username: r.username,
+        avatarUri: r.avatar_url ?? undefined,
+        totalXp: r.total_xp,
+        xp: Number(r.xp),
+      })
+    ),
+    myPlace: Number(mine.data?.place ?? 1),
+    myXp: Number(mine.data?.xp ?? 0),
+  };
+}
+
+// ─────────────────────────────── Community ───────────────────────────────
+
+const MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
+
+type MessageRow = {
+  id: number;
+  body: string;
+  created_at: string;
+  user_id: string;
+  author: { username: string; avatar_url: string | null; total_xp: number } | null;
+};
+
+function toMessage(r: MessageRow, me: string): ChatMessage {
+  return {
+    id: String(r.id),
+    userId: r.user_id,
+    author: r.author?.username ?? 'unknown',
+    avatarUri: r.author?.avatar_url ?? undefined,
+    xp: r.author?.total_xp ?? 0,
+    text: r.body,
+    ts: r.created_at,
+    mine: r.user_id === me,
+  };
+}
+
+export async function loadMessages(me: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select(MESSAGE_COLUMNS)
+    .order('created_at', { ascending: false })
+    .limit(100)
+    .returns<MessageRow[]>();
+  fail(error);
+  return (data ?? []).reverse().map((r) => toMessage(r, me));
+}
+
+export async function loadMessage(id: number, me: string): Promise<ChatMessage | null> {
+  const { data } = await supabase.from('messages').select(MESSAGE_COLUMNS).eq('id', id).maybeSingle<MessageRow>();
+  return data ? toMessage(data, me) : null;
+}
+
+export async function postMessage(body: string, me: string): Promise<ChatMessage> {
+  const { data, error } = await supabase.from('messages').insert({ body }).select(MESSAGE_COLUMNS).single<MessageRow>();
+  fail(error);
+  return toMessage(data!, me);
+}
+
+export async function reportMessage(id: string, reason = 'other') {
+  fail((await supabase.from('message_reports').insert({ message_id: Number(id), reason })).error);
+}
+
+/** Calls `onNew` with each message posted by anyone. Returns a function that stops listening. */
+export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void): () => void {
+  const channel = supabase
+    .channel('community')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
+      const m = await loadMessage((payload.new as { id: number }).id, me);
+      if (m) onNew(m);
+    })
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}

@@ -43,31 +43,60 @@ goal complete 200, weekly check-in 50. The 10 ranks and their thresholds are in 
 ## Project layout
 
 ```
-src/app/            screens (Expo Router: every file is a route)
-  sign-in.tsx       sign-in
-  onboarding.tsx    first AI coach check-in
-  check-in.tsx      redo the check-in later
-  (tabs)/           the five tabs
-src/components/     shared UI pieces and the coach chat
-src/lib/            theme, ranks, XP/data store, coach logic, chat filter
+src/app/              screens (Expo Router: every file is a route)
+  sign-in.tsx         create account / log in
+  finish-profile.tsx  pick a username if sign-up couldn't finish
+  onboarding.tsx      first AI coach check-in
+  check-in.tsx        redo the check-in later
+  (tabs)/             the five tabs
+src/components/       shared UI pieces, forms and the coach chat
+src/lib/              theme, ranks, data store, coach logic, chat filter
+  supabase.ts         Supabase client
+  api.ts              every database / storage call
+supabase/migrations/  the database: tables, security rules, XP logic
 ```
 
-## Prototype status: what's real and what isn't yet
+## Backend (Supabase)
 
-This version saves everything **on the phone only**. To launch, these parts
-need the backend (Supabase):
+The app talks to the Supabase project set in `src/lib/supabase.ts` (override
+with `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`). Only the
+**publishable** key goes in the app. Never put the `service_role` / secret key
+in the app or share it.
 
-- **Accounts**: real sign-in (email, Apple, Google) instead of the local form.
-- **Leaderboards**: currently your XP vs. generated sample players.
-- **Community chat**: currently local, with sample messages. Needs a real-time
-  room plus server-side moderation and a way for people to review reports.
-- **AI coach**: currently scripted questions and rule-based plans
-  (`src/lib/coach.ts`). A real AI model should be called from the backend so
-  the API key never ships inside the app.
-- **XP anti-cheat**: XP must be checked on the server once leaderboards are
-  real. Proof photos are uploaded there too, so they can be checked (e.g. an
-  AI check that the photo really shows a gym).
-- **Profiles**: other players' profiles are sample data until accounts exist.
+### One-time setup
+
+1. Open the Supabase dashboard → **SQL Editor** → **New query**.
+2. Paste all of `supabase/migrations/20261213000000_init.sql` and click **Run**.
+   It creates the tables, security rules, XP functions, chat filter, the
+   `avatars` and `proofs` storage buckets, and turns on live chat.
+3. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+   default, so new accounts must click the link in their inbox before logging
+   in. Turn it off while testing if you want instant sign-up. If you keep it
+   on, set **Authentication → URL Configuration → Site URL** to wherever the
+   link should land.
+
+### How cheating is stopped
+
+- XP is only ever written by database functions; the app can't add XP or edit
+  its total directly.
+- Habits can be checked/unchecked 3 times per day, only for today, and gym /
+  water habits need a photo that was really uploaded to your own folder.
+- Chat messages and bios are filtered on the server too (the same rules as in
+  the app), there's a slow mode (5 messages per 30 seconds), and a message
+  reported by 3 different people is hidden for everyone.
+- Birthdays, habits, XP history and proof photos are private to their owner.
+
+### Not done yet
+
+- **AI coach**: still scripted questions and rule-based plans
+  (`src/lib/coach.ts`). A real AI model should be called from a Supabase Edge
+  Function so the API key never ships inside the app.
+- **Photo checks**: proof photos are stored but not checked, so someone could
+  photograph something else. An AI check on the server would close this.
+- **Moderator tools**: reports are saved in `message_reports`; there's no
+  screen yet to review them (use the Supabase table editor).
+- **Leaderboard days/weeks/months** reset at midnight UTC.
+- **Sign in with Apple / Google**: email + password only for now.
 
 Photos and notifications work in Expo Go. The Sunday reminder needs the phone
 app (browsers don't get it).

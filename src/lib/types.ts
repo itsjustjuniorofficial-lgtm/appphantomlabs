@@ -12,6 +12,7 @@ export const MAX_HABIT_CHANGES_PER_DAY = 3;
 export const MIN_AGE = 13;
 
 export type User = {
+  id: string;
   name: string;
   username: string;
   email: string;
@@ -65,11 +66,24 @@ export type XpEvent = { id: string; ts: string; amount: number; reason: string; 
 
 export type ChatMessage = {
   id: string;
+  userId: string;
   author: string;
-  rank: string;
+  avatarUri?: string;
+  xp: number;
   text: string;
   ts: string;
   mine?: boolean;
+};
+
+/** What anyone can see about a player. */
+export type PublicProfile = {
+  id: string;
+  username: string;
+  name: string;
+  avatarUri?: string;
+  bio: string;
+  xp: number;
+  joined: string;
 };
 
 export type WeeklyReview = {

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Chip, ProgressBar, SectionLabel, Stat } from '../components/ui';
 import { STRETCH_HABITS } from '../lib/coach';
-import { useStore } from '../lib/store';
+import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import { XP_WEEKLY_REVIEW } from '../lib/types';
 import { reviewWeekKey, weekStats } from '../lib/weekly';
@@ -32,6 +32,8 @@ export default function WeeklyReviewScreen() {
   const [remove, setRemove] = useState<string[]>([]);
   const [add, setAdd] = useState<string[]>([]);
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const offers = STRETCH_HABITS.filter((s) => !habits.some((h) => h.title === s.title)).slice(0, 4);
 
@@ -41,20 +43,26 @@ export default function WeeklyReviewScreen() {
     setAdd([]);
   }
 
-  function save() {
+  async function save() {
     if (!feeling || !adjust) return;
-    submitWeeklyReview({
-      weekKey,
-      feeling,
-      adjustment: ADJUST[adjust],
-      note,
-      xpThisWeek: stats.xp,
-      completionRate: stats.completionRate,
-      removeHabitIds: adjust === 'easier' ? remove : [],
-      addHabitTitles: adjust === 'harder' ? add : [],
-    });
-    router.back();
-    if (adjust === 'rebuild') setTimeout(() => router.push('/check-in'), 300);
+    setSaving(true);
+    setError(null);
+    try {
+      await submitWeeklyReview({
+        weekKey,
+        feeling,
+        adjustment: ADJUST[adjust],
+        note,
+        completionRate: stats.completionRate,
+        removeHabitIds: adjust === 'easier' ? remove : [],
+        addHabitTitles: adjust === 'harder' ? add : [],
+      });
+      router.back();
+      if (adjust === 'rebuild') setTimeout(() => router.push('/check-in'), 300);
+    } catch (e) {
+      setError(errorText(e));
+      setSaving(false);
+    }
   }
 
   const pct = Math.round(stats.completionRate * 100);
@@ -162,11 +170,12 @@ export default function WeeklyReviewScreen() {
           multiline
           maxLength={400}
         />
-        <Text style={[type.small, { fontSize: 12 }]}>Only you can see this. It's saved on your profile so you can look back.</Text>
+        <Text style={[type.small, { fontSize: 12 }]}>Only you can see this. It’s saved on your profile so you can look back.</Text>
 
+        {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
         <Button
-          label={already ? 'Update check-in' : `Save check-in · +${XP_WEEKLY_REVIEW} XP`}
-          disabled={!feeling || !adjust}
+          label={saving ? 'Saving…' : already ? 'Update check-in' : `Save check-in · +${XP_WEEKLY_REVIEW} XP`}
+          disabled={!feeling || !adjust || saving}
           onPress={save}
         />
       </ScrollView>

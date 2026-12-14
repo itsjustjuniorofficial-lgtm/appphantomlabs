@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -30,7 +31,7 @@ export async function scheduleWeeklyReview(): Promise<boolean> {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('weekly', {
         name: 'Weekly check-in',
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
     }
     await Notifications.cancelScheduledNotificationAsync(WEEKLY_ID).catch(() => {});
@@ -62,12 +63,20 @@ export async function cancelWeeklyReview() {
 
 /** Opens the screen a notification points to when the user taps it. */
 export function useNotificationRouting(enabled: boolean) {
-  const response = Platform.OS === 'web' ? null : Notifications.useLastNotificationResponse();
   useEffect(() => {
-    if (!enabled || !response) return;
-    const url = response.notification.request.content.data?.url;
-    if (typeof url === 'string') router.push(url as typeof WEEKLY_ROUTE);
-    // Handled: clear it so the screen doesn't reopen every time the app starts.
-    Notifications.clearLastNotificationResponseAsync().catch(() => {});
-  }, [enabled, response]);
+    if (!enabled || Platform.OS === 'web') return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const url = response?.notification.request.content.data?.url;
+      if (typeof url !== 'string') return;
+      router.push(url as typeof WEEKLY_ROUTE);
+      // Handled: clear it so the screen doesn't reopen every time the app starts.
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    };
+    // A tap that opened the app from closed, then taps while it's running.
+    Notifications.getLastNotificationResponseAsync()
+      .then(open)
+      .catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, [enabled]);
 }

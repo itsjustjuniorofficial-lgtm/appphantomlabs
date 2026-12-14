@@ -9,8 +9,8 @@ export default function CheckInAgain() {
     <CoachChat
       name={user?.name ?? 'there'}
       onClose={() => router.back()}
-      onDone={(c) => {
-        completeCheckIn(c);
+      onDone={async (c) => {
+        await completeCheckIn(c);
         router.back();
       }}
     />

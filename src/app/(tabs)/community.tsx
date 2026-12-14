@@ -1,45 +1,83 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Avatar, Header, Screen } from '../../components/ui';
 import { COMMUNITY_GUIDELINES, checkMessage } from '../../lib/moderation';
 import { rankFor } from '../../lib/ranks';
-import { useStore } from '../../lib/store';
+import * as api from '../../lib/api';
+import { errorText, useStore } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 import type { ChatMessage } from '../../lib/types';
 
-/**
- * Community chat. Right now messages stay on this phone (with a few sample
- * ones). With a backend this becomes a real-time room for everyone.
- */
+/** Community chat: one live room for everyone, filtered and moderated on the server. */
 export default function Community() {
-  const { user, messages, hiddenMessageIds, postMessage, hideMessage, totalXp } = useStore();
+  const { user } = useStore();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
   const list = useRef<FlatList<ChatMessage>>(null);
+  const me = user?.id ?? '';
 
-  const visible = messages.filter((m) => !hiddenMessageIds.includes(m.id));
+  // Load recent messages, then listen for new ones live.
+  useEffect(() => {
+    if (!me) return;
+    let alive = true;
+    api
+      .loadMessages(me)
+      .then((m) => alive && setMessages(m))
+      .catch((e) => alive && setError(errorText(e)))
+      .finally(() => alive && setLoading(false));
+    const stop = api.subscribeToMessages(me, (m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])));
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [me]);
 
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: false }), 50);
     return () => clearTimeout(t);
-  }, [visible.length]);
+  }, [messages.length]);
 
-  function send() {
+  async function send() {
     const result = checkMessage(text);
     if (!result.ok) {
       setError(result.reason);
       return;
     }
-    postMessage(text, rankFor(totalXp).name);
-    setText('');
-    setError(null);
+    setSending(true);
+    try {
+      const m = await api.postMessage(text.trim(), me);
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      setText('');
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSending(false);
+    }
   }
 
   function report(m: ChatMessage) {
-    const hide = () => hideMessage(m.id);
+    const hide = () => {
+      setMessages((prev) => prev.filter((x) => x.id !== m.id));
+      api.reportMessage(m.id).catch(() => {});
+    };
     if (Platform.OS === 'web') {
       if (globalThis.confirm?.(`Report and hide this message from ${m.author}?`)) hide();
       return;
@@ -78,26 +116,29 @@ export default function Community() {
 
         <FlatList
           ref={list}
-          data={visible}
+          data={messages}
           keyExtractor={(m) => m.id}
+          ListEmptyComponent={
+            loading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Text style={[type.small, { textAlign: 'center' }]}>No messages yet. Say hi and share your first win!</Text>
+            )
+          }
           contentContainerStyle={{ padding: space.xl, gap: space.md }}
           renderItem={({ item }) => {
             const openProfile = () => (item.mine ? router.navigate('/profile') : router.push(`/user/${item.author}`));
             return (
               <View style={styles.msgRow}>
                 <Pressable onPress={openProfile} accessibilityLabel={`Open ${item.author}'s profile`}>
-                  <Avatar
-                    uri={item.mine ? user?.avatarUri : undefined}
-                    name={item.mine ? (user?.name ?? item.author) : item.author}
-                    size={34}
-                  />
+                  <Avatar uri={item.avatarUri} name={item.author} size={34} />
                 </Pressable>
                 <Pressable onLongPress={() => !item.mine && report(item)} style={[styles.msg, item.mine && styles.msgMine]}>
                   <View style={styles.msgHead}>
                     <Text onPress={openProfile} style={[styles.author, item.mine && { color: colors.accent }]}>
                       {item.mine ? 'You' : item.author}
                     </Text>
-                    <Text style={styles.rank}>{item.rank}</Text>
+                    <Text style={styles.rank}>{rankFor(item.xp).name}</Text>
                     <Text style={styles.time}>{timeAgo(item.ts)}</Text>
                   </View>
                   <Text style={type.body}>{item.text}</Text>
@@ -127,7 +168,13 @@ export default function Community() {
               multiline
               maxLength={500}
             />
-            <Pressable onPress={send} style={[styles.send, { opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()} accessibilityRole="button" accessibilityLabel="Send message">
+            <Pressable
+              onPress={send}
+              style={[styles.send, { opacity: text.trim() && !sending ? 1 : 0.4 }]}
+              disabled={!text.trim() || sending}
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+            >
               <Ionicons name="arrow-up" size={20} color="#fff" />
             </Pressable>
           </View>

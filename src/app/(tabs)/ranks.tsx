@@ -1,39 +1,60 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Header, RankBadge, Screen, Segmented } from '../../components/ui';
-import { startOfDay, startOfMonth, startOfWeek } from '../../lib/dates';
-import { sampleBoard, type BoardEntry, type Period } from '../../lib/sampleData';
-import { useStore, xpSince } from '../../lib/store';
+import { leaderboard, type BoardEntry, type Period } from '../../lib/api';
+import { errorText, useStore } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 
 const LIMIT: Record<Period, number> = { day: 10, week: 500, month: 500 };
 const TITLE: Record<Period, string> = { day: 'Top 10 today', week: 'Top 500 this week', month: 'Top 500 this month' };
-const SINCE: Record<Period, () => Date> = { day: startOfDay, week: startOfWeek, month: startOfMonth };
 
-/** Leaderboards. Ranked by XP earned in the period (not all-time XP). */
+type Board = { list: BoardEntry[]; myPlace: number; myXp: number };
+
+/** Leaderboards, ranked by XP earned in the period (not all-time XP). */
 export default function Ranks() {
-  const { user, xpLog, totalXp } = useStore();
+  const { user, totalXp } = useStore();
   const [period, setPeriod] = useState<Period>('day');
+  const [board, setBoard] = useState<Board | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { list, myPlace, myXp } = useMemo(() => {
-    const myXp = xpSince(xpLog, SINCE[period]());
-    const seed = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ''));
-    const all: BoardEntry[] = [...sampleBoard(period, seed), { username: user?.username ?? 'you', xp: myXp, you: true }];
-    all.sort((a, b) => b.xp - a.xp || (a.you ? -1 : 1));
-    const myPlace = all.findIndex((e) => e.you) + 1;
-    return { list: all.slice(0, LIMIT[period]), myPlace, myXp };
-  }, [period, xpLog, user]);
+  const load = useCallback(async (p: Period) => {
+    try {
+      setError(null);
+      setBoard(await leaderboard(p));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
 
-  const inList = myPlace <= LIMIT[period];
+  // Reload whenever the tab is opened or the period changes.
+  useFocusEffect(
+    useCallback(() => {
+      load(period);
+    }, [load, period])
+  );
+
+  const inList = board ? board.myPlace <= LIMIT[period] : false;
 
   return (
     <Screen scroll={false}>
       <FlatList
-        data={list}
-        keyExtractor={(e, i) => e.username + i}
+        data={board?.list ?? []}
+        keyExtractor={(e) => e.userId}
         initialNumToRender={20}
         contentContainerStyle={{ padding: space.xl, paddingBottom: 120, gap: 6 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.textMuted}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load(period);
+              setRefreshing(false);
+            }}
+          />
+        }
         ListHeaderComponent={
           <View style={{ gap: space.lg, marginBottom: space.md }}>
             <Header eyebrow="Leaderboard" title={TITLE[period]} />
@@ -44,25 +65,34 @@ export default function Ranks() {
                 { value: 'month', label: 'Month' },
               ]}
               value={period}
-              onChange={setPeriod}
+              onChange={(p) => {
+                setBoard(null);
+                setPeriod(p);
+              }}
             />
             <View style={styles.you}>
               <View style={{ flex: 1, gap: 6 }}>
                 <Text style={type.label}>Your place</Text>
                 <Text style={styles.place}>
-                  #{myPlace.toLocaleString()}
-                  {!inList ? <Text style={type.small}> · not in the {TITLE[period].toLowerCase()} yet</Text> : null}
+                  {board ? `#${board.myPlace.toLocaleString()}` : '–'}
+                  {board && !inList ? <Text style={type.small}>{`  ·  not in the ${TITLE[period].toLowerCase()} yet`}</Text> : null}
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
                 <RankBadge xp={totalXp} size="sm" />
-                <Text style={styles.xp}>{myXp.toLocaleString()} XP</Text>
+                <Text style={styles.xp}>{(board?.myXp ?? 0).toLocaleString()} XP</Text>
               </View>
             </View>
-            <Text style={[type.small, { fontSize: 12 }]}>Showing sample players until online accounts are live.</Text>
+            {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
+            {!board && !error ? <ActivityIndicator color={colors.primary} /> : null}
+            {board && board.list.length === 0 ? (
+              <Text style={[type.small, { textAlign: 'center' }]}>
+                No one has earned XP {period === 'day' ? 'today' : `this ${period}`} yet. Be the first.
+              </Text>
+            ) : null}
           </View>
         }
-        renderItem={({ item, index }) => <Row entry={item} place={index + 1} avatarUri={item.you ? user?.avatarUri : undefined} />}
+        renderItem={({ item }) => <Row entry={item} you={item.userId === user?.id} />}
       />
     </Screen>
   );
@@ -70,16 +100,16 @@ export default function Ranks() {
 
 const MEDAL = ['#F5C451', '#C9D3E6', '#D08A55'];
 
-function Row({ entry, place, avatarUri }: { entry: BoardEntry; place: number; avatarUri?: string }) {
+function Row({ entry, you }: { entry: BoardEntry; you: boolean }) {
   return (
     <Pressable
-      onPress={() => (entry.you ? router.navigate('/profile') : router.push(`/user/${entry.username}`))}
-      style={({ pressed }) => [styles.row, entry.you && styles.rowYou, pressed && { opacity: 0.8 }]}
+      onPress={() => (you ? router.navigate('/profile') : router.push(`/user/${entry.username}`))}
+      style={({ pressed }) => [styles.row, you && styles.rowYou, pressed && { opacity: 0.8 }]}
     >
-      <Text style={[styles.rowPlace, place <= 3 && { color: MEDAL[place - 1] }]}>{place}</Text>
-      <Avatar uri={avatarUri} name={entry.username} size={28} />
-      <Text style={[type.body, { flex: 1 }, entry.you && { fontWeight: '700' }]} numberOfLines={1}>
-        {entry.you ? `${entry.username} (you)` : entry.username}
+      <Text style={[styles.rowPlace, entry.place <= 3 && { color: MEDAL[entry.place - 1] }]}>{entry.place}</Text>
+      <Avatar uri={entry.avatarUri} name={entry.username} size={28} />
+      <Text style={[type.body, { flex: 1 }, you && { fontWeight: '700' }]} numberOfLines={1}>
+        {you ? `${entry.username} (you)` : entry.username}
       </Text>
       <Text style={styles.rowXp}>{entry.xp.toLocaleString()}</Text>
     </Pressable>
