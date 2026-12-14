@@ -26,10 +26,10 @@ owner has to run each file by hand (README → "One-time setup").
   on Supabase's OAuth server (dynamic client registration, consent page on the
   website) and deployed `mcp` with Verify JWT off. Connecting from Claude,
   logging in on the consent page and using the tools all worked.
-- Supabase's OAuth tokens turned out NOT to carry `client_id` (a Claude
-  check-off left `via` NULL). Fix: the function sends `X-Phantom-Via` with every
-  database call and `request_client()` falls back to it (value `ai-app`). The
-  owner must re-run `20261222000000_connector.sql` and redeploy `mcp` for it.
+- Confirmed on the live project: check-offs made from Claude get `via` = the
+  AI app's OAuth client id (Supabase's tokens do carry `client_id`). An earlier
+  NULL report was an older row. The `X-Phantom-Via` header fallback (value
+  `ai-app`) is also deployed as a backup; both the SQL and `mcp` are current.
 - **Not verified yet**: ChatGPT (the steps shown in the app are from memory).
 
 **Lift tracker and routine editing** (`20261221000000_lifts.sql`)
