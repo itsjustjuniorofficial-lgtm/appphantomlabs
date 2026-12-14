@@ -1,4 +1,4 @@
-import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Celebrations } from '../components/Celebration';
@@ -24,8 +24,6 @@ const theme = {
 function RootNavigator() {
   const { stage, checkIn, retry } = useStore();
   const ready = stage === 'ready';
-  // The "Log in with Phantom Labs" page for AI apps stands alone: no coach button on top.
-  const consent = usePathname().startsWith('/oauth');
   useNotificationRouting(ready && !!checkIn);
 
   if (stage === 'offline') {
@@ -81,7 +79,7 @@ function RootNavigator() {
           <Stack.Screen name="connected-apps" />
         </Stack.Protected>
       </Stack>
-      {ready && checkIn && !consent ? <CoachButton /> : null}
+      {ready && checkIn ? <CoachButton /> : null}
       {ready && checkIn ? <Celebrations /> : null}
     </View>
   );

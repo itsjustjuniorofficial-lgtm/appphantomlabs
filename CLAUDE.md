@@ -17,7 +17,7 @@ Phantom Coach (AI on paid plans). See `README.md` for the full feature list and
 the owner's Supabase setup steps.
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
-  Backend: Supabase (Postgres + RLS, Storage, one Edge Function).
+  Backend: Supabase (Postgres + RLS, Storage, Edge Functions: `coach` and `mcp`).
 - Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
   There's no phone build yet (no `eas.json`).
@@ -73,7 +73,10 @@ the owner's Supabase setup steps.
 - `src/lib/coach.ts` + `coachTalk.ts`: the scripted check-in and the offline
   coach replies. `supabase/functions/coach/index.ts` is the real AI.
 - `src/lib/access.ts`: plans and features. `FEATURE_PLAN` **must match**
-  `feature_level()` in `supabase/migrations/20261220000000_plans.sql`.
+  `feature_level()` (latest in `supabase/migrations/20261222000000_connector.sql`)
+  and `FEATURE_LEVEL` in `supabase/functions/mcp/index.ts`.
+- `supabase/functions/mcp/index.ts`: the Claude / ChatGPT connector (MCP).
+  It calls the database as the signed-in person, never with the service key.
 - Screens behind a plan use the pattern
   `can(f) ? <XUnlocked/> : <LockedScreen feature=… />` (see `src/components/Locked.tsx`).
 - Badges are computed by `badges_of()` in SQL and listed in `src/lib/badges.ts`.
