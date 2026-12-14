@@ -8,6 +8,12 @@ and talk with the community.
 Built with [Expo](https://expo.dev) (React Native), so one codebase runs on
 iPhone, Android and the web.
 
+## Try it
+
+Website: https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
+(rebuilt automatically on every push by `.github/workflows/website.yml`; turn
+it on once in the repo's Settings → Pages → Source: "GitHub Actions").
+
 ## Run it
 
 ```bash
