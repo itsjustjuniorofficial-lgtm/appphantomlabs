@@ -147,9 +147,14 @@ in the app or share it.
 - **Subscriptions** (7-day free trial, then paid tiers): planned. Phone apps
   must use Apple / Google in-app purchases (e.g. via RevenueCat); the website
   can use Stripe.
-- **AI photo feedback** (face/body photos rated with what to work on):
-  planned. Needs an AI model behind a Supabase Edge Function and extra care
-  for under-18 users.
+- **AI photo feedback** (planned, $20 tier): the coach asks for face/body
+  photos and gives a specific breakdown (skin, jawline, hair, physique…) with
+  steps to improve. 18+ also get an overall 0–10 score with decimals, a
+  "potential" score, and a looks rank using the app's own tier names (e.g.
+  "Looks rank: Gold → potential Diamond"). Under-18s get the breakdown and
+  steps, no overall number. Body photos 18+ only; photos deleted after
+  analysis. Needs an AI model behind a Supabase Edge Function (key never in
+  the app), and the provider must allow this use.
 
 Photos and notifications work in Expo Go. The Sunday reminder needs the phone
 app (browsers don't get it).
