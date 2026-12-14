@@ -1,40 +1,62 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { activeStreak, dayKey } from '../lib/dates';
+import { badgeFor, type Badge } from '../lib/badges';
+import { dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
 import { rankFor, type Rank } from '../lib/ranks';
 import { useStore } from '../lib/store';
 import { colors, gradients, radius, space, type } from '../lib/theme';
 import { XP_PERFECT_DAY } from '../lib/types';
 import { RankIcon } from './RankIcon';
+import { Ionicons } from '@expo/vector-icons';
 import { Button, GradientCard } from './ui';
 
-type Win = { kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank };
+type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge }) & {
+  /** Badges unlocked at the same moment, shown on the same card. */
+  also?: Badge[];
+};
 
 /**
  * Watches for big moments anywhere in the app (every habit done today, a new
- * rank) and celebrates them with confetti and a buzz. Mounted once in the root
+ * rank, a new badge) and celebrates them with confetti and a buzz. Mounted once in the root
  * layout. It only reacts to changes while the app is open, so reopening the
  * app never replays an old celebration.
  */
 export function Celebrations() {
-  const { habits, totalXp, workouts, user } = useStore();
-  const [win, setWin] = useState<Win | null>(null);
+  const { habits, totalXp, streak, badges, user } = useStore();
+  const [queue, setQueue] = useState<Win[]>([]);
+  const win = queue[0] ?? null;
+  const close = () => setQueue((q) => q.slice(1));
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const allDone = habits.length > 0 && doneToday === habits.length;
   const rank = rankFor(totalXp);
+  const badgeKey = badges.join(',');
 
-  const last = useRef<{ user?: string; allDone: boolean; rankTier: number } | null>(null);
-  useEffect(() => {
-    const prev = last.current;
-    last.current = { user: user?.id, allDone, rankTier: rank.tier };
-    if (!prev || prev.user !== user?.id) return; // first load or new account: just remember
-    if (rank.tier > prev.rankTier) setWin({ kind: 'rank', rank });
-    else if (allDone && !prev.allDone) {
-      setWin({ kind: 'perfect', streak: activeStreak(...habits.map((h) => h.completions), workouts.map((w) => w.day)) });
+  // What we saw last render. Compared during render (not in an effect) so a
+  // change is noticed exactly once.
+  type Seen = { user?: string; allDone: boolean; rankTier: number; badges: string };
+  const [seen, setSeen] = useState<Seen | null>(null);
+  const now: Seen = { user: user?.id, allDone, rankTier: rank.tier, badges: badgeKey };
+  if (!seen || seen.user !== now.user || seen.allDone !== allDone || seen.rankTier !== rank.tier || seen.badges !== badgeKey) {
+    setSeen(now);
+    // First load or new account: just remember.
+    if (seen && seen.user === now.user) {
+      const wins: Win[] = [];
+      if (rank.tier > seen.rankTier) wins.push({ kind: 'rank', rank });
+      else if (allDone && !seen.allDone) wins.push({ kind: 'perfect', streak: streak.days });
+      const had = seen.badges.split(',');
+      const fresh = badges.filter((k) => !had.includes(k)).flatMap((k) => badgeFor(k) ?? []);
+      if (fresh.length) {
+        // One card per moment: new badges join a celebration that's already up
+        // (badges arrive a moment after the win that earned them).
+        if (wins.length) wins[wins.length - 1].also = fresh;
+        else if (queue.length) setQueue((q) => q.map((w, i) => (i === q.length - 1 ? { ...w, also: [...(w.also ?? []), ...fresh] } : w)));
+        else wins.push({ kind: 'badge', badge: fresh[0], also: fresh.slice(1) });
+      }
+      if (wins.length) setQueue((q) => [...q, ...wins]);
     }
-  }, [allDone, rank, user?.id, habits, workouts]);
+  }
 
   useEffect(() => {
     if (win) bigWinFeel();
@@ -42,11 +64,11 @@ export function Celebrations() {
 
   if (!win) return null;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => setWin(null)}>
-      <Pressable style={styles.backdrop} onPress={() => setWin(null)} accessibilityLabel="Close celebration">
-        <Confetti />
+    <Modal visible transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close celebration">
+        <Confetti key={queue.length} />
         <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 380 }}>
-          <GradientCard colors={win.kind === 'rank' ? gradients.hero : gradients.quest} style={styles.card}>
+          <GradientCard colors={win.kind === 'perfect' ? gradients.quest : gradients.hero} style={styles.card}>
             {win.kind === 'rank' ? (
               <>
                 {/* Wrapped: on the web a bare <svg> would paint under the gradient. */}
@@ -56,6 +78,15 @@ export function Celebrations() {
                 <Text style={styles.kicker}>New rank</Text>
                 <Text style={styles.big}>{win.rank.name}</Text>
                 <Text style={styles.body}>You earned this one. Keep stacking days.</Text>
+              </>
+            ) : win.kind === 'badge' ? (
+              <>
+                <View style={[styles.badgeCircle, { backgroundColor: win.badge.color }]}>
+                  <Ionicons name={win.badge.icon} size={44} color="#0A1024" />
+                </View>
+                <Text style={styles.kicker}>Badge unlocked</Text>
+                <Text style={styles.big}>{win.badge.title}</Text>
+                <Text style={styles.body}>{win.badge.how}. It’s on your profile now.</Text>
               </>
             ) : (
               <>
@@ -67,8 +98,20 @@ export function Celebrations() {
                 </Text>
               </>
             )}
+            {win.also?.length ? (
+              <View style={styles.also}>
+                {win.also.map((b) => (
+                  <View key={b.key} style={styles.alsoRow}>
+                    <View style={[styles.alsoIcon, { backgroundColor: b.color }]}>
+                      <Ionicons name={b.icon} size={14} color="#0A1024" />
+                    </View>
+                    <Text style={styles.alsoText}>Badge unlocked: {b.title}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
-              <Button label="Let’s go" onPress={() => setWin(null)} />
+              <Button label="Let’s go" onPress={close} />
             </View>
           </GradientCard>
         </Pressable>
@@ -147,4 +190,9 @@ const styles = StyleSheet.create({
   kicker: { ...type.label, color: 'rgba(255,255,255,0.85)', marginTop: space.sm },
   big: { ...type.display, color: '#fff', textAlign: 'center' },
   body: { ...type.body, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
+  also: { alignSelf: 'stretch', gap: 6, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: radius.md, padding: space.sm },
+  alsoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  alsoIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  alsoText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  badgeCircle: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(255,255,255,0.8)' },
 });

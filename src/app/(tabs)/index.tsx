@@ -19,11 +19,11 @@ import {
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
 import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { tipOfTheDay } from '../../lib/coachTalk';
-import { activeStreak, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
+import { addDays, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
 import { tapFeel, winFeel } from '../../lib/feel';
 import { takeProofPhoto } from '../../lib/photos';
 import { nextRank, rankProgress } from '../../lib/ranks';
-import { errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
+import { activeDays, errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
 import { colors, gradients, radius, soft, space, type } from '../../lib/theme';
 import {
   XP_BY_DIFFICULTY,
@@ -38,7 +38,7 @@ import { reviewIsDue } from '../../lib/weekly';
 
 /** Habits & goals tracker: the screen people open every day. */
 export default function Track() {
-  const { user, habits, goals, totalXp, xpLog, weeklyReviews, workouts } = useStore();
+  const { user, habits, goals, totalXp, xpLog, weeklyReviews, workouts, quest, streak: myStreak } = useStore();
   const [tab, setTab] = useState<'habits' | 'goals'>('habits');
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -50,9 +50,10 @@ export default function Track() {
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const next = nextRank(totalXp);
-  const workoutDays = workouts.map((w) => w.day);
-  const streak = activeStreak(...habits.map((h) => h.completions), workoutDays);
-  const activeToday = doneToday > 0 || workoutDays.includes(today);
+  const streak = myStreak.days;
+  const activeToday = activeDays({ habits, workouts, quest }).includes(today);
+  // A freeze covered yesterday (or the day before, if today isn't done yet).
+  const savedBy = myStreak.frozen.find((d) => d >= dayKey(addDays(new Date(), -2)));
   const tip = tipOfTheDay();
 
   return (
@@ -98,6 +99,19 @@ export default function Track() {
             <Ionicons name="flame" size={20} color={colors.flame} />
             <Text style={[type.body, { flex: 1 }]}>
               Do one habit today to keep your <Text style={{ color: colors.flame, fontWeight: '800' }}>{streak}-day streak</Text> alive.
+              {myStreak.freezeReady && !savedBy ? (
+                <Text style={type.small}>{'\n'}❄️ Your streak freeze is ready: miss one day this week and your streak is safe.</Text>
+              ) : null}
+            </Text>
+          </View>
+        ) : null}
+
+        {savedBy && streak > 0 ? (
+          <View style={[styles.nudge, { borderColor: soft(colors.sleep, 0.45), backgroundColor: soft(colors.sleep, 0.1) }]}>
+            <Text style={{ fontSize: 18 }}>❄️</Text>
+            <Text style={[type.body, { flex: 1 }]}>
+              Your streak freeze saved your <Text style={{ color: colors.sleep, fontWeight: '800' }}>{streak}-day streak</Text>. You get a new one
+              every Monday.
             </Text>
           </View>
         ) : null}

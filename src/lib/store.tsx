@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import * as api from './api';
 import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
-import { ageOn, dayKey } from './dates';
+import { ageOn, dayKey, streakOf, type Streak } from './dates';
 import type { WorkoutLog } from './muscles';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, XpEvent } from './types';
@@ -26,6 +26,10 @@ type State = {
   workouts: WorkoutLog[];
   /** The latest quest (this week's, or an older one). */
   quest: api.Quest | null;
+  /** Badge keys you've earned (see lib/badges). */
+  badges: string[];
+  /** You, your friends and pending requests. */
+  friends: api.Friend[];
 };
 
 const EMPTY: State = {
@@ -40,6 +44,8 @@ const EMPTY: State = {
   weeklyReviews: [],
   workouts: [],
   quest: null,
+  badges: [],
+  friends: [],
 };
 
 /** 'signed-out' → 'needs-profile' → 'ready' */
@@ -56,6 +62,8 @@ export type ReviewInput = {
 };
 
 type Store = State & {
+  /** Days in a row you did something, with this week's streak freeze. */
+  streak: Streak;
   stage: AuthStage;
   session: Session | null;
   /** Why the profile couldn't be created automatically (e.g. username taken). */
@@ -86,6 +94,11 @@ type Store = State & {
   swapQuest: () => Promise<void>;
   completeQuest: (photoUri: string) => Promise<api.QuestResult>;
   setWeeklyReminder: (on: boolean) => Promise<void>;
+  /** Reload friends and badges only (quick). */
+  refreshSocial: () => Promise<void>;
+  addFriend: (username: string) => Promise<api.FriendRequestResult>;
+  answerFriend: (userId: string, accept: boolean) => Promise<void>;
+  removeFriend: (userId: string) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -122,8 +135,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setStage('needs-profile');
       return;
     }
-    const data = await api.loadMyData(s.user.id);
-    setState({ ...me, ...data });
+    // Badges and friends are extras: if they fail (or the social SQL isn't
+    // run yet) the app still works without them.
+    const [data, badges, friends] = await Promise.all([
+      api.loadMyData(s.user.id),
+      api.badgesOf(s.user.id),
+      api.friendsOverview().catch(() => [] as api.Friend[]),
+    ]);
+    setState({ ...me, ...data, badges, friends });
     setStage('ready');
   }, []);
 
@@ -163,6 +182,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (session) await load(session);
   }, [session, load]);
 
+  // Stable, so screens can call it from focus effects.
+  const refreshSocial = useCallback(async () => {
+    if (!session) return;
+    const [badges, friends] = await Promise.all([api.badgesOf(session.user.id), api.friendsOverview()]);
+    setState((s) => ({ ...s, badges, friends }));
+  }, [session]);
+
   const requireUser = () => {
     if (!session) throw new api.ApiError('Please sign in again.');
     return session.user.id;
@@ -170,6 +196,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ...state,
+    streak: myStreak(state),
     stage,
     session,
     profileError,
@@ -346,6 +373,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return result;
     },
 
+    refreshSocial,
+
+    async addFriend(username) {
+      const result = await api.friendRequest(username);
+      await refreshSocial();
+      return result;
+    },
+
+    async answerFriend(userId, accept) {
+      await api.friendRespond(userId, accept);
+      await refreshSocial();
+    },
+
+    async removeFriend(userId) {
+      await api.friendRemove(userId);
+      await refreshSocial();
+    },
+
     async setWeeklyReminder(on) {
       setState((s) => ({ ...s, weeklyReminder: on }));
       await api.setWeeklyReminder(requireUser(), on);
@@ -359,6 +404,20 @@ export function useStore(): Store {
   const s = useContext(Ctx);
   if (!s) throw new Error('useStore must be used inside StoreProvider');
   return s;
+}
+
+/** Days with any activity: a habit, a workout or a finished quest. */
+export function activeDays(s: Pick<State, 'habits' | 'workouts' | 'quest'>): string[] {
+  const days = [...s.habits.flatMap((h) => h.completions), ...s.workouts.map((w) => w.day)];
+  if (s.quest?.completedAt) days.push(dayKey(new Date(s.quest.completedAt)));
+  return days;
+}
+
+function myStreak(s: State): Streak {
+  const local = streakOf(activeDays(s));
+  // Habit history only goes back ~4 months; past that, trust the server's count.
+  const server = s.friends.find((f) => f.status === 'me')?.streak ?? 0;
+  return local.days >= 100 && server > local.days ? { ...local, days: server } : local;
 }
 
 /** XP earned since a given moment. */

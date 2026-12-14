@@ -46,3 +46,15 @@ export async function pickAvatar(): Promise<PhotoResult> {
   if (res.canceled || !res.assets?.[0]) return null;
   return { uri: keep(res.assets[0].uri) };
 }
+
+/** A progress photo: from the camera, or from the library. */
+export async function pickProgressPhoto(from: 'camera' | 'library'): Promise<PhotoResult> {
+  if (from === 'camera' && Platform.OS !== 'web') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return { error: 'Camera access is off. Turn it on in Settings, or pick a photo from your library.' };
+  }
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [3, 4], quality: 0.6 };
+  const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  if (res.canceled || !res.assets?.[0]) return null;
+  return { uri: keep(res.assets[0].uri) };
+}

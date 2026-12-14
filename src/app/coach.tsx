@@ -7,7 +7,7 @@ import { RankIcon } from '../components/RankIcon';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
 import { askCoach, type CoachTurn } from '../lib/api';
 import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, type CoachReply } from '../lib/coachTalk';
-import { activeStreak, ageOn, dayKey } from '../lib/dates';
+import { ageOn, dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
 import { takeProofPhoto } from '../lib/photos';
 import { daysToNextQuest, QUEST_TIPS, QUEST_XP, questState, timeLeft } from '../lib/quests';
@@ -70,7 +70,7 @@ function toTurns(msgs: Msg[]): CoachTurn[] {
 }
 
 function Talk() {
-  const { user, plan, checkIn, habits, goals, totalXp, workouts } = useStore();
+  const { user, plan, checkIn, habits, goals, totalXp, streak } = useStore();
   const name = user?.name.split(' ')[0] ?? 'there';
   const fresh = saved.userId === user?.id;
   const [msgs, setMsgs] = useState<Msg[]>(fresh && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]);
@@ -112,7 +112,7 @@ function Talk() {
           goals,
           totalXp,
           today,
-          streak: activeStreak(...habits.map((h) => h.completions), workouts.map((w) => w.day)),
+          streak: streak.days,
         })
       );
       if (res.kind === 'reply') {

@@ -27,6 +27,15 @@ const PHANTOM =
  * crown, and a glowing phantom at the top.
  */
 export function RankIcon({ rank, size = 40, locked = false }: { rank: Rank; size?: number; locked?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={`${rank.name} rank badge`}>
+      <RankArt rank={rank} locked={locked} />
+    </Svg>
+  );
+}
+
+/** The badge's shapes on a 100 × 100 grid, to draw inside another <Svg>. */
+export function RankArt({ rank, locked = false }: { rank: Rank; locked?: boolean }) {
   const base = locked ? '#46527A' : rank.color;
   const id = `r${rank.tier}${locked ? 'l' : ''}`;
   const light = shade(base, 0.45);
@@ -35,7 +44,7 @@ export function RankIcon({ rank, size = 40, locked = false }: { rank: Rank; size
   const shell = rank.tier >= 5 ? HEX : SHIELD;
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={`${rank.name} rank badge`}>
+    <G>
       <Defs>
         <LinearGradient id={`${id}fill`} x1="0" y1="0" x2="0.4" y2="1">
           <Stop offset="0" stopColor={light} />
@@ -77,6 +86,6 @@ export function RankIcon({ rank, size = 40, locked = false }: { rank: Rank; size
           <Circle cx="58" cy="46" r="4.5" fill={emblem} />
         </G>
       )}
-    </Svg>
+    </G>
   );
 }
