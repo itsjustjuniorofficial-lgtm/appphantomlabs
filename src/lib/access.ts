@@ -1,6 +1,6 @@
 /**
  * Plans and what each one unlocks. The database enforces the same rules
- * (public.feature_level, last set in supabase/migrations/20261221000000_connector.sql,
+ * (public.feature_level, last set in supabase/migrations/20261222000000_connector.sql,
  * and FEATURE_LEVEL in supabase/functions/mcp/index.ts): change all three together.
  */
 export type PlanKey = 'free' | 'basic' | 'plus' | 'pro';
@@ -43,7 +43,7 @@ export const PLANS: Plan[] = [
     name: 'Free',
     price: 0,
     blurb: 'The basics, forever.',
-    perks: ['Habits, goals and your streak', 'Your gym routine and muscle ranks', 'Badges'],
+    perks: ['Habits, goals and your streak', 'Your gym routine, lift tracker and muscle ranks', 'Badges'],
   },
   {
     key: 'basic',

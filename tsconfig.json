@@ -6,6 +6,7 @@
   "exclude": [
     "supabase/functions",
     "node_modules",
-    "dist"
+    "dist",
+    "tools"
   ]
 }

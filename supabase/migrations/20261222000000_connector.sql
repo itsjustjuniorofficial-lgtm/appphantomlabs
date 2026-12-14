@@ -1,5 +1,5 @@
 -- The Claude / ChatGPT connector (supabase/functions/mcp).
--- Run after 20261220000000_plans.sql. Safe to run more than once.
+-- Run after 20261221000000_lifts.sql. Safe to run more than once.
 --
 -- The connector signs in as the person (Supabase's OAuth server) and calls the
 -- same tables and functions as the app, so every rule and lock still applies.
