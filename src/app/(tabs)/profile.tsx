@@ -188,6 +188,8 @@ export default function Profile() {
         />
       </View>
 
+      <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
+
       <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{`${badges.length}/${BADGES.length}`}</Text>}>Badges</SectionLabel>
       <Card>
         <BadgeGrid earned={badges} showLocked />

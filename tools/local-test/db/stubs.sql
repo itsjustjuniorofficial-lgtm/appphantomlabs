@@ -5,6 +5,9 @@ create schema auth; grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')), '')::uuid $$;
+-- Like Supabase's: the request's JWT claims as jsonb (PostgREST sets request.jwt.claims).
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb $$;
 create role authenticator login password 'pw' noinherit; grant anon, authenticated to authenticator;
 create schema storage; grant usage on schema storage to anon, authenticated;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);

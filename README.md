@@ -71,6 +71,10 @@ Also:
   every new rank and every new badge.
 - **Daily reminder** at a time you pick (You tab), with a different line each
   day of the week. Phone app only.
+- **Claude & ChatGPT connector** (free): connect Phantom Labs to Claude or
+  ChatGPT and talk to your account: "what's left today?", "I read my 10 pages,
+  check it off", "let's do my Sunday check-in". See
+  [Connect to Claude or ChatGPT](#connect-to-claude-or-chatgpt).
 
 - **13+ only.** Sign-up asks for a birthday; under-13s are blocked, and the
   block sticks on that device.
@@ -110,6 +114,8 @@ src/app/              screens (Expo Router: every file is a route)
   friends.tsx         add friends, requests, your crew
   progress.tsx        private progress photos + before/after slider
   recap.tsx           shareable weekly recap card
+  connected-apps.tsx  connect Claude / ChatGPT, see and disconnect AI apps
+  oauth/consent.tsx   "Log in with Phantom Labs" page AI apps send people to
 src/components/       shared UI pieces, forms and the coach chat
 src/lib/              theme, ranks, data store, coach logic, chat filter
   looks.ts            Looks tips, sources and product picks
@@ -119,7 +125,7 @@ src/lib/              theme, ranks, data store, coach logic, chat filter
   supabase.ts         Supabase client
   api.ts              every database / storage call
 supabase/migrations/  the database: tables, security rules, XP logic
-supabase/functions/   server code: coach (the AI coach)
+supabase/functions/   server code: coach (the AI coach), mcp (the Claude / ChatGPT connector)
 tools/local-test/     local database + browser tests (see its README)
 CLAUDE.md, docs/      notes for AI coding sessions: rules, status, next steps
 ```
@@ -161,7 +167,10 @@ in the app or share it.
 10. New query again: paste `supabase/migrations/20261221000000_lifts.sql` and
    click **Run**. It adds the lift tracker and lets people edit their own
    workout routine. Until it's run, those two say so and the rest works.
-11. **AI coach** (optional; without it the coach answers from its library):
+11. New query again: paste `supabase/migrations/20261222000000_connector.sql`
+   and click **Run**. It adds the connector to the plans (free) and the
+   "via AI" label on chat messages. The app works the same until it's run.
+12. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -174,17 +183,19 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-12. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+13. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
+14. **Claude & ChatGPT connector** (optional): see
+   [Connect to Claude or ChatGPT](#connect-to-claude-or-chatgpt).
 
 ### Plans
 
 | Plan | Price | What it adds |
 | --- | --- | --- |
-| Free | $0 | Habits, goals, streak, badges, the gym routine (with lift tracker and editing) and muscle ranks |
+| Free | $0 | Habits, goals, streak, badges, the gym routine (with lift tracker and editing) and muscle ranks, the Claude & ChatGPT connector |
 | Basic | $5/mo | Ranks and friends, community, diet plan, Looks guide, quests, progress photos, weekly recap |
 | Plus | $10/mo | The AI coach (20 messages a day), product picks |
 | Pro | $15/mo | AI photo feedback (when it's built), new features first |
@@ -192,9 +203,11 @@ in the app or share it.
 New accounts get a 7-day free trial with everything unlocked. Free accounts
 still earn XP and still count on the leaderboards; they just can't open them.
 
-What each plan unlocks is set in two places that must match:
-`feature_level` in `supabase/migrations/20261220000000_plans.sql` (the real
-lock) and `FEATURE_PLAN` / `PLANS` in `src/lib/access.ts` (what the app shows).
+What each plan unlocks is set in three places that must match:
+`feature_level` (the real lock; latest version in
+`supabase/migrations/20261222000000_connector.sql`), `FEATURE_PLAN` / `PLANS`
+in `src/lib/access.ts` (what the app shows) and `FEATURE_LEVEL` in
+`supabase/functions/mcp/index.ts` (what the connector shows).
 
 **Give someone a plan by hand** (a friend, a tester, a prize): Supabase →
 **Table Editor** → `private_profiles` → find their row (the `id` matches
@@ -225,10 +238,67 @@ Nobody can change these from the app.
 - Streaks and badges are counted by the server from what you actually did.
   Progress photos: 3 a day, dated today, in your own folder; body photos are
   refused for under-18s by the database, not just hidden in the app.
+- The Claude / ChatGPT connector logs in as the person and goes through the
+  same database rules as the app (never the secret key). It refuses habits
+  that need a photo, only works with today's date, and chat messages and habit
+  check-offs made through it are stamped "via AI" by the database.
 - The AI coach checks who's asking, reads their age from the database (so the
   under-18 rules can't be skipped), and spends one of their daily messages
   before calling the AI; only the Edge Function can touch that counter, and
   failed calls are refunded.
+
+### Connect to Claude or ChatGPT
+
+The connector (`supabase/functions/mcp`) is an MCP server: Claude, ChatGPT and
+other AI apps that support custom MCP connectors can use it to read and change
+someone's Phantom Labs account while they chat. People log in with their normal
+Phantom Labs account through Supabase's OAuth server, and every call runs as
+them, so all the rules above still apply. It's free for everyone for now: to
+charge for it, change `connector` in `feature_level`
+(`supabase/migrations/20261222000000_connector.sql`), `FEATURE_PLAN` in
+`src/lib/access.ts` and `FEATURE_LEVEL` in `supabase/functions/mcp/index.ts`.
+
+What it can do: read today (habits, streak, rank, workout, goals, quest), habits,
+goals, the plan (diet and Looks only on Basic and up), progress, badges,
+leaderboards, friends, Community and public profiles; add, edit, remove and
+check off habits; add and edit goals and milestones; the Sunday check-in; friend
+requests; posting and reporting in Community. Anything that needs a photo
+(photo habits, workouts, quests, progress photos) stays in the phone app. It
+never sees passwords, emails, weight or photos; it's told the person's first
+name, username and age (so the AI follows the under-18 rules).
+
+**One-time setup** (Supabase dashboard; the names of these settings may differ
+a little, as Supabase's OAuth server is new):
+
+1. Run `supabase/migrations/20261222000000_connector.sql` (step 11 above).
+2. **Authentication → OAuth Server**: turn it on, turn on **dynamic client
+   registration** (Claude and ChatGPT register themselves), and set the
+   **authorization path / consent page** to the website's consent page:
+   `https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/oauth/consent`.
+   The website must be rebuilt with this code first (it's built from the
+   branches listed in `.github/workflows/website.yml`).
+3. **Edge Functions → Deploy a new function → Via Editor**: name it `mcp`, paste
+   all of `supabase/functions/mcp/index.ts`, and deploy. Then open the
+   function's settings and turn **off** "Verify JWT" / "Enforce JWT
+   verification" (AI apps must reach it before they're logged in; the function
+   checks every login itself). With the Supabase CLI,
+   `supabase functions deploy mcp` does both, using `supabase/config.toml`.
+4. Test it: `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**,
+   enter `https://accpgpaaidjbnftfgcrf.supabase.co/functions/v1/mcp`, connect
+   and log in. Then try it in Claude.
+
+**Adding it** (also shown in the app: You tab → Connect Claude or ChatGPT):
+
+- **Claude** (every plan; Free accounts can add one custom connector):
+  Customize → Connectors → + Add → Add custom connector, paste the address
+  above, then Connect and log in.
+- **ChatGPT**: turn on Developer mode, create a connector with the address
+  above and OAuth, then log in. Check OpenAI's current help pages for where
+  these settings are and which ChatGPT plans allow connectors that can make
+  changes.
+
+People can see and disconnect connected AI apps in the app (You tab → Connect
+Claude or ChatGPT). Messages posted through it show "via AI" in Community.
 
 ### Not done yet
 
@@ -247,6 +317,8 @@ Nobody can change these from the app.
   there's no way to pay yet (the buttons say "Coming soon"). Phone apps must
   use Apple / Google in-app purchases (e.g. via RevenueCat); the website can
   use Stripe. Until then you can give someone a plan by hand (see "Plans").
+- **Connector, still to check**: the ChatGPT steps. Listing it in the Claude and ChatGPT
+  directories needs a privacy policy, a support contact and a review.
 - **AI photo feedback** (planned, Pro tier): the coach asks for face/body
   photos and gives a specific breakdown (skin, jawline, hair, physique…) with
   steps to improve. 18+ also get an overall 0–10 score with decimals, a

@@ -8,6 +8,32 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`. The
 owner has to run each file by hand (README → "One-time setup").
 
+**Claude & ChatGPT connector** (`20261222000000_connector.sql`, `supabase/functions/mcp`)
+- An MCP server on a Supabase Edge Function. People paste its address into
+  Claude or ChatGPT, log in on `src/app/oauth/consent.tsx` (Supabase's OAuth
+  server), and the AI can read and change their account.
+- Every call runs as the person (anon key + their OAuth token), so RLS, XP,
+  limits and plan locks all apply. 29 tools. Photo actions stay in the app;
+  dates are today-only; crisis wording gets 988; weight and photos are never
+  shared (first name, username and age are, so teen rules apply).
+- `src/app/connected-apps.tsx` (You tab → Connect Claude or ChatGPT): address,
+  steps, disconnect. Community shows "via AI" (`via` column, stamped by the
+  database: the token's `client_id` if any, else the connector's
+  `X-Phantom-Via` header).
+- Tests: `tools/local-test/db/test9-connector.sql`. The function itself was
+  smoke-tested under Deno against a mocked Supabase (not yet in the kit).
+- **Live and working in Claude (2026-12-14).** The owner ran the SQL, turned
+  on Supabase's OAuth server (dynamic client registration, consent page on the
+  website) and deployed `mcp` with Verify JWT off. Connecting from Claude,
+  logging in on the consent page and using the tools all worked.
+- Confirmed on the live project: check-offs made from Claude get `via` = the
+  AI app's OAuth client id (Supabase's tokens do carry `client_id`). An earlier
+  NULL report was an older row. The `X-Phantom-Via` header fallback (value
+  `ai-app`) is also deployed as a backup; both the SQL and `mcp` are current.
+- **Not verified yet**: ChatGPT. The owner has free ChatGPT, which can't add
+  connectors that make changes, so it's untested; the steps in the app (now
+  saying a paid plan is needed) are from memory. Ask a friend on Plus to try it.
+
 **Lift tracker and routine editing** (`20261221000000_lifts.sql`)
 - `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
   weighted lift in your routine (`liftsInRoutine` in `plan/workout.ts`).
@@ -155,6 +181,18 @@ the winner.
   them. That's fair, and it matters for prizes (no purchase necessary).
 - Plan locks are enforced in SQL, so the UI isn't the only gate.
 
+**Connector**
+- Free for everyone for now (owner's call). To charge: `feature_level`
+  'connector', `FEATURE_PLAN.connector`, `FEATURE_LEVEL.connector` in the
+  function.
+- Inside it, the normal locks still apply (Free can't read leaderboards,
+  Community, friends, diet or Looks through it either), so it isn't a way
+  around paying.
+- Open to 13+ like the app (owner's call), with the teen note on the consent
+  page and the coach's under-18 rules sent to the AI.
+- Writes allowed: habits and goals, Sunday check-in, friends, Community.
+  Quests, workouts and photos stay in the app.
+
 **Routine editing**
 - It's a scripted chat, not AI, so it works on Free and costs nothing.
 - The owner asked that it not be advertised: don't add marketing copy or
@@ -174,7 +212,8 @@ the winner.
 
 - New SQL file → add a numbered README step, keep it idempotent, and add a
   `xxxMissing` friendly error in `api.ts`.
-- `src/lib/access.ts` `FEATURE_PLAN` and SQL `feature_level()` must match.
+- `src/lib/access.ts` `FEATURE_PLAN`, SQL `feature_level()` and `FEATURE_LEVEL`
+  in `supabase/functions/mcp/index.ts` must match.
 - The floating coach button (`CoachButton.tsx`) has a `HIDDEN` path list.
   Add full-screen chats there, or it covers their Send button.
 - `Button` and `Chip` have `accessibilityRole="button"`; the web tests find
