@@ -35,12 +35,21 @@ export async function signUp(input: SignUpInput): Promise<boolean> {
 
 export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new ApiError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+  if (!error) return;
+  if (error.message === 'Invalid login credentials') throw new ApiError('Wrong email or password.');
+  if (/not confirmed/i.test(error.message)) throw new ApiError(NOT_CONFIRMED);
+  throw new ApiError(error.message);
 }
 
+export const NOT_CONFIRMED = 'Your email isn’t confirmed yet. Tap the link we emailed you (check spam too), or resend it below.';
+
 export async function signOut() {
-  // The account is gone on the server, so only clear this device's session.
-  await supabase.auth.signOut({ scope: 'local' });
+  await supabase.auth.signOut();
+}
+
+export async function resendConfirmation(email: string) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  fail(error);
 }
 
 export async function sendPasswordReset(email: string) {
@@ -67,7 +76,8 @@ export async function deleteAccount(userId: string) {
   await Promise.all([removeAllFiles('avatars', userId), removeAllFiles('proofs', userId)]);
   const { error } = await supabase.rpc('delete_my_account');
   fail(error);
-  await supabase.auth.signOut();
+  // The account is gone on the server, so only clear this device's session.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 type ProfileRow = {
