@@ -10,7 +10,7 @@ const exp = Math.floor(Date.now() / 1000) + 3600;
 const head = b64({ alg: 'HS256', typ: 'JWT' }), body = b64({ sub: SUB, role: 'authenticated', aud: 'authenticated', exp });
 const JWT = `${head}.${body}.${crypto.createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url')}`;
 const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@x.test', email_confirmed_at: new Date().toISOString(),
-  user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2009-03-15' }, app_metadata: {}, created_at: new Date().toISOString() };
+  user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
 
@@ -60,7 +60,7 @@ const log = (...a) => console.log(...a);
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(2500);
   const i = p.locator('input');
   await i.nth(0).fill('Phantom'); await i.nth(1).fill('ui.tester'); await i.nth(2).fill('ui@x.test'); await i.nth(3).fill('password123');
-  await i.nth(4).fill('03'); await i.nth(5).fill('15'); await i.nth(6).fill('2009');
+  await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
   await tap('Type my own'); await type('Look better and get stronger');

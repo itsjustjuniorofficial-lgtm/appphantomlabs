@@ -6,6 +6,7 @@ const fs = require('fs');
 const photoColor = new Map();
 let nextColor = 'red';
 const out = require('path').join(__dirname, '..', 'out') + '/';
+const fixtures = require('path').join(__dirname, 'fixtures') + '/';
 const SECRET = 'local-test-secret-that-is-at-least-32-chars-long';
 const SUB = '55555555-5555-5555-5555-555555555555';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -13,7 +14,7 @@ const exp = Math.floor(Date.now() / 1000) + 3600;
 const head = b64({ alg: 'HS256', typ: 'JWT' }), body = b64({ sub: SUB, role: 'authenticated', aud: 'authenticated', exp });
 const JWT = `${head}.${body}.${crypto.createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url')}`;
 const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@x.test', email_confirmed_at: new Date().toISOString(),
-  user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2009-03-15' }, app_metadata: {}, created_at: new Date().toISOString() };
+  user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
 let aiMode = 'ok';
@@ -48,7 +49,7 @@ const aiCalls = [];
     }
     if (u.pathname.startsWith('/storage/v1/object/sign/') && req.method() === 'GET') {
       const blue = u.pathname.includes('blue') || photoColor.get(u.pathname.split('/').pop()) === 'blue';
-      return route.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(out + (blue ? 'blue.png' : 'red.png')) });
+      return route.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(fixtures + (blue ? 'blue.png' : 'red.png')) });
     }
     if (u.pathname.startsWith('/storage/v1/object/sign/')) {
       const { paths = [] } = JSON.parse(req.postData() || '{}');
@@ -74,7 +75,7 @@ const aiCalls = [];
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(2500);
   const i = p.locator('input');
   await i.nth(0).fill('Phantom'); await i.nth(1).fill('ui.tester'); await i.nth(2).fill('ui@x.test'); await i.nth(3).fill('password123');
-  await i.nth(4).fill('03'); await i.nth(5).fill('15'); await i.nth(6).fill('2009');
+  await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
   await tap('Type my own'); await type('Look better and get stronger');
@@ -165,7 +166,7 @@ const aiCalls = [];
   const addPhoto = async (file, color) => {
     nextColor = color;
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.getByText('From library', { exact: true }).click()]);
-    await fc.setFiles(out + file); await p.waitForTimeout(2500);
+    await fc.setFiles(fixtures + file); await p.waitForTimeout(2500);
   };
   await addPhoto('red.png', 'red');
   log('1 photo, nudge for second:', await has(/Timeline · 1/), await has(/before\/after slider/));
