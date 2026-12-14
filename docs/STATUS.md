@@ -38,8 +38,13 @@ where it says "no SQL". The owner has to run each file by hand (README →
   photos), never bone structure or features. Photo isn't stored; costs one
   daily coach message (refunded on failure). Behind `coach_ai`. Open to
   teens (face only, no body photos).
-  - **The owner must redeploy `coach`** (README step 12.4) for it to work.
-    Until then the screen says the face check isn't available.
+  - **`coach` has never been deployed on the live project** (checked
+    2026-12-14: `/functions/v1/coach` returns 404; `mcp` is there). So the
+    AI coach has always used the offline replies, and the face check shows
+    "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
+    safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
+    `coach` (README step 12). The owner is under 18, so a parent has to
+    open the Anthropic Console account and paste the key into Supabase.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).
 - Tests: `unit/looks.test.ts`, coach-fn face tests, web `looks.js` (glow-up,
