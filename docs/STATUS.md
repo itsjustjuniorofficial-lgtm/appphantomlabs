@@ -21,12 +21,14 @@ owner has to run each file by hand (README → "One-time setup").
   database from the token's `client_id`).
 - Tests: `tools/local-test/db/test9-connector.sql`. The function itself was
   smoke-tested under Deno against a mocked Supabase (not yet in the kit).
-- **Waiting on the owner**: run the SQL, turn on Supabase's OAuth server
-  (dynamic client registration, consent page URL), deploy `mcp` with Verify
-  JWT off. See README → "Connect to Claude or ChatGPT".
-- **Not verified** (docs sites were blocked from the session): exact Supabase
-  OAuth settings names, that OAuth tokens carry `client_id`, and the ChatGPT
-  steps shown in the app.
+- **Live and working in Claude (2026-12-14).** The owner ran the SQL, turned
+  on Supabase's OAuth server (dynamic client registration, consent page on the
+  website) and deployed `mcp` with Verify JWT off. Connecting from Claude,
+  logging in on the consent page and using the tools all worked.
+- **Not verified yet**: that OAuth tokens carry `client_id` (check
+  `habit_completions.via` is filled after a check-off from Claude; if it stays
+  empty the "via AI" label never shows, nothing breaks), and ChatGPT (the
+  steps shown in the app are from memory).
 
 **Lift tracker and routine editing** (`20261221000000_lifts.sql`)
 - `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
