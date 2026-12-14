@@ -1,0 +1,118 @@
+# Phantom Labs: notes for AI coding sessions
+
+Read this first. It is loaded automatically into every Claude Code session.
+`docs/STATUS.md` (imported at the bottom) says what's done, what's in progress
+and what's waiting on the owner. **Update `docs/STATUS.md` before you end a
+session** so the next one can pick up where you left off.
+
+@AGENTS.md
+
+## What this is
+
+Phantom Labs is a self-improvement and looksmaxxing app for teens and young
+adults (13+). An onboarding "coach" check-in builds a personal plan (gym, diet,
+looks, sleep). You earn XP for habits, goals, workouts and weekly quests; climb
+10 ranks; compete on leaderboards; chat with the community; and talk to the
+Phantom Coach (AI on paid plans). See `README.md` for the full feature list and
+the owner's Supabase setup steps.
+
+- Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
+  Backend: Supabase (Postgres + RLS, Storage, one Edge Function).
+- Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
+  It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
+  There's no phone build yet (no `eas.json`).
+- The owner isn't a programmer. Explain things in plain words, give exact
+  click-by-click steps for anything they do in the Supabase dashboard, and
+  ask before big product decisions.
+
+## Hard rules
+
+**Secrets**
+- Only the **publishable** Supabase key goes in the app (`src/lib/supabase.ts`).
+- Never ask for, accept or store the `service_role` key or any API key.
+  - The AI key lives only in Supabase secrets (`ANTHROPIC_API_KEY`), and it's
+    used only by `supabase/functions/coach`.
+  - If the owner starts pasting a key into chat, stop them.
+
+**Privacy**
+- **The repo is public.** Never commit the owner's real name, birthday, age,
+  email or other personal details: not in code, tests, placeholders, docs or
+  commit messages. Use made-up test data.
+- Never send the owner's personal details to an outside service.
+- Don't create accounts or write data on the live Supabase project without
+  asking. Test locally (see "Testing" below).
+
+**Git**
+- Work on branch `claude/stoic-cerf-gl2j4z` (the website deploys from it).
+- Don't open pull requests unless asked.
+- Never force-push or rewrite history without explicit permission.
+- End commit messages with the attribution lines your session's instructions
+  give you.
+- Don't put AI model names in commits or code comments. The coach function's
+  `COACH_MODEL` default and the README's cost notes are deliberate config.
+
+**Content safety (13+ audience)**
+- No harmful looksmaxxing: no mewing-as-surgery claims, bone smashing,
+  extreme dieting, steroids or SARMs. `README.md` and `src/lib/looks.ts` keep
+  a "skip these" list.
+- Crisis and self-harm messages get the 988 Suicide & Crisis Lifeline
+  (`safetyReply` in `src/lib/coachTalk.ts`; the Edge Function has the same rules).
+- Body/physique photos are 18+ only, and the database enforces it.
+- Under-18s never get a looks score or number.
+- The minimum age is 13, enforced in `create_profile`.
+
+## How the code fits together
+
+- `src/lib/store.tsx`: the one app-wide store (`useStore()`). It loads
+  everything with `api.loadMyData` and exposes the actions.
+- `src/lib/api.ts`: every Supabase call. Each feature has a `xxxMissing(error)`
+  helper that turns "table doesn't exist" into "run the X SQL file (see the
+  README)", so the app keeps working before the owner runs new SQL.
+- `src/lib/plan/`: rule-based plan builder; `workout.ts` holds the exercise
+  `LIBRARY` and the helpers for swaps, lifts and edits.
+- `src/lib/coach.ts` + `coachTalk.ts`: the scripted check-in and the offline
+  coach replies. `supabase/functions/coach/index.ts` is the real AI.
+- `src/lib/access.ts`: plans and features. `FEATURE_PLAN` **must match**
+  `feature_level()` in `supabase/migrations/20261220000000_plans.sql`.
+- Screens behind a plan use the pattern
+  `can(f) ? <XUnlocked/> : <LockedScreen feature=… />` (see `src/components/Locked.tsx`).
+- Badges are computed by `badges_of()` in SQL and listed in `src/lib/badges.ts`.
+
+**Database rules**
+- Migrations live in `supabase/migrations/`, one numbered file per feature
+  round.
+- The owner runs each file by hand in the SQL Editor (README "One-time setup").
+  So every file must be safe to run twice (`if not exists`, `drop … if exists`),
+  and each new file needs a numbered README step.
+- XP is only written by `security definer` functions (`award_xp`). Clients
+  can't insert XP.
+- Every table has RLS. Grants are explicit; newer Supabase projects grant
+  nothing by default.
+- Plan locks are enforced in the database (RLS / triggers raising
+  `locked:<feature>`), not just hidden in the UI.
+
+**Lint rules** (`react-hooks`) that keep coming up:
+- No `setState` inside `useEffect` (compare during render instead).
+- No reading `ref.current` during render.
+- No reassigning variables after render.
+
+## Before you say something is done
+
+```bash
+npx tsc --noEmit
+CI=1 EXPO_OFFLINE=1 npx expo lint
+CI=1 EXPO_OFFLINE=1 npx expo export --platform web   # the website build must succeed
+```
+
+Then test the change locally with `tools/local-test` (see its README). There
+are unit tests, SQL tests against a real Postgres, supabase-js through
+PostgREST, and Playwright drives of the real web build. Add a test for new
+behavior.
+
+After pushing, check the website deploy:
+
+```bash
+gh api "repos/itsjustjuniorofficial-lgtm/appphantomlabs/actions/runs?head_sha=$(git rev-parse HEAD)" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"'
+```
+
+@docs/STATUS.md

@@ -7,7 +7,7 @@ import { RankIcon } from '../components/RankIcon';
 import { LockedScreen } from '../components/Locked';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
 import { askCoach, type CoachTurn } from '../lib/api';
-import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, type CoachReply } from '../lib/coachTalk';
+import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, wantsRoutineEdit, type CoachReply } from '../lib/coachTalk';
 import { ageOn, dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
 import { takeProofPhoto } from '../lib/photos';
@@ -104,6 +104,10 @@ function Talk() {
     let answer: Msg;
     const safe = safetyReply(q, ctx);
     if (safe) answer = { from: 'coach', text: safe.text, reply: safe };
+    else if (wantsRoutineEdit(q)) {
+      answer = { from: 'coach', text: 'Let’s do it. Opening your workouts so we can change them together…' };
+      setTimeout(() => router.push('/edit-routine'), 900);
+    }
     else if (isStarter(q)) answer = local();
     else if (!ai) answer = local('Real AI answers come with Plus. Here’s one from my notes:');
     else {

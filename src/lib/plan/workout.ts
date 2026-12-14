@@ -398,3 +398,185 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
   if (injuries.size) basedOn.push(`Safe for ${[...injuries].join(' & ')}`);
   return { days: plan, notes, basedOn };
 }
+
+// ───────────────────── Editing a routine & tracking lifts ─────────────────────
+
+/** The exercise name from a plan line, e.g. "Goblet squat · 3 × 10" -> "Goblet squat". */
+export function exerciseName(line: string): string {
+  return line.split(' · ')[0].trim();
+}
+
+/** Finishers, sprints and cooldowns ride along at the end of a day; they aren't swappable exercises. */
+export function isExtra(line: string): boolean {
+  return /^(finisher|sprints|cooldown):/i.test(line.trim());
+}
+
+/** The exercises of a day you can swap or remove (not the finisher). */
+export function editableExercises(day: WorkoutDay): string[] {
+  return day.exercises.filter((l) => !isExtra(l)).map(exerciseName);
+}
+
+/** Movement pattern guesses for names that aren't in the library (ones people type themselves). */
+const GUESS: [RegExp, Pattern][] = [
+  [/hamstring curl|leg curl|lunge|split squat|step-?up/i, 'lunge'],
+  [/deadlift|rdl|hip thrust|glute bridge|good morning|swing|back extension/i, 'hinge'],
+  [/squat|leg press|leg extension|hack/i, 'squat'],
+  [/face pull|rear/i, 'rear'],
+  [/lateral|side raise|upright row/i, 'delts'],
+  [/overhead|shoulder press|military|pike|arnold/i, 'vPush'],
+  [/incline|fly|flye|pec deck/i, 'incline'],
+  [/bench|chest press|push-?up|floor press|dip/i, 'hPush'],
+  [/pull-?up|chin|pulldown|lat /i, 'vPull'],
+  [/row/i, 'hPull'],
+  [/triceps|pushdown|skull|extension|kickback/i, 'triceps'],
+  [/curl/i, 'biceps'],
+  [/calf|calves/i, 'calves'],
+  [/plank|crunch|\babs?\b|core|leg raise|knee raise|dead bug|sit-?up|russian twist/i, 'core'],
+  [/jump|throw|sprint|explosive|clean|snatch/i, 'power'],
+];
+
+function libraryEntry(name: string): { pattern: Pattern; ex: Ex } | null {
+  for (const p of Object.keys(LIBRARY) as Pattern[]) {
+    const ex = LIBRARY[p].find(([n]) => n.toLowerCase() === name.toLowerCase());
+    if (ex) return { pattern: p, ex };
+  }
+  return null;
+}
+
+function patternOf(name: string): Pattern | null {
+  return libraryEntry(name)?.pattern ?? GUESS.find(([re]) => re.test(name))?.[1] ?? null;
+}
+
+const LOADED: Equip[] = ['barbell', 'dumbbell', 'machine', 'cable', 'kettlebell'];
+
+/** Lifts you'd put a weight number on (bench, squat, rows…), not push-ups or planks. */
+export function isWeighted(name: string): boolean {
+  const known = libraryEntry(name);
+  if (known) return known.ex[1].some((e) => LOADED.includes(e));
+  if (/push-?ups?\b|\bplank|\bband\b|bodyweight|pull-?ups?\b|\bchin-?ups?\b|\bjump|\bsprint|\bwalk|\bstretch|backpack|\btowel|\bhold\b/i.test(name)) return false;
+  return /barbell|dumbbell|kettlebell|machine|cable|smith|deadlift|bench|squat|press|row|curl|pulldown|extension|pushdown|raise|fly|thrust|lunge/i.test(name);
+}
+
+/** Short name for the lift tracker: "Leg press (pain-free depth)" -> "Leg press". */
+export function liftName(name: string): string {
+  return name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const LIFT_ORDER: Pattern[] = ['squat', 'hPush', 'hinge', 'vPush', 'hPull', 'vPull', 'lunge', 'incline', 'delts', 'rear', 'biceps', 'triceps', 'calves', 'core', 'power'];
+
+/** Weighted lifts in your routine, big ones first, each once. */
+export function liftsInRoutine(days: WorkoutDay[]): string[] {
+  const seen = new Map<string, Pattern | null>();
+  for (const d of days) {
+    for (const line of d.exercises) {
+      if (isExtra(line)) continue;
+      const name = exerciseName(line);
+      if (!isWeighted(name)) continue;
+      // Abs, calves and jumps aren't the lifts people chase PRs on.
+      const p = patternOf(name);
+      if (p === 'core' || p === 'calves' || p === 'power') continue;
+      const short = liftName(name);
+      if (!seen.has(short)) seen.set(short, p);
+    }
+  }
+  const rank = (p: Pattern | null) => (p ? LIFT_ORDER.indexOf(p) : LIFT_ORDER.length);
+  return [...seen.entries()].sort((a, b) => rank(a[1]) - rank(b[1])).map(([n]) => n);
+}
+
+export type SwapReason = 'hurts' | 'equipment' | 'hard' | 'easy' | 'bored';
+
+function fits(ex: Ex, eq: Set<Equip>, injuries: Set<Injury>): boolean {
+  return ex[1].every((n) => eq.has(n)) && !ex[2].some((i) => injuries.has(i));
+}
+
+/**
+ * Exercises that work the same muscles as `name` and fit your equipment and
+ * injuries, best first. Leaves out what's already on that day.
+ */
+export function swapChoices(name: string, a: Answers, day: WorkoutDay, week: WorkoutDay[], reason?: SwapReason): string[] {
+  const pattern = patternOf(name);
+  if (!pattern) return [];
+  const eq = equipmentFor(a);
+  const { set: injuries } = injuriesFor(a);
+  const current = libraryEntry(name)?.ex;
+  const today = new Set(editableExercises(day).map((n) => n.toLowerCase()));
+  let pool = LIBRARY[pattern].filter((ex) => fits(ex, eq, injuries) && !today.has(ex[0].toLowerCase()));
+  if (reason === 'hurts') pool = [...pool.filter((ex) => !ex[2].length), ...pool.filter((ex) => ex[2].length)];
+  if (reason === 'equipment' && current) {
+    const missing: Equip[] = current[1].filter((e) => e !== 'bench');
+    pool = pool.filter((ex) => !ex[1].some((e) => missing.includes(e))).sort((x, y) => x[1].length - y[1].length);
+  }
+  if (reason === 'bored') {
+    const used = new Set(week.flatMap(editableExercises).map((n) => n.toLowerCase()));
+    pool = [...pool.filter((ex) => !used.has(ex[0].toLowerCase())), ...pool.filter((ex) => used.has(ex[0].toLowerCase()))];
+  }
+  if (reason === 'hard') pool = [...pool].reverse();
+  return [...new Set(pool.map(([n]) => n))].slice(0, 5);
+}
+
+export const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes & hamstrings', 'Abs', 'Calves'] as const;
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+
+const GROUP_PATTERNS: Record<MuscleGroup, Pattern[]> = {
+  Chest: ['hPush', 'incline'],
+  Back: ['hPull', 'vPull'],
+  Shoulders: ['vPush', 'delts', 'rear'],
+  Arms: ['biceps', 'triceps'],
+  Legs: ['squat', 'lunge'],
+  'Glutes & hamstrings': ['hinge'],
+  Abs: ['core'],
+  Calves: ['calves'],
+};
+
+/** Exercises to add for a muscle group that fit you and aren't on that day yet. */
+export function addChoices(group: MuscleGroup, a: Answers, day: WorkoutDay): string[] {
+  const eq = equipmentFor(a);
+  const { set: injuries } = injuriesFor(a);
+  const today = new Set(editableExercises(day).map((n) => n.toLowerCase()));
+  const names: string[] = [];
+  // Take the best of each pattern in turn so "Arms" offers curls and triceps work.
+  const pools = GROUP_PATTERNS[group].map((p) => LIBRARY[p].filter((ex) => fits(ex, eq, injuries) && !today.has(ex[0].toLowerCase())));
+  for (let i = 0; names.length < 6 && pools.some((p) => p[i]); i++) {
+    for (const p of pools) if (p[i] && !names.includes(p[i][0])) names.push(p[i][0]);
+  }
+  return names.slice(0, 6);
+}
+
+/** Sets, reps and rest for an exercise at a position in the day, matching how the plan was built. */
+export function doseFor(a: Answers, index: number, name: string): string {
+  const beginner = str(a, 'workouts') === 'Never' || /under 6|never|new|beginner/i.test(str(a, 'experience'));
+  return dose(goalOf(a), index, beginner, name);
+}
+
+/** Cleans up an exercise someone typed: one line, no "·", sensible length. */
+export function cleanExerciseName(text: string): string | null {
+  const t = text.replace(/[·\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (t.length < 3 || !/[a-z]{3}/i.test(t)) return null;
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+/** Swap one exercise in a day for another, with sets and reps to match its spot. */
+export function swapInDay(day: WorkoutDay, oldName: string, newName: string, a: Answers): WorkoutDay {
+  let n = -1;
+  const exercises = day.exercises.map((line) => {
+    if (isExtra(line)) return line;
+    n++;
+    return exerciseName(line) === oldName ? `${newName} · ${doseFor(a, n, newName)}` : line;
+  });
+  return { ...day, exercises };
+}
+
+export function removeFromDay(day: WorkoutDay, name: string): WorkoutDay {
+  const i = day.exercises.findIndex((l) => !isExtra(l) && exerciseName(l) === name);
+  return i < 0 ? day : { ...day, exercises: day.exercises.filter((_, j) => j !== i) };
+}
+
+/** Adds an exercise after the others, before any finisher or cooldown. */
+export function addToDay(day: WorkoutDay, name: string, a: Answers): WorkoutDay {
+  const at = day.exercises.findIndex(isExtra);
+  const index = editableExercises(day).length;
+  const line = `${name} · ${doseFor(a, Math.max(index, 2), name)}`;
+  const exercises = [...day.exercises];
+  exercises.splice(at < 0 ? exercises.length : at, 0, line);
+  return { ...day, exercises };
+}
