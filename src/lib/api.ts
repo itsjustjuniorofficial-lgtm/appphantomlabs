@@ -14,7 +14,9 @@ import { uid } from './uid';
 export class ApiError extends Error {}
 
 function fail(error: { message: string } | null): never | void {
-  if (error) throw new ApiError(error.message);
+  if (!error) return;
+  if (/rate limit/i.test(error.message)) throw new ApiError('Too many emails were sent in the last hour. Please try again a bit later.');
+  throw new ApiError(error.message);
 }
 
 // ─────────────────────────────── Accounts ───────────────────────────────
