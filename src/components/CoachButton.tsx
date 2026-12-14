@@ -8,14 +8,15 @@ import { colors } from '../lib/theme';
 import { RankIcon } from './RankIcon';
 
 const TAB_PATHS = ['/', '/plan', '/ranks', '/community', '/profile'];
-const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile'];
+const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile', '/plans', '/recap'];
 
 /** The Phantom Coach, one tap away on every screen. A dot means this week's quest is waiting. */
 export function CoachButton() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { quest } = useStore();
-  if (HIDDEN.includes(pathname)) return null;
+  const { quest, can } = useStore();
+  // Free has no coach (no AI, no quests).
+  if (HIDDEN.includes(pathname) || !can('quests')) return null;
 
   const onTabs = TAB_PATHS.includes(pathname);
   const tabBar = onTabs ? (Platform.OS === 'web' ? 62 : 49 + insets.bottom) : insets.bottom;

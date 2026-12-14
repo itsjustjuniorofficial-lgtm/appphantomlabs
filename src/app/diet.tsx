@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../components/Locked';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackHeader, Card, Screen, SectionLabel, Segmented, type IconName } from '../components/ui';
@@ -6,7 +7,7 @@ import { useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
 
 /** Diet: targets, rules, meal days, shopping list and swaps. */
-export default function DietScreen() {
+function DietScreenUnlocked() {
   const { plan } = useStore();
   const [mealDay, setMealDay] = useState('Day A');
   const [got, setGot] = useState<Set<string>>(new Set());
@@ -136,3 +137,9 @@ const styles = StyleSheet.create({
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 3 },
   swapRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });
+
+/** Locked on plans without diet. */
+export default function DietScreen() {
+  const { can } = useStore();
+  return can('diet') ? <DietScreenUnlocked /> : <LockedScreen feature="diet" eyebrow="My Plan" title="Diet" />;
+}

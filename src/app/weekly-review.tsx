@@ -21,7 +21,7 @@ type Adjust = keyof typeof ADJUST;
 
 /** Sunday check-in: look back at the week and tune the plan. */
 export default function WeeklyReviewScreen() {
-  const { user, habits, xpLog, weeklyReviews, submitWeeklyReview } = useStore();
+  const { user, habits, xpLog, weeklyReviews, submitWeeklyReview, can } = useStore();
   const stats = useMemo(() => weekStats(habits, xpLog), [habits, xpLog]);
   const weekKey = reviewWeekKey();
   const already = weeklyReviews.some((r) => r.weekKey === weekKey);
@@ -59,7 +59,7 @@ export default function WeeklyReviewScreen() {
       });
       router.back();
       if (adjust === 'rebuild') setTimeout(() => router.push('/check-in'), 300);
-      else setTimeout(() => router.push('/recap'), 300);
+      else if (can('recap')) setTimeout(() => router.push('/recap'), 300);
     } catch (e) {
       setError(errorText(e));
       setSaving(false);

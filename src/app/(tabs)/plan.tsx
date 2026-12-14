@@ -10,7 +10,7 @@ import { colors, radius, soft, space, type } from '../../lib/theme';
 
 /** My Plan: a hub that opens Gym, Diet and Looks, plus your habits and goals. */
 export default function PlanScreen() {
-  const { plan, habits, goals, workouts, checkIn } = useStore();
+  const { plan, habits, goals, workouts, checkIn, can } = useStore();
   const today = dayKey();
 
   if (!plan) return null;
@@ -18,7 +18,7 @@ export default function PlanScreen() {
   const doneToday = workouts.some((w) => w.day === today);
   const looks = looksProfile(checkIn);
 
-  const tiles: { href: '/gym' | '/diet' | '/looks'; title: string; icon: IconName; color: string; line: string; sub: string }[] = [
+  const tiles: { href: '/gym' | '/diet' | '/looks'; title: string; icon: IconName; color: string; line: string; sub: string; locked?: boolean }[] = [
     {
       href: '/gym',
       title: 'Gym',
@@ -34,6 +34,7 @@ export default function PlanScreen() {
       color: colors.diet,
       line: plan.diet.proteinTarget ? `Protein: ${plan.diet.proteinTarget.split(/[,:]/)[0]}` : plan.diet.headline,
       sub: 'Meals · shopping list · swaps',
+      locked: !can('diet'),
     },
     {
       href: '/looks',
@@ -42,6 +43,7 @@ export default function PlanScreen() {
       color: colors.looks,
       line: looks.skinType ? `${looks.skinType} skin${looks.hairType ? ` · ${looks.hairType} hair` : ''}` : 'Set up your skin & hair',
       sub: 'Skin · teeth · hair · sleep · products',
+      locked: !can('looks'),
     },
   ];
 
@@ -66,7 +68,7 @@ export default function PlanScreen() {
             onPress={() => router.push(t.href)}
             style={({ pressed }) => [styles.tile, { borderColor: soft(t.color, 0.45), backgroundColor: soft(t.color, 0.08) }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${t.title}`}
+            accessibilityLabel={t.locked ? `${t.title}, locked` : `Open ${t.title}`}
           >
             <View style={[styles.tileIcon, { backgroundColor: soft(t.color, 0.2) }]}>
               <Ionicons name={t.icon} size={26} color={t.color} />
@@ -74,11 +76,11 @@ export default function PlanScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={type.title}>{t.title}</Text>
               <Text style={type.body} numberOfLines={1}>
-                {t.line}
+                {t.locked ? 'Unlock with Basic' : t.line}
               </Text>
               <Text style={[type.small, { color: colors.textFaint }]}>{t.sub}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={t.color} />
+            <Ionicons name={t.locked ? 'lock-closed' : 'chevron-forward'} size={20} color={t.color} />
           </Pressable>
         ))}
       </View>

@@ -17,6 +17,7 @@ import {
   type IconName,
 } from '../../components/ui';
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
+import { PlanBanner } from '../../components/Locked';
 import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { tipOfTheDay } from '../../lib/coachTalk';
 import { addDays, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
@@ -69,6 +70,8 @@ export default function Track() {
             </View>
           }
         />
+
+        <PlanBanner />
 
         <GradientCard colors={gradients.hero}>
           <View style={styles.row}>

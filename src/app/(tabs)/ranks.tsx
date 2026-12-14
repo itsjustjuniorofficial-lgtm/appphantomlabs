@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../../components/Locked';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +17,7 @@ const TITLE: Record<View_, string> = { day: 'Top 10 today', week: 'Top 500 this 
 type Board = { list: BoardEntry[]; myPlace: number; myXp: number };
 
 /** Leaderboards, ranked by XP earned in the period (not all-time XP). */
-export default function Ranks() {
+function RanksUnlocked() {
   const { user, totalXp, friends, refreshSocial } = useStore();
   const [period, setPeriod] = useState<View_>('day');
   const [board, setBoard] = useState<Board | null>(null);
@@ -213,3 +214,9 @@ const styles = StyleSheet.create({
   rowPlace: { width: 34, color: colors.textMuted, fontWeight: '800', fontSize: 14 },
   rowXp: { color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });
+
+/** Locked on plans without ranks. */
+export default function Ranks() {
+  const { can } = useStore();
+  return can('ranks') ? <RanksUnlocked /> : <LockedScreen feature="ranks" eyebrow="Leaderboard" title="Ranks" tab />;
+}

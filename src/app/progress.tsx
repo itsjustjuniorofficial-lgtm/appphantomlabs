@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../components/Locked';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -34,7 +35,7 @@ function niceDay(day: string) {
  * Private progress photos: a timeline and a before/after slider. Only you can
  * see them (not friends, not anyone else).
  */
-export default function ProgressScreen() {
+function ProgressScreenUnlocked() {
   const { user, refreshSocial } = useStore();
   const adult = user ? ageOn(user.birthdate) >= 18 : false;
   const kinds: ProgressKind[] = adult ? ['face', 'physique', 'other'] : ['face', 'other'];
@@ -327,3 +328,9 @@ const styles = StyleSheet.create({
   viewer: { width: '100%', maxWidth: 420, gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
   big: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.bg },
 });
+
+/** Locked on plans without progress. */
+export default function ProgressScreen() {
+  const { can } = useStore();
+  return can('progress') ? <ProgressScreenUnlocked /> : <LockedScreen feature="progress" eyebrow="Progress photos" title="Your glow-up" />;
+}

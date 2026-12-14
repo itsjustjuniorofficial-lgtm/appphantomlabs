@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../../components/Locked';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SourceList, TipCard, sourceNumbers } from '../../components/LooksBits';
@@ -9,7 +10,7 @@ import { useStore } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 
 /** One Looks section: tailored tips with numbered sources and product links. */
-export default function LooksSectionScreen() {
+function LooksSectionScreenUnlocked() {
   const { section } = useLocalSearchParams<{ section: string }>();
   const { checkIn, plan, user } = useStore();
   const s = SECTIONS.find((x) => x.id === section);
@@ -157,3 +158,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
 });
+
+/** Locked on plans without looks. */
+export default function LooksSectionScreen() {
+  const { can } = useStore();
+  return can('looks') ? <LooksSectionScreenUnlocked /> : <LockedScreen feature="looks" eyebrow="My Plan" title="Looks" />;
+}

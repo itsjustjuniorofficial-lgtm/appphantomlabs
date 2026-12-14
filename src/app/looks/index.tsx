@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../../components/Locked';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LooksProfileCard, SourceList, TipCard, sourceNumbers } from '../../components/LooksBits';
@@ -8,7 +9,7 @@ import { useStore } from '../../lib/store';
 import { colors, radius, space, type } from '../../lib/theme';
 
 /** Looks: your skin & hair profile, today's routine, sections and top products. */
-export default function LooksScreen() {
+function LooksScreenUnlocked() {
   const { checkIn } = useStore();
   const profile = looksProfile(checkIn);
   const routine = skinRoutine(profile);
@@ -119,3 +120,9 @@ const styles = StyleSheet.create({
   },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
 });
+
+/** Locked on plans without looks. */
+export default function LooksScreen() {
+  const { can } = useStore();
+  return can('looks') ? <LooksScreenUnlocked /> : <LockedScreen feature="looks" eyebrow="My Plan" title="Looks" />;
+}

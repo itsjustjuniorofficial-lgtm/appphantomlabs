@@ -18,7 +18,7 @@ import type { PublicProfile } from '../../lib/types';
 /** Someone's public profile: picture, rank, XP, bio, badges and a friend button. */
 export default function PublicProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const { user, friends, addFriend, answerFriend, removeFriend } = useStore();
+  const { user, friends, addFriend, answerFriend, removeFriend, can } = useStore();
   const name = String(username ?? '');
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export default function PublicProfileScreen() {
             {profile.bio ? <Linkified text={profile.bio} style={[type.body, styles.bio]} /> : null}
           </View>
 
-          {!isMe && status && status !== 'me' ? (
+          {!isMe && status && status !== 'me' && can('ranks') ? (
             <View style={{ alignSelf: 'center', minWidth: 200 }}>
               {status === 'none' ? (
                 <Button

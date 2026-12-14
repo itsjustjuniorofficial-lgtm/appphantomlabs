@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
 import { supabase } from './supabase';
@@ -17,6 +18,8 @@ export class ApiError extends Error {}
 function fail(error: { message: string } | null): never | void {
   if (!error) return;
   if (/rate limit/i.test(error.message)) throw new ApiError('Too many emails were sent in the last hour. Please try again a bit later.');
+  const locked = lockedMessage(error.message);
+  if (locked) throw new ApiError(locked);
   throw new ApiError(error.message);
 }
 
@@ -133,6 +136,17 @@ export async function loadMe(userId: string, email: string): Promise<{ user: Use
     totalXp: p.total_xp,
     weeklyReminder: priv.weekly_reminder,
   };
+}
+
+/** Your plan and trial. Everything stays unlocked until the plans SQL is run. */
+export async function loadAccess(userId: string): Promise<Access> {
+  const { data, error } = await supabase
+    .from('private_profiles')
+    .select('plan, plan_expires_at, trial_ends_at')
+    .eq('id', userId)
+    .maybeSingle<{ plan: PlanKey; plan_expires_at: string | null; trial_ends_at: string }>();
+  if (error || !data) return NO_ACCESS_INFO;
+  return { plan: data.plan, planExpiresAt: data.plan_expires_at ?? undefined, trialEndsAt: data.trial_ends_at, enabled: true };
 }
 
 export async function getProfileByUsername(username: string): Promise<PublicProfile | null> {
