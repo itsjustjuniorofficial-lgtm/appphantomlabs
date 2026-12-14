@@ -20,7 +20,8 @@ case "$1" in
     for t in db/test*.sql; do echo "== $t"; bash db/reset.sh >/dev/null 2>&1; sql < "$t" 2>&1 | grep -v "^NOTICE\|^CONTEXT\|^HINT\|^WARNING"; done ;;
   migrations-twice)
     bash db/reset.sh >/dev/null 2>&1
-    for f in "$ROOT"/supabase/migrations/*.sql; do su postgres -c "psql -q -v ON_ERROR_STOP=1 -d phantom" < "$f" >/dev/null 2>&1 && echo "ok   $(basename "$f")" || echo "FAIL $(basename "$f")"; done ;;
+    # init.sql is the base schema and is only ever run once, so it's skipped here.
+    for f in $(ls "$ROOT"/supabase/migrations/*.sql | grep -v _init.sql); do su postgres -c "psql -q -v ON_ERROR_STOP=1 -d phantom" < "$f" >/dev/null 2>&1 && echo "ok   $(basename "$f")" || echo "FAIL $(basename "$f")"; done ;;
   api)
     bash db/reset.sh >/dev/null 2>&1
     echo "insert into auth.users(id,email) values ('11111111-1111-1111-1111-111111111111','a@t.test'),('33333333-3333-3333-3333-333333333333','c@t.test')" | sql
