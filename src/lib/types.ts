@@ -95,6 +95,8 @@ export type ChatMessage = {
   text: string;
   ts: string;
   mine?: boolean;
+  /** Posted through the Claude / ChatGPT connector. */
+  viaAi?: boolean;
 };
 
 /** What anyone can see about a player. */

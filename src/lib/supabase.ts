@@ -9,6 +9,8 @@ import { AppState, Platform } from 'react-native';
  * secret / service_role key in the app.
  */
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://accpgpaaidjbnftfgcrf.supabase.co';
+/** What people paste into Claude or ChatGPT to connect (supabase/functions/mcp). */
+export const CONNECTOR_URL = process.env.EXPO_PUBLIC_CONNECTOR_URL ?? `${SUPABASE_URL}/functions/v1/mcp`;
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? 'sb_publishable_8xK_A9arEZoTwH4wHeJFtw_esKfrtXP';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {

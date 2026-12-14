@@ -499,13 +499,26 @@ export async function leaderboard(period: Period): Promise<{ list: BoardEntry[];
 
 // ─────────────────────────────── Community ───────────────────────────────
 
-const MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
+const BASE_MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
+// "via" (posted through Claude / ChatGPT) comes with the connector SQL; until
+// it's run, messages load without it.
+let messageColumns = `${BASE_MESSAGE_COLUMNS}, via`;
+
+async function withMessageColumns<T extends { error: { message: string } | null }>(query: (columns: string) => PromiseLike<T>): Promise<T> {
+  const res = await query(messageColumns);
+  if (res.error && /\bvia\b/.test(res.error.message) && messageColumns !== BASE_MESSAGE_COLUMNS) {
+    messageColumns = BASE_MESSAGE_COLUMNS;
+    return query(messageColumns);
+  }
+  return res;
+}
 
 type MessageRow = {
   id: number;
   body: string;
   created_at: string;
   user_id: string;
+  via?: string | null;
   author: { username: string; avatar_url: string | null; total_xp: number } | null;
 };
 
@@ -519,27 +532,25 @@ function toMessage(r: MessageRow, me: string): ChatMessage {
     text: r.body,
     ts: r.created_at,
     mine: r.user_id === me,
+    viaAi: !!r.via,
   };
 }
 
 export async function loadMessages(me: string): Promise<ChatMessage[]> {
-  const { data, error } = await supabase
-    .from('messages')
-    .select(MESSAGE_COLUMNS)
-    .order('created_at', { ascending: false })
-    .limit(100)
-    .returns<MessageRow[]>();
+  const { data, error } = await withMessageColumns((columns) =>
+    supabase.from('messages').select(columns).order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>()
+  );
   fail(error);
   return (data ?? []).reverse().map((r) => toMessage(r, me));
 }
 
 export async function loadMessage(id: number, me: string): Promise<ChatMessage | null> {
-  const { data } = await supabase.from('messages').select(MESSAGE_COLUMNS).eq('id', id).maybeSingle<MessageRow>();
+  const { data } = await withMessageColumns((columns) => supabase.from('messages').select(columns).eq('id', id).maybeSingle<MessageRow>());
   return data ? toMessage(data, me) : null;
 }
 
 export async function postMessage(body: string, me: string): Promise<ChatMessage> {
-  const { data, error } = await supabase.from('messages').insert({ body }).select(MESSAGE_COLUMNS).single<MessageRow>();
+  const { data, error } = await supabase.from('messages').insert({ body }).select(BASE_MESSAGE_COLUMNS).single<MessageRow>();
   fail(error);
   return toMessage(data!, me);
 }

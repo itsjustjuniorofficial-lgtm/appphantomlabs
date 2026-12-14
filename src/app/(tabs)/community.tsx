@@ -140,6 +140,7 @@ function CommunityUnlocked() {
                       {item.mine ? 'You' : item.author}
                     </Text>
                     <Text style={styles.rank}>{rankFor(item.xp).name}</Text>
+                    {item.viaAi ? <Text style={styles.via}>via AI</Text> : null}
                     <Text style={styles.time}>{timeAgo(item.ts)}</Text>
                   </View>
                   <Text style={type.body}>{item.text}</Text>
@@ -227,6 +228,7 @@ const styles = StyleSheet.create({
   msgHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   author: { color: colors.text, fontWeight: '700', fontSize: 13 },
   rank: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  via: { color: colors.accent, fontSize: 11, fontWeight: '600' },
   time: { color: colors.textFaint, fontSize: 11, marginLeft: 'auto' },
   composer: { paddingHorizontal: space.xl, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border, gap: space.sm },
   error: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: 10 },
