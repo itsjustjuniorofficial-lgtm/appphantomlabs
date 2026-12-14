@@ -70,3 +70,9 @@ export function ageOn(birthdate: string, today = new Date()): number {
   if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
   return age;
 }
+
+/** "Dec ’26": month and short year, unambiguous next to a day of the month. */
+export function monthYear(iso: string): string {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString(undefined, { month: 'short' })} ’${String(d.getFullYear()).slice(-2)}`;
+}

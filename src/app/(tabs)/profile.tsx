@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Linkified } from '../../components/Linkified';
 import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
-import { bestStreak } from '../../lib/dates';
+import { bestStreak, monthYear } from '../../lib/dates';
 import { cancelWeeklyReview, scheduleWeeklyReview } from '../../lib/notifications';
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
@@ -91,7 +91,7 @@ export default function Profile() {
         <Stat label="Goals done" value={goalsDone} />
         <Stat
           label="Member since"
-          value={checkIn ? new Date(checkIn.completedAt).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }) : '-'}
+          value={user ? monthYear(user.joined) : '-'}
         />
       </Card>
 

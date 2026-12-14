@@ -39,7 +39,8 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signOut() {
-  await supabase.auth.signOut();
+  // The account is gone on the server, so only clear this device's session.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 export async function sendPasswordReset(email: string) {
@@ -111,6 +112,7 @@ export async function loadMe(userId: string, email: string): Promise<{ user: Use
       birthdate: priv.birthdate,
       avatarUri: p.avatar_url ?? undefined,
       bio: p.bio,
+      joined: p.created_at,
     },
     totalXp: p.total_xp,
     weeklyReminder: priv.weekly_reminder,
