@@ -192,13 +192,14 @@ export type MyData = {
   xpLog: XpEvent[];
   weeklyReviews: WeeklyReview[];
   workouts: WorkoutLog[];
+  quest: Quest | null;
 };
 
 const HISTORY_DAYS = 120;
 
 export async function loadMyData(userId: string): Promise<MyData> {
   const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
-  const [checkIns, habits, completions, goals, xp, reviews, workouts] = await Promise.all([
+  const [checkIns, habits, completions, goals, xp, reviews, workouts, quests] = await Promise.all([
     supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
     supabase.from('habits').select('id, title, icon, difficulty, proof_prompt, created_at').is('archived_at', null).order('created_at'),
     supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
@@ -211,6 +212,7 @@ export async function loadMyData(userId: string): Promise<MyData> {
     supabase.from('weekly_reviews').select('*').order('week_key'),
     // All of them: muscle ranks add up every workout ever logged (one per day at most).
     supabase.from('workout_logs').select('day, focus, primary_muscles, secondary_muscles').order('day'),
+    supabase.from('quests').select(QUEST_COLUMNS).order('week_key', { ascending: false }).limit(1),
   ]);
   for (const r of [checkIns, habits, completions, goals, xp, reviews]) fail(r.error);
 
@@ -268,7 +270,67 @@ export async function loadMyData(userId: string): Promise<MyData> {
     workouts: workouts.error
       ? []
       : (workouts.data ?? []).map((w) => ({ day: w.day, focus: w.focus, primary: w.primary_muscles, secondary: w.secondary_muscles })),
+    // Same for quests: no table yet means no quests.
+    quest: quests.error || !quests.data?.[0] ? null : toQuest(quests.data[0]),
   };
+}
+
+// ─────────────────────────────── Quests ───────────────────────────────
+
+export type Quest = {
+  key: string;
+  title: string;
+  /** Monday the quest's week starts (UTC). */
+  weekKey: string;
+  startedAt: string;
+  expiresAt: string;
+  swapped: boolean;
+  completedAt?: string;
+};
+
+const QUEST_COLUMNS = 'quest_key, title, week_key, started_at, expires_at, swapped, completed_at';
+type QuestRow = { quest_key: string; title: string; week_key: string; started_at: string; expires_at: string; swapped: boolean; completed_at: string | null };
+
+function toQuest(r: QuestRow): Quest {
+  return {
+    key: r.quest_key,
+    title: r.title,
+    weekKey: r.week_key,
+    startedAt: r.started_at,
+    expiresAt: r.expires_at,
+    swapped: r.swapped,
+    completedAt: r.completed_at ?? undefined,
+  };
+}
+
+function questsMissing(error: { message: string } | null) {
+  if (error && /quest|schema cache/i.test(error.message)) {
+    throw new ApiError('Quests aren’t switched on yet. Run the quests SQL file in Supabase (see the README).');
+  }
+}
+
+export async function startQuest(): Promise<Quest> {
+  const { data, error } = await supabase.rpc('start_quest');
+  questsMissing(error);
+  fail(error);
+  return toQuest(data as QuestRow);
+}
+
+export async function swapQuest(): Promise<Quest> {
+  const { data, error } = await supabase.rpc('swap_quest');
+  questsMissing(error);
+  fail(error);
+  return toQuest(data as QuestRow);
+}
+
+export type QuestResult = 'done' | 'needs-photo' | 'expired' | 'already' | 'none';
+
+export async function completeQuest(userId: string, photoUri: string): Promise<QuestResult> {
+  const proofPath = await upload('proofs', userId, photoUri);
+  const { data, error } = await supabase.rpc('complete_quest', { p_proof_path: proofPath });
+  questsMissing(error);
+  fail(error);
+  return data as QuestResult;
 }
 
 export async function saveCheckIn(c: CheckIn, plan: Plan) {

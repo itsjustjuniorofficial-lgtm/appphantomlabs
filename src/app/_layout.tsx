@@ -1,6 +1,7 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { CoachButton } from '../components/CoachButton';
 import { Button } from '../components/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNotificationRouting } from '../lib/notifications';
@@ -43,29 +44,33 @@ function RootNavigator() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Protected guard={stage === 'signed-out'}>
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-      <Stack.Protected guard={stage === 'needs-profile'}>
-        <Stack.Screen name="finish-profile" />
-      </Stack.Protected>
-      <Stack.Protected guard={ready && !checkIn}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-      <Stack.Protected guard={ready && !!checkIn}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="weekly-review" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="user/[username]" />
-        <Stack.Screen name="gym" />
-        <Stack.Screen name="diet" />
-        <Stack.Screen name="looks/index" />
-        <Stack.Screen name="looks/[section]" />
-        <Stack.Screen name="products/[category]" />
-      </Stack.Protected>
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Protected guard={stage === 'signed-out'}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === 'needs-profile'}>
+          <Stack.Screen name="finish-profile" />
+        </Stack.Protected>
+        <Stack.Protected guard={ready && !checkIn}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={ready && !!checkIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="weekly-review" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="user/[username]" />
+          <Stack.Screen name="gym" />
+          <Stack.Screen name="diet" />
+          <Stack.Screen name="looks/index" />
+          <Stack.Screen name="looks/[section]" />
+          <Stack.Screen name="products/[category]" />
+          <Stack.Screen name="coach" options={{ presentation: 'modal' }} />
+        </Stack.Protected>
+      </Stack>
+      {ready && checkIn ? <CoachButton /> : null}
+    </View>
   );
 }
 
