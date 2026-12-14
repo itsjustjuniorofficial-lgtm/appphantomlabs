@@ -240,7 +240,7 @@ Nobody can change these from the app.
 - The Claude / ChatGPT connector logs in as the person and goes through the
   same database rules as the app (never the secret key). It refuses habits
   that need a photo, only works with today's date, and chat messages and habit
-  check-offs made through it are stamped "via" the AI app by the database.
+  check-offs made through it are stamped "via AI" by the database.
 - The AI coach checks who's asking, reads their age from the database (so the
   under-18 rules can't be skipped), and spends one of their daily messages
   before calling the AI; only the Edge Function can touch that counter, and
@@ -316,9 +316,7 @@ Claude or ChatGPT). Messages posted through it show "via AI" in Community.
   there's no way to pay yet (the buttons say "Coming soon"). Phone apps must
   use Apple / Google in-app purchases (e.g. via RevenueCat); the website can
   use Stripe. Until then you can give someone a plan by hand (see "Plans").
-- **Connector, still to check on the real project**: Supabase's OAuth server
-  settings, that its access tokens carry `client_id` (used for the "via AI"
-  label), and the ChatGPT steps. Listing it in the Claude and ChatGPT
+- **Connector, still to check**: the ChatGPT steps. Listing it in the Claude and ChatGPT
   directories needs a privacy policy, a support contact and a review.
 - **AI photo feedback** (planned, Pro tier): the coach asks for face/body
   photos and gives a specific breakdown (skin, jawline, hair, physique…) with

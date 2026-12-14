@@ -26,6 +26,16 @@ select 'request_client (c0ffee00-...): ' || public.request_client();
 select 'connector check-off: ' || public.toggle_habit((select id from public.habits limit 1), (now() at time zone 'utc')::date);
 select 'connector check-off via = client (t): ' || (via = 'c0ffee00-0000-0000-0000-000000000001') from public.habit_completions;
 
+-- A connector login whose token has no client_id: the function's X-Phantom-Via header labels it.
+set request.jwt.claims = '{"sub":"90000000-0000-0000-0000-000000000001","role":"authenticated"}';
+set request.headers = '{"x-phantom-via":"ai-app"}';
+select 'header only request_client (ai-app): ' || public.request_client();
+insert into public.habits (title, difficulty) values ('Stretch', 'easy');
+select 'header check-off: ' || public.toggle_habit((select id from public.habits where title = 'Stretch'), (now() at time zone 'utc')::date);
+select 'header check-off via = ai-app (t): ' || (c.via = 'ai-app') from public.habit_completions c join public.habits h on h.id = c.habit_id where h.title = 'Stretch';
+reset request.headers;
+set request.jwt.claims = '{"sub":"90000000-0000-0000-0000-000000000001","role":"authenticated","client_id":"c0ffee00-0000-0000-0000-000000000001"}';
+
 -- Free accounts still can't post in Community through the connector (error):
 select 'free post (error):';
 insert into public.messages (body) values ('hello');

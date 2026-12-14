@@ -18,17 +18,19 @@ owner has to run each file by hand (README → "One-time setup").
   shared (first name, username and age are, so teen rules apply).
 - `src/app/connected-apps.tsx` (You tab → Connect Claude or ChatGPT): address,
   steps, disconnect. Community shows "via AI" (`via` column, stamped by the
-  database from the token's `client_id`).
+  database: the token's `client_id` if any, else the connector's
+  `X-Phantom-Via` header).
 - Tests: `tools/local-test/db/test9-connector.sql`. The function itself was
   smoke-tested under Deno against a mocked Supabase (not yet in the kit).
 - **Live and working in Claude (2026-12-14).** The owner ran the SQL, turned
   on Supabase's OAuth server (dynamic client registration, consent page on the
   website) and deployed `mcp` with Verify JWT off. Connecting from Claude,
   logging in on the consent page and using the tools all worked.
-- **Not verified yet**: that OAuth tokens carry `client_id` (check
-  `habit_completions.via` is filled after a check-off from Claude; if it stays
-  empty the "via AI" label never shows, nothing breaks), and ChatGPT (the
-  steps shown in the app are from memory).
+- Supabase's OAuth tokens turned out NOT to carry `client_id` (a Claude
+  check-off left `via` NULL). Fix: the function sends `X-Phantom-Via` with every
+  database call and `request_client()` falls back to it (value `ai-app`). The
+  owner must re-run `20261222000000_connector.sql` and redeploy `mcp` for it.
+- **Not verified yet**: ChatGPT (the steps shown in the app are from memory).
 
 **Lift tracker and routine editing** (`20261221000000_lifts.sql`)
 - `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
