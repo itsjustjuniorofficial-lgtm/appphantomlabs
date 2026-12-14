@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ageBlock, BirthdayInput, cleanUsername, Field, parseBirthdate } from '../components/forms';
 import { Button, Segmented } from '../components/ui';
-import { sendPasswordReset } from '../lib/api';
+import { NOT_CONFIRMED, resendConfirmation, sendPasswordReset } from '../lib/api';
 import { ageOn } from '../lib/dates';
 import { errorText, useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
@@ -62,7 +62,7 @@ export default function SignIn() {
       const ready = await signUp({ email: email.trim(), password, name: name.trim(), username: handle, birthdate });
       if (!ready) {
         setMode('login');
-        setNotice(`We sent a link to ${email.trim()}. Tap it to confirm your email, then log in here.`);
+        setNotice(`We sent a link to ${email.trim()}. Tap it to confirm your email, then log in here. Not there? Check your spam folder.`);
       }
     });
   }
@@ -157,6 +157,19 @@ export default function SignIn() {
                 />
               )}
             </View>
+            {mode === 'login' && error === NOT_CONFIRMED ? (
+              <Pressable
+                style={{ alignSelf: 'center', padding: space.sm }}
+                onPress={() =>
+                  run(async () => {
+                    await resendConfirmation(email.trim());
+                    setNotice(`We sent a new confirmation link to ${email.trim()}. Check your spam folder too.`);
+                  })
+                }
+              >
+                <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600' }}>Resend confirmation email</Text>
+              </Pressable>
+            ) : null}
             {mode === 'login' ? (
               <Pressable
                 style={{ alignSelf: 'center', padding: space.sm }}
