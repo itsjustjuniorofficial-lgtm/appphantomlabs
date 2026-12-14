@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
 import { supabase } from './supabase';
 import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
+import type { WorkoutLog } from './muscles';
 import { uid } from './uid';
 
 /**
@@ -190,13 +191,14 @@ export type MyData = {
   goals: Goal[];
   xpLog: XpEvent[];
   weeklyReviews: WeeklyReview[];
+  workouts: WorkoutLog[];
 };
 
 const HISTORY_DAYS = 120;
 
 export async function loadMyData(userId: string): Promise<MyData> {
   const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
-  const [checkIns, habits, completions, goals, xp, reviews] = await Promise.all([
+  const [checkIns, habits, completions, goals, xp, reviews, workouts] = await Promise.all([
     supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
     supabase.from('habits').select('id, title, icon, difficulty, proof_prompt, created_at').is('archived_at', null).order('created_at'),
     supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
@@ -207,6 +209,8 @@ export async function loadMyData(userId: string): Promise<MyData> {
       .gte('created_at', addDays(new Date(), -HISTORY_DAYS).toISOString())
       .order('created_at'),
     supabase.from('weekly_reviews').select('*').order('week_key'),
+    // All of them: muscle ranks add up every workout ever logged (one per day at most).
+    supabase.from('workout_logs').select('day, focus, primary_muscles, secondary_muscles').order('day'),
   ]);
   for (const r of [checkIns, habits, completions, goals, xp, reviews]) fail(r.error);
 
@@ -260,6 +264,10 @@ export async function loadMyData(userId: string): Promise<MyData> {
       removedHabits: r.removed_habits,
       addedHabits: r.added_habits,
     })),
+    // Missing table = the workouts migration hasn't been run yet; the Gym page still works without ranks.
+    workouts: workouts.error
+      ? []
+      : (workouts.data ?? []).map((w) => ({ day: w.day, focus: w.focus, primary: w.primary_muscles, secondary: w.secondary_muscles })),
   };
 }
 
@@ -292,6 +300,28 @@ export async function toggleHabit(userId: string, habitId: string, day: string, 
   const { data, error } = await supabase.rpc('toggle_habit', { p_habit_id: habitId, p_day: day, p_proof_path: proofPath });
   fail(error);
   return data as ToggleResult;
+}
+
+export type WorkoutResult = 'done' | 'already' | 'needs-photo';
+
+export async function logWorkout(
+  userId: string,
+  w: { day: string; focus: string; primary: string[]; secondary: string[] },
+  photoUri: string
+): Promise<WorkoutResult> {
+  const proofPath = await upload('proofs', userId, photoUri);
+  const { data, error } = await supabase.rpc('log_workout', {
+    p_day: w.day,
+    p_focus: w.focus,
+    p_primary: w.primary,
+    p_secondary: w.secondary,
+    p_proof_path: proofPath,
+  });
+  if (error && /log_workout|schema cache/i.test(error.message)) {
+    throw new ApiError('Workout logging isn’t switched on yet. Run the workouts SQL file in Supabase (see the README).');
+  }
+  fail(error);
+  return data as WorkoutResult;
 }
 
 export async function addGoal(title: string, why: string | undefined, milestones: string[]) {

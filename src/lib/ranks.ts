@@ -1,17 +1,17 @@
 export type Rank = { tier: number; name: string; minXp: number; color: string };
 
-// 10 ranks. Thresholds are a first pass: tune once real usage data exists.
+// 10 ranks, metal and gem tiers. Thresholds are a first pass: tune once real usage data exists.
 export const RANKS: Rank[] = [
-  { tier: 1, name: 'Initiate', minXp: 0, color: '#6B7896' },
-  { tier: 2, name: 'Shade', minXp: 250, color: '#7F8FB5' },
-  { tier: 3, name: 'Wisp', minXp: 750, color: '#8FB0FF' },
-  { tier: 4, name: 'Specter', minXp: 1500, color: '#6E95FF' },
-  { tier: 5, name: 'Wraith', minXp: 3000, color: '#4F7BFF' },
-  { tier: 6, name: 'Revenant', minXp: 5000, color: '#3D6BFF' },
-  { tier: 7, name: 'Eclipse', minXp: 8000, color: '#7C5CFF' },
-  { tier: 8, name: 'Sovereign', minXp: 12000, color: '#A35CFF' },
-  { tier: 9, name: 'Apex', minXp: 18000, color: '#D6A64B' },
-  { tier: 10, name: 'Phantom', minXp: 25000, color: '#F5C451' },
+  { tier: 1, name: 'Iron', minXp: 0, color: '#8A9099' },
+  { tier: 2, name: 'Bronze', minXp: 250, color: '#C27C46' },
+  { tier: 3, name: 'Silver', minXp: 750, color: '#C9D1DC' },
+  { tier: 4, name: 'Gold', minXp: 1500, color: '#F0C23B' },
+  { tier: 5, name: 'Platinum', minXp: 3000, color: '#7FE0D6' },
+  { tier: 6, name: 'Emerald', minXp: 5000, color: '#34C77B' },
+  { tier: 7, name: 'Diamond', minXp: 8000, color: '#72C6FF' },
+  { tier: 8, name: 'Master', minXp: 12000, color: '#A86BFF' },
+  { tier: 9, name: 'Grandmaster', minXp: 18000, color: '#FF5470' },
+  { tier: 10, name: 'Phantom', minXp: 25000, color: '#5B8CFF' },
 ];
 
 export function rankFor(xp: number): Rank {

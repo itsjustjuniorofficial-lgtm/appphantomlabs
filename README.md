@@ -29,7 +29,7 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **Plan** | Built from the coach check-in: weekly workouts (exercises, sets, reps, rest, warm-ups), protein and water targets, 3 meal days, a shopping list, food swaps, a bedtime plan, plus your habits and goals. |
+| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it. **Diet**: protein and water targets, rules, 3 meal days, a shopping list and food swaps. **Looks**: your skin and hair profile, a morning/night skin routine for your skin type, sections for skin, sleep, food, eye area, mouth and lips, teeth, facial hair, hair and body, each tip linked to its study or guideline, top product picks per category (cleansers, moisturizers, sunscreen, acne, lips, teeth, shaving, hair, body), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and hold-to-report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
@@ -46,7 +46,14 @@ Also:
 XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
 (first 3 a day), goal complete 200 (goals at least 2 days old), weekly
 check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
-5 new a week, 8 milestones each. The 10 ranks and their thresholds are in `src/lib/ranks.ts`.
+5 new a week, 8 milestones each. Logged workout 35 (one a day, photo needed).
+The 10 ranks (Iron, Bronze, Silver, Gold, Platinum, Emerald, Diamond, Master,
+Grandmaster, Phantom) and their thresholds are in `src/lib/ranks.ts`; each has
+its own badge (`src/components/RankIcon.tsx`).
+
+Muscle ranks (`src/lib/muscles.ts`): every logged workout gives the muscles it
+mainly trains +10 points and helper muscles +4. Muscles climb the same 10 ranks
+at 1, 20, 50, 90, 140, 200, 280, 380, 500 and 650 points.
 
 ## Project layout
 
@@ -57,8 +64,13 @@ src/app/              screens (Expo Router: every file is a route)
   onboarding.tsx      first AI coach check-in
   check-in.tsx        redo the check-in later
   (tabs)/             the five tabs
+  gym.tsx, diet.tsx   My Plan pages
+  looks/              Looks page and its sections
+  products/           top picks for one product category
 src/components/       shared UI pieces, forms and the coach chat
 src/lib/              theme, ranks, data store, coach logic, chat filter
+  looks.ts            Looks tips, sources and product picks
+  muscles.ts          which muscles each exercise trains, muscle ranks
   supabase.ts         Supabase client
   api.ts              every database / storage call
 supabase/migrations/  the database: tables, security rules, XP logic
@@ -83,7 +95,9 @@ in the app or share it.
    Supabase projects don't allow this by default).
 4. New query again: paste `supabase/migrations/20261215000000_edit_and_limits.sql`
    and click **Run**. It allows editing habits and adds the fair-XP limits.
-5. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+5. New query again: paste `supabase/migrations/20261216000000_workouts.sql`
+   and click **Run**. It adds workout logging for the Gym page and muscle ranks.
+6. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
@@ -98,7 +112,9 @@ in the app or share it.
 - Chat messages and bios are filtered on the server too (the same rules as in
   the app), there's a slow mode (5 messages per 30 seconds), and a message
   reported by 3 different people is hidden for everyone.
-- Birthdays, habits, XP history and proof photos are private to their owner.
+- Workouts can be logged once a day, only for today, with a photo, and only
+  with real muscle names.
+- Birthdays, habits, workouts, XP history and proof photos are private to their owner.
 
 ### Not done yet
 
@@ -114,6 +130,12 @@ in the app or share it.
   screen yet to review them (use the Supabase table editor).
 - **Leaderboard days/weeks/months** reset at midnight UTC.
 - **Sign in with Apple / Google**: email + password only for now.
+- **Subscriptions** (7-day free trial, then paid tiers): planned. Phone apps
+  must use Apple / Google in-app purchases (e.g. via RevenueCat); the website
+  can use Stripe.
+- **AI photo feedback** (face/body photos rated with what to work on):
+  planned. Needs an AI model behind a Supabase Edge Function and extra care
+  for under-18 users.
 
 Photos and notifications work in Expo Go. The Sunday reminder needs the phone
 app (browsers don't get it).

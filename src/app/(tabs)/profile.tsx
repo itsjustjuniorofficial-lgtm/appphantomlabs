@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Linkified } from '../../components/Linkified';
+import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, ProgressBar, RankBadge, Screen, SectionLabel, Stat } from '../../components/ui';
 import { answerRows } from '../../lib/coach';
 import { bestStreak, monthYear } from '../../lib/dates';
@@ -106,7 +107,7 @@ export default function Profile() {
           return (
             <View key={r.tier} style={{ gap: 6 }}>
               <View style={styles.rankRow}>
-                <Text style={[styles.tier, { color: reached ? r.color : colors.textFaint }]}>{r.tier}</Text>
+                <RankIcon rank={r} size={30} locked={!reached} />
                 <Text style={[type.body, { flex: 1, color: reached ? colors.text : colors.textFaint }, isCurrent && { fontWeight: '700' }]}>
                   {r.name}
                 </Text>
