@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../components/Locked';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -22,7 +23,7 @@ const RESULT: Record<FriendRequestResult, string> = {
 };
 
 /** Add friends, answer requests, and see your friends' streaks this week. */
-export default function FriendsScreen() {
+function FriendsScreenUnlocked() {
   const { user, friends, refreshSocial, addFriend, answerFriend, removeFriend } = useStore();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,3 +231,9 @@ const styles = StyleSheet.create({
   accept: { backgroundColor: soft(colors.success, 0.2), borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
   acceptText: { color: colors.success, fontWeight: '700' },
 });
+
+/** Locked on plans without ranks. */
+export default function FriendsScreen() {
+  const { can } = useStore();
+  return can('ranks') ? <FriendsScreenUnlocked /> : <LockedScreen feature="ranks" eyebrow="Friends" title="Your crew" />;
+}

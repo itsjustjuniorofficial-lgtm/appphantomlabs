@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../components/Locked';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -27,7 +28,7 @@ function shortDay(d: Date) {
 }
 
 /** A good-looking card of your last 7 days, to save or share. */
-export default function RecapScreen() {
+function RecapScreenUnlocked() {
   const { user, habits, xpLog, workouts, quest, streak, badges, totalXp } = useStore();
   const { width: screenW } = useWindowDimensions();
   const svg = useRef<Svg>(null);
@@ -200,3 +201,9 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
 });
+
+/** Locked on plans without recap. */
+export default function RecapScreen() {
+  const { can } = useStore();
+  return can('recap') ? <RecapScreenUnlocked /> : <LockedScreen feature="recap" title="Your week" />;
+}

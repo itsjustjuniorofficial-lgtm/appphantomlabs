@@ -144,7 +144,11 @@ in the app or share it.
 8. New query again: paste `supabase/migrations/20261219000000_social.sql`
    and click **Run**. It adds friends, the streak freeze, badges and progress
    photos. Until it's run, those parts of the app say so and the rest works.
-9. **AI coach** (optional; without it the coach answers from its library):
+9. New query again: paste `supabase/migrations/20261220000000_plans.sql` and
+   click **Run**. It turns on plans: everyone gets a 7-day free trial (people
+   who already have accounts get theirs starting the moment you run it), then
+   drops to Free. Until it's run, everything stays unlocked.
+10. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -157,11 +161,33 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-10. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+11. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
+
+### Plans
+
+| Plan | Price | What it adds |
+| --- | --- | --- |
+| Free | $0 | Habits, goals, streak, badges, the gym routine and muscle ranks |
+| Basic | $5/mo | Ranks and friends, community, diet plan, Looks guide, quests, progress photos, weekly recap |
+| Plus | $10/mo | The AI coach (20 messages a day), product picks |
+| Pro | $15/mo | AI photo feedback (when it's built), new features first |
+
+New accounts get a 7-day free trial with everything unlocked. Free accounts
+still earn XP and still count on the leaderboards; they just can't open them.
+
+What each plan unlocks is set in two places that must match:
+`feature_level` in `supabase/migrations/20261220000000_plans.sql` (the real
+lock) and `FEATURE_PLAN` / `PLANS` in `src/lib/access.ts` (what the app shows).
+
+**Give someone a plan by hand** (a friend, a tester, a prize): Supabase →
+**Table Editor** → `private_profiles` → find their row (the `id` matches
+`profiles.id`) → set `plan` to `basic`, `plus` or `pro` and `plan_expires_at`
+to the date it should end. Set `trial_ends_at` to extend someone's trial.
+Nobody can change these from the app.
 
 ### How cheating is stopped
 
@@ -180,6 +206,9 @@ in the app or share it.
   photos are private to their owner.
 - Friend requests only go through database functions (30 a day, 200 friends
   max); friends see each other's weekly XP and streak, nobody else does.
+- Plans are checked by the database, not just hidden in the app: without the
+  right plan you can't read or post in Community, open the leaderboards, send
+  friend requests, start quests, add progress photos or use AI messages.
 - Streaks and badges are counted by the server from what you actually did.
   Progress photos: 3 a day, dated today, in your own folder; body photos are
   refused for under-18s by the database, not just hidden in the app.
@@ -201,10 +230,11 @@ in the app or share it.
   screen yet to review them (use the Supabase table editor).
 - **Leaderboard days/weeks/months** reset at midnight UTC.
 - **Sign in with Apple / Google**: email + password only for now.
-- **Subscriptions** (7-day free trial, then paid tiers): planned. Phone apps
-  must use Apple / Google in-app purchases (e.g. via RevenueCat); the website
-  can use Stripe.
-- **AI photo feedback** (planned, $20 tier): the coach asks for face/body
+- **Taking payments**: the trial, the plans page and every lock work, but
+  there's no way to pay yet (the buttons say "Coming soon"). Phone apps must
+  use Apple / Google in-app purchases (e.g. via RevenueCat); the website can
+  use Stripe. Until then you can give someone a plan by hand (see "Plans").
+- **AI photo feedback** (planned, Pro tier): the coach asks for face/body
   photos and gives a specific breakdown (skin, jawline, hair, physique…) with
   steps to improve. 18+ also get an overall 0–10 score with decimals, a
   "potential" score, and a looks rank using the app's own tier names (e.g.

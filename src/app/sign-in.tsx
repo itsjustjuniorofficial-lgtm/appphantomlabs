@@ -113,12 +113,12 @@ export default function SignIn() {
 
             {mode === 'signup' ? (
               <>
-                <Field label="First name" value={name} onChangeText={setName} placeholder="Robertson" autoCapitalize="words" />
+                <Field label="First name" value={name} onChangeText={setName} placeholder="Phantom" autoCapitalize="words" />
                 <Field
                   label="Username"
                   value={handle}
                   onChangeText={setUsername}
-                  placeholder="phantom.rob"
+                  placeholder="og.phantom"
                   autoCapitalize="none"
                   hint="This is what the community sees. Don't use your full name."
                 />

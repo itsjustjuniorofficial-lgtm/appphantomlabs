@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LockedScreen } from '../../components/Locked';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -22,7 +23,7 @@ import { colors, radius, space, type } from '../../lib/theme';
 import type { ChatMessage } from '../../lib/types';
 
 /** Community chat: one live room for everyone, filtered and moderated on the server. */
-export default function Community() {
+function CommunityUnlocked() {
   const { user } = useStore();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -245,3 +246,9 @@ const styles = StyleSheet.create({
   },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Locked on plans without community. */
+export default function Community() {
+  const { can } = useStore();
+  return can('community') ? <CommunityUnlocked /> : <LockedScreen feature="community" title="Community" tab />;
+}

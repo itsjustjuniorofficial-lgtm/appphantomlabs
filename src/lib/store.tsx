@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { canUse, NO_ACCESS_INFO, type Access, type Feature } from './access';
 import * as api from './api';
 import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
@@ -30,6 +31,8 @@ type State = {
   badges: string[];
   /** You, your friends and pending requests. */
   friends: api.Friend[];
+  /** Your plan and free trial. */
+  access: Access;
 };
 
 const EMPTY: State = {
@@ -46,6 +49,7 @@ const EMPTY: State = {
   quest: null,
   badges: [],
   friends: [],
+  access: NO_ACCESS_INFO,
 };
 
 /** 'signed-out' → 'needs-profile' → 'ready' */
@@ -64,6 +68,8 @@ export type ReviewInput = {
 type Store = State & {
   /** Days in a row you did something, with this week's streak freeze. */
   streak: Streak;
+  /** Whether your plan (or the trial) includes a feature. */
+  can: (f: Feature) => boolean;
   stage: AuthStage;
   session: Session | null;
   /** Why the profile couldn't be created automatically (e.g. username taken). */
@@ -137,12 +143,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Badges and friends are extras: if they fail (or the social SQL isn't
     // run yet) the app still works without them.
-    const [data, badges, friends] = await Promise.all([
+    const [data, badges, friends, access] = await Promise.all([
       api.loadMyData(s.user.id),
       api.badgesOf(s.user.id),
       api.friendsOverview().catch(() => [] as api.Friend[]),
+      api.loadAccess(s.user.id),
     ]);
-    setState({ ...me, ...data, badges, friends });
+    setState({ ...me, ...data, badges, friends, access });
     setStage('ready');
   }, []);
 
@@ -197,6 +204,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const store: Store = {
     ...state,
     streak: myStreak(state),
+    can: (f) => canUse(state.access, f),
     stage,
     session,
     profileError,

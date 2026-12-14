@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { LockedScreen } from '../../components/Locked';
 import { StyleSheet, Text, View } from 'react-native';
 import { BackHeader, Card, Screen } from '../../components/ui';
 import { looksProfile, productCategory, SKIN_TYPES, sortedFor } from '../../lib/looks';
@@ -8,7 +9,7 @@ import { colors, radius, space, type } from '../../lib/theme';
 const SKIN: readonly string[] = SKIN_TYPES;
 
 /** Top picks in one product category, with the ones that suit you first. */
-export default function ProductsScreen() {
+function ProductsScreenUnlocked() {
   const { category } = useLocalSearchParams<{ category: string }>();
   const { checkIn } = useStore();
   const c = productCategory(String(category ?? ''));
@@ -70,3 +71,9 @@ const styles = StyleSheet.create({
   },
   matchTag: { color: colors.accent, borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });
+
+/** Locked on plans without products. */
+export default function ProductsScreen() {
+  const { can } = useStore();
+  return can('products') ? <ProductsScreenUnlocked /> : <LockedScreen feature="products" eyebrow="Looks" title="Product picks" />;
+}

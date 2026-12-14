@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RankIcon } from '../components/RankIcon';
+import { LockedScreen } from '../components/Locked';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
 import { askCoach, type CoachTurn } from '../lib/api';
 import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, type CoachReply } from '../lib/coachTalk';
@@ -24,6 +25,8 @@ const seen = new Set<string>();
 /** The Phantom Coach: "Just talk" for tips, or this week's Quest. */
 export default function CoachScreen() {
   const [mode, setMode] = useState<'talk' | 'quest'>('talk');
+  const { can } = useStore();
+  if (!can('quests')) return <LockedScreen feature="coach_ai" eyebrow="Phantom Coach" title="Your coach" />;
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
@@ -70,7 +73,8 @@ function toTurns(msgs: Msg[]): CoachTurn[] {
 }
 
 function Talk() {
-  const { user, plan, checkIn, habits, goals, totalXp, streak } = useStore();
+  const { user, plan, checkIn, habits, goals, totalXp, streak, can } = useStore();
+  const ai = can('coach_ai');
   const name = user?.name.split(' ')[0] ?? 'there';
   const fresh = saved.userId === user?.id;
   const [msgs, setMsgs] = useState<Msg[]>(fresh && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]);
@@ -101,6 +105,7 @@ function Talk() {
     const safe = safetyReply(q, ctx);
     if (safe) answer = { from: 'coach', text: safe.text, reply: safe };
     else if (isStarter(q)) answer = local();
+    else if (!ai) answer = local('Real AI answers come with Plus. Here’s one from my notes:');
     else {
       const today = dayKey();
       const res = await askCoach(
@@ -187,7 +192,13 @@ function Talk() {
             <Ionicons name="arrow-up" size={20} color="#fff" />
           </Pressable>
         </View>
-        {left !== undefined ? (
+        {!ai ? (
+          <Pressable onPress={() => router.push('/plans')} accessibilityRole="button">
+            <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
+              Answers come from the coach’s notes. <Text style={{ color: colors.accent, fontWeight: '700' }}>Get the AI coach with Plus ›</Text>
+            </Text>
+          </Pressable>
+        ) : left !== undefined ? (
           <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
             {left > 0 ? `${left} AI message${left === 1 ? '' : 's'} left today · topic chips are always free` : 'AI messages are used up for today · topic chips still work'}
           </Text>

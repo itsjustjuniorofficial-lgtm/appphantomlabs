@@ -3,6 +3,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { BadgeGrid } from '../../components/Badges';
+import { LockBadge } from '../../components/Locked';
+import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/access';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
@@ -34,6 +36,8 @@ export default function Profile() {
     friends,
     streak,
     refreshSocial,
+    access,
+    can,
   } = useStore();
   useFocusEffect(
     useCallback(() => {
@@ -139,17 +143,49 @@ export default function Profile() {
         />
       </Card>
 
+      {access.enabled ? (
+        <Pressable onPress={() => router.push('/plans')} style={styles.planRow} accessibilityRole="button" accessibilityLabel="Your plan">
+          <Ionicons name={inTrial(access) ? 'sparkles' : 'diamond-outline'} size={20} color={colors.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '700' }]}>{currentPlanName(access)}</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>
+              {inTrial(access)
+                ? `${trialDaysLeft(access)} ${trialDaysLeft(access) === 1 ? 'day' : 'days'} left · everything unlocked`
+                : hasPaidPlan(access)
+                  ? `Renews ${new Date(access.planExpiresAt!).toLocaleDateString()}`
+                  : 'Habits, goals and your gym routine'}
+            </Text>
+          </View>
+          <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>See plans ›</Text>
+        </Pressable>
+      ) : null}
+
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Shortcut
           icon="people"
           color={colors.sleep}
           label="Friends"
-          sub={requests ? `${requests} new` : String(friendCount)}
-          alert={requests > 0}
+          sub={!can('ranks') ? 'Basic' : requests ? `${requests} new` : String(friendCount)}
+          alert={requests > 0 && can('ranks')}
+          locked={!can('ranks')}
           onPress={() => router.push('/friends')}
         />
-        <Shortcut icon="images" color={colors.looks} label="Progress" sub="Private" onPress={() => router.push('/progress')} />
-        <Shortcut icon="share-social" color={colors.gold} label="My week" sub="Share" onPress={() => router.push('/recap')} />
+        <Shortcut
+          icon="images"
+          color={colors.looks}
+          label="Progress"
+          sub={can('progress') ? 'Private' : 'Basic'}
+          locked={!can('progress')}
+          onPress={() => router.push('/progress')}
+        />
+        <Shortcut
+          icon="share-social"
+          color={colors.gold}
+          label="My week"
+          sub={can('recap') ? 'Share' : 'Basic'}
+          locked={!can('recap')}
+          onPress={() => router.push('/recap')}
+        />
       </View>
 
       <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{`${badges.length}/${BADGES.length}`}</Text>}>Badges</SectionLabel>
@@ -318,6 +354,7 @@ function Shortcut({
   label,
   sub,
   alert,
+  locked,
   onPress,
 }: {
   icon: IconName;
@@ -325,12 +362,14 @@ function Shortcut({
   label: string;
   sub: string;
   alert?: boolean;
+  locked?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable onPress={onPress} style={[styles.shortcut, { borderColor: soft(color, 0.4) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
       <View style={[styles.shortcutIcon, { backgroundColor: soft(color, 0.18) }]}>
         <Ionicons name={icon} size={20} color={color} />
+        {locked ? <LockBadge /> : null}
       </View>
       <Text style={[type.body, { fontWeight: '700' }]}>{label}</Text>
       <Text style={[type.small, { fontSize: 12 }, alert && { color: colors.danger, fontWeight: '700' }]}>{sub}</Text>
@@ -339,6 +378,16 @@ function Shortcut({
 }
 
 const styles = StyleSheet.create({
+  planRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: soft(colors.gold, 0.4),
+    backgroundColor: soft(colors.gold, 0.08),
+  },
   shortcut: {
     flex: 1,
     alignItems: 'center',
