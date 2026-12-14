@@ -13,7 +13,9 @@ export function reviewWeekKey(today = new Date()): string {
 }
 
 /** Show the "weekly check-in" card on Saturday, Sunday and Monday until it's done. */
-export function reviewIsDue(reviews: WeeklyReview[], today = new Date()): boolean {
+export function reviewIsDue(reviews: WeeklyReview[], today = new Date(), joined?: string): boolean {
+  // Nothing to look back on yet in your first few days.
+  if (joined && today.getTime() - new Date(joined).getTime() < 3 * 24 * 60 * 60 * 1000) return false;
   const day = today.getDay();
   if (day !== 6 && day !== 0 && day !== 1) return false;
   const key = reviewWeekKey(today);

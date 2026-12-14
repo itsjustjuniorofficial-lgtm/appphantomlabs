@@ -1,0 +1,400 @@
+import type { WorkoutDay } from '../types';
+import { firstNumber, list, mentions, str, type Answers } from './answers';
+
+type Equip = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'pullup' | 'bench' | 'band' | 'kettlebell';
+type Injury = 'knees' | 'back' | 'shoulders' | 'wrists';
+type Pattern =
+  | 'squat'
+  | 'hinge'
+  | 'lunge'
+  | 'hPush'
+  | 'incline'
+  | 'vPush'
+  | 'hPull'
+  | 'vPull'
+  | 'rear'
+  | 'delts'
+  | 'biceps'
+  | 'triceps'
+  | 'calves'
+  | 'core'
+  | 'power';
+
+/** name, equipment it needs (all of), injuries it's not good for. Ordered best-first. */
+type Ex = [name: string, needs: Equip[], avoid: Injury[]];
+
+const LIBRARY: Record<Pattern, Ex[]> = {
+  squat: [
+    ['Barbell back squat', ['barbell'], ['knees', 'back']],
+    ['Goblet squat', ['dumbbell'], ['knees']],
+    ['Kettlebell goblet squat', ['kettlebell'], ['knees']],
+    ['Leg press (pain-free depth)', ['machine'], []],
+    ['Bodyweight squat', [], ['knees']],
+    ['Box squat to a chair (pain-free depth)', [], []],
+  ],
+  hinge: [
+    ['Romanian deadlift', ['barbell'], ['back']],
+    ['Dumbbell Romanian deadlift', ['dumbbell'], ['back']],
+    ['Hip thrust', ['barbell', 'bench'], []],
+    ['Dumbbell hip thrust', ['dumbbell', 'bench'], []],
+    ['Kettlebell swing', ['kettlebell'], ['back']],
+    ['Bodyweight good mornings (slow)', [], ['back']],
+    ['Single-leg glute bridge', [], []],
+    ['Hamstring walkouts from a bridge', [], []],
+  ],
+  lunge: [
+    ['Bulgarian split squat (dumbbells)', ['dumbbell', 'bench'], ['knees']],
+    ['Dumbbell walking lunge', ['dumbbell'], ['knees']],
+    ['Lying hamstring curl', ['machine'], []],
+    ['Reverse lunge', [], ['knees']],
+    ['Step-ups onto a sturdy chair', [], ['knees']],
+    ['Side-lying leg raises', [], []],
+    ['Glute bridge march', [], []],
+  ],
+  hPush: [
+    ['Barbell bench press', ['barbell', 'bench'], ['shoulders']],
+    ['Dumbbell bench press', ['dumbbell', 'bench'], []],
+    ['Dumbbell floor press', ['dumbbell'], []],
+    ['Push-ups', [], ['wrists']],
+    ['Band chest press', ['band'], []],
+    ['Push-ups on your fists (wrist-friendly)', [], []],
+  ],
+  incline: [
+    ['Incline dumbbell press', ['dumbbell', 'bench'], ['shoulders']],
+    ['Cable fly', ['cable'], ['shoulders']],
+    ['Feet-elevated push-ups', [], ['wrists', 'shoulders']],
+    ['Incline push-ups (hands on a bench or counter)', [], ['wrists']],
+    ['Band chest fly', ['band'], []],
+    ['Push-up plus (scap push-ups)', [], []],
+  ],
+  vPush: [
+    ['Standing overhead press', ['barbell'], ['shoulders', 'back']],
+    ['Seated dumbbell shoulder press', ['dumbbell'], ['shoulders']],
+    ['Band overhead press', ['band'], ['shoulders']],
+    ['Pike push-ups', [], ['shoulders', 'wrists']],
+    ['Landmine-style press (one arm, light)', ['barbell'], []],
+    ['Incline push-ups (hands on a bench or counter)', [], ['wrists']],
+    ['Push-up plus (scap push-ups)', [], []],
+  ],
+  hPull: [
+    ['Barbell row', ['barbell'], ['back']],
+    ['Chest-supported dumbbell row', ['dumbbell', 'bench'], []],
+    ['Seated cable row', ['cable'], []],
+    ['One-arm dumbbell row', ['dumbbell'], []],
+    ['Band row', ['band'], []],
+    ['Inverted row under a sturdy table', [], []],
+  ],
+  vPull: [
+    ['Pull-ups (or assisted pull-ups)', ['pullup'], ['shoulders']],
+    ['Lat pulldown', ['machine'], []],
+    ['Band lat pulldown', ['band'], []],
+    ['Chin-up negatives (5 sec down)', ['pullup'], ['shoulders']],
+    ['Superman pulls (lying on your stomach)', [], []],
+  ],
+  rear: [
+    ['Face pulls', ['cable'], []],
+    ['Band face pulls', ['band'], []],
+    ['Rear-delt dumbbell fly', ['dumbbell'], []],
+    ['Prone Y-raises (lying on your stomach)', [], []],
+  ],
+  delts: [
+    ['Dumbbell lateral raise', ['dumbbell'], []],
+    ['Cable lateral raise', ['cable'], []],
+    ['Band lateral raise', ['band'], []],
+    ['Prone Y-raises (lying on your stomach)', [], []],
+  ],
+  biceps: [
+    ['Dumbbell curl', ['dumbbell'], []],
+    ['Cable curl', ['cable'], []],
+    ['Band curl', ['band'], []],
+    ['Chin-up hold (top position)', ['pullup'], []],
+    ['Towel curls (pull hard against your foot)', [], []],
+  ],
+  triceps: [
+    ['Cable triceps pushdown', ['cable'], []],
+    ['Overhead dumbbell extension', ['dumbbell'], ['shoulders']],
+    ['Band triceps pushdown', ['band'], []],
+    ['Close-grip push-ups', [], ['wrists']],
+    ['Bench dips', ['bench'], ['shoulders', 'wrists']],
+    ['Diamond push-ups on knees', [], ['wrists']],
+    ['Triceps kickbacks with a backpack', [], []],
+  ],
+  calves: [
+    ['Standing calf raises (pause at the top)', [], []],
+  ],
+  core: [
+    ['Hanging knee raises', ['pullup'], ['shoulders']],
+    ['Cable crunch', ['cable'], ['back']],
+    ['Dead bugs', [], []],
+    ['Plank', [], ['wrists']],
+    ['Side plank', [], []],
+  ],
+  power: [
+    ['Box jumps (step down)', [], ['knees']],
+    ['Kettlebell swing', ['kettlebell'], ['back']],
+    ['Broad jumps', [], ['knees']],
+    ['Explosive push-ups', [], ['wrists', 'shoulders']],
+    ['Med-ball or backpack chest throws (fast)', [], []],
+  ],
+};
+
+type DayTemplate = { focus: string; patterns: Pattern[]; lower?: boolean };
+
+const T: Record<string, DayTemplate> = {
+  fullA: { focus: 'Full body A', patterns: ['squat', 'hPush', 'hPull', 'hinge', 'core', 'delts', 'biceps'] },
+  fullB: { focus: 'Full body B', patterns: ['hinge', 'vPush', 'vPull', 'lunge', 'core', 'triceps', 'calves'], lower: true },
+  fullC: { focus: 'Full body C', patterns: ['lunge', 'incline', 'hPull', 'squat', 'rear', 'core', 'biceps'] },
+  push: { focus: 'Push: chest, shoulders, triceps', patterns: ['hPush', 'vPush', 'incline', 'delts', 'triceps', 'core'] },
+  pull: { focus: 'Pull: back & biceps', patterns: ['vPull', 'hPull', 'rear', 'biceps', 'core', 'calves'] },
+  legs: { focus: 'Legs & core', patterns: ['squat', 'hinge', 'lunge', 'calves', 'core'], lower: true },
+  upper: { focus: 'Upper body', patterns: ['hPush', 'hPull', 'vPush', 'vPull', 'biceps', 'triceps'] },
+  lowerA: { focus: 'Lower body (squat focus)', patterns: ['squat', 'hinge', 'lunge', 'calves', 'core'], lower: true },
+  lowerB: { focus: 'Lower body (hinge focus)', patterns: ['hinge', 'lunge', 'squat', 'core', 'calves'], lower: true },
+};
+
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Which weekdays (index into WEEK) are training days, by number of days. */
+const SCHEDULE: Record<number, number[]> = {
+  2: [0, 3],
+  3: [0, 2, 4],
+  4: [0, 1, 3, 4],
+  5: [0, 1, 2, 4, 5],
+  6: [0, 1, 2, 3, 4, 5],
+};
+
+function equipmentFor(a: Answers): Set<Equip> {
+  const spot = str(a, 'trainingSpot');
+  if (/gym|both/i.test(spot)) return new Set<Equip>(['barbell', 'dumbbell', 'machine', 'cable', 'pullup', 'bench', 'band', 'kettlebell']);
+  const have = list(a, 'equipment').join(' ').toLowerCase();
+  const eq = new Set<Equip>();
+  if (/dumbbell/.test(have)) eq.add('dumbbell');
+  if (/pull-?up|bar\b/.test(have)) eq.add('pullup');
+  if (/band/.test(have)) eq.add('band');
+  if (/bench/.test(have)) eq.add('bench');
+  if (/kettle/.test(have)) eq.add('kettlebell');
+  if (/barbell|rack/.test(have)) eq.add('barbell');
+  return eq;
+}
+
+function injuriesFor(a: Answers): { set: Set<Injury>; other: string } {
+  const text = list(a, 'injuries').join(', ');
+  const set = new Set<Injury>();
+  if (mentions(text, ['knee'])) set.add('knees');
+  if (mentions(text, ['back', 'spine', 'disc'])) set.add('back');
+  if (mentions(text, ['shoulder', 'rotator'])) set.add('shoulders');
+  if (mentions(text, ['wrist', 'hand'])) set.add('wrists');
+  const known = /^(none|no|nope|knees|lower back|shoulders|wrists)$/i;
+  const other = list(a, 'injuries')
+    .filter((t) => !known.test(t.trim()))
+    .join(', ');
+  return { set, other };
+}
+
+/**
+ * Best exercise for a movement that fits the equipment and injuries. Avoids
+ * repeating one within a day, and prefers the least-used one across the week
+ * so a second upper or leg day gets some variety.
+ */
+function pick(pattern: Pattern, eq: Set<Equip>, injuries: Set<Injury>, usedToday: Set<string>, week: Map<string, number>): string {
+  const ok = LIBRARY[pattern].filter(([, needs, avoid]) => needs.every((n) => eq.has(n)) && !avoid.some((i) => injuries.has(i)));
+  const fresh = ok.filter(([name]) => !usedToday.has(name));
+  const pool = fresh.length ? fresh : ok.length ? ok : [LIBRARY[pattern][LIBRARY[pattern].length - 1]];
+  const least = Math.min(...pool.map(([name]) => week.get(name) ?? 0));
+  const [name] = pool.find(([n]) => (week.get(n) ?? 0) === least)!;
+  usedToday.add(name);
+  week.set(name, (week.get(name) ?? 0) + 1);
+  return name;
+}
+
+type Goal = 'muscle' | 'fat' | 'strength' | 'athletic' | 'health';
+
+function goalOf(a: Answers): Goal {
+  const g = str(a, 'fitnessGoal').toLowerCase();
+  if (/muscle|bulk|bigger|size|gain/.test(g)) return 'muscle';
+  if (/fat|lose|lean|weight|cut|abs/.test(g)) return 'fat';
+  if (/strong|strength|powerlift/.test(g)) return 'strength';
+  if (/athlet|sport|fast|speed|jump|explos/.test(g)) return 'athletic';
+  return 'health';
+}
+
+/** Sets × reps and rest for the n-th exercise of a day. */
+function dose(goal: Goal, index: number, beginner: boolean, name: string): string {
+  const hold = /plank|hold|dead bug|superman|y-raise/i.test(name);
+  const max = /^(pull-ups|push-ups|inverted|close-grip|diamond|feet-elevated|incline push|push-ups on)/i.test(name);
+  const power = /jump|throw|explosive|swing/i.test(name);
+  const cap = (s: number) => (beginner ? Math.min(s, 3) : s);
+
+  if (hold) return `${cap(3)} × 30–45 sec · rest 45 sec`;
+  if (power) return `${cap(4)} × 5 (fast, full reset each rep) · rest 90 sec`;
+  if (/calf/i.test(name)) return `${cap(4)} × 12–15 · rest 45 sec`;
+  if (max) return `${cap(3)} × as many as you can, stopping 1–2 reps short of failure · rest 90 sec`;
+
+  const main = index === 0;
+  const second = index === 1;
+  switch (goal) {
+    case 'strength':
+      if (main) return beginner ? '3 × 5 · rest 2–3 min' : '5 × 3–5 · rest 3 min';
+      if (second) return `${cap(4)} × 5–8 · rest 2 min`;
+      return '3 × 8–12 · rest 90 sec';
+    case 'muscle':
+      if (main || second) return `${cap(4)} × 6–10 · rest 2 min`;
+      return '3 × 10–15 · rest 60–90 sec';
+    case 'fat':
+      if (main || second) return '3 × 8–12 · rest 90 sec';
+      return '3 × 12–15 · rest 45–60 sec';
+    case 'athletic':
+      if (main || second) return `${cap(4)} × 5–8 · rest 2 min`;
+      return '3 × 8–12 · rest 60–90 sec';
+    default:
+      if (main || second) return '3 × 8–12 · rest 90 sec';
+      return '2–3 × 12–15 · rest 60 sec';
+  }
+}
+
+function minutesFor(a: Answers): number {
+  const text = str(a, 'sessionTime');
+  const nums = text.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
+  if (!nums.length) return 45;
+  const n = nums.length >= 2 ? Math.round((nums[0] + nums[1]) / 2 / 5) * 5 : nums[0];
+  return /h(ou)?r/i.test(text) && n < 5 ? Math.round(n * 60) : n;
+}
+
+function exerciseCount(minutes: number): number {
+  if (minutes <= 25) return 3;
+  if (minutes <= 35) return 4;
+  if (minutes <= 50) return 5;
+  if (minutes <= 75) return 6;
+  return 7;
+}
+
+function trainingDays(a: Answers): number {
+  const n = firstNumber(str(a, 'trainingDays')) ?? 3;
+  let days = Math.max(2, Math.min(6, Math.round(n)));
+  if (str(a, 'workouts') === 'Never') days = Math.min(days, 3);
+  return days;
+}
+
+function templatesFor(days: number, goal: Goal, beginner: boolean): DayTemplate[] {
+  switch (days) {
+    case 2:
+      return [T.fullA, T.fullB];
+    case 3:
+      return beginner || goal === 'fat' || goal === 'health' ? [T.fullA, T.fullB, T.fullC] : [T.push, T.pull, T.legs];
+    case 4:
+      return [T.upper, T.lowerA, { ...T.upper, focus: 'Upper body (pull focus)', patterns: ['vPull', 'hPush', 'hPull', 'vPush', 'rear', 'biceps'] }, T.lowerB];
+    case 5:
+      return [T.push, T.pull, T.legs, T.upper, T.lowerB];
+    default:
+      return [T.push, T.pull, T.legs, T.push, T.pull, T.legs];
+  }
+}
+
+export function sportMentioned(a: Answers): boolean {
+  return mentions(str(a, 'currentRoutine') + ' ' + str(a, 'goalWhy'), [
+    'sport',
+    'practice',
+    'basketball',
+    'soccer',
+    'football',
+    'baseball',
+    'track',
+    'wrestl',
+    'volleyball',
+    'tennis',
+    'hockey',
+    'boxing',
+    'mma',
+    'swim',
+    'lacrosse',
+    'team',
+  ]);
+}
+
+export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[]; basedOn: string[] } {
+  const goal = goalOf(a);
+  const experience = str(a, 'experience');
+  const beginner = str(a, 'workouts') === 'Never' || /under 6|never|new|beginner/i.test(experience);
+  const eq = equipmentFor(a);
+  const { set: injuries, other: otherInjury } = injuriesFor(a);
+  const minutes = minutesFor(a);
+  const count = exerciseCount(minutes);
+  const days = trainingDays(a);
+  const templates = templatesFor(days, goal, beginner);
+  const sport = sportMentioned(a);
+
+  const plan: WorkoutDay[] = WEEK.map((day) => ({ day, focus: '', exercises: [] }));
+  const week = new Map<string, number>();
+  SCHEDULE[days].forEach((weekday, i) => {
+    const t = templates[i];
+    const used = new Set<string>();
+    let patterns = t.patterns;
+    if (goal === 'athletic' && t.lower) patterns = ['power', ...patterns];
+    const exercises = patterns.slice(0, count).map((p, n) => {
+      const name = pick(p, eq, injuries, used, week);
+      return `${name} · ${dose(goal, n, beginner, name)}`;
+    });
+    if (goal === 'fat' && minutes >= 30) exercises.push('Finisher: 8–10 min intervals, 30 sec hard / 60 sec easy (bike, rower, stairs or sprints)');
+    if (goal === 'athletic' && t.lower && !injuries.has('knees')) exercises.push('Sprints: 6 × 40 yards, walk back to recover');
+    if (minutes >= 80) exercises.push('Cooldown: 15 min incline walk or easy bike');
+    plan[weekday] = {
+      day: WEEK[weekday],
+      focus: t.focus,
+      exercises,
+      minutes,
+      warmup: t.lower
+        ? '5 min easy cardio, 10 leg swings each side, 10 bodyweight squats, then 2 light sets of the first exercise'
+        : '5 min easy cardio, 10 arm circles each way, 10 band pull-aparts or scap push-ups, then 2 light sets of the first exercise',
+    };
+  });
+
+  // Days off: walk and stretch, with Sunday as full rest.
+  plan.forEach((d, i) => {
+    if (d.exercises.length) return;
+    if (i === 6) {
+      d.focus = 'Rest';
+      d.exercises = ['Full rest. Sleep in, eat well, and look over next week’s plan'];
+    } else {
+      d.focus = 'Active recovery';
+      d.exercises = [
+        goal === 'fat' ? 'Walk 30–45 min (aim for 8,000–10,000 steps today)' : 'Walk 20–30 min or an easy bike ride',
+        'Stretch 10 min: hips, hamstrings, chest and upper back (hold each 30 sec)',
+      ];
+      if (sport) d.exercises.unshift('Practice or game day? That counts as your workout');
+    }
+  });
+
+  const notes: string[] = [];
+  const routine = str(a, 'currentRoutine').trim();
+  if (routine && !/^(nothing|none|no)/i.test(routine)) {
+    notes.push(`You told me you currently do: “${routine}”. This plan keeps that going but gives every session a clear structure.`);
+  }
+  if (beginner) {
+    notes.push(
+      'New to this? Pick a weight you could lift 2–3 more times than the plan says. Learn the movement first; the weight comes later. Look up a 1-minute form video before each new exercise.'
+    );
+  }
+  notes.push(
+    eq.size === 0
+      ? 'Progress: when every set hits the top of the range, add 2 reps next time, or slow the lowering to 3 seconds.'
+      : 'Progress: when you hit the top of the rep range on every set, add a little weight next time (2.5–5 lb on dumbbells, 5–10 lb on a barbell).'
+  );
+  notes.push('Write down what you lift each session (notes app is fine). Beating last week’s numbers is the whole game.');
+  if (str(a, 'workouts') === 'Never' && (firstNumber(str(a, 'trainingDays')) ?? 0) > 3) {
+    notes.push('You said you could do more days. Start with 3 for the first month so it sticks, then redo your check-in to add more.');
+  }
+  if (injuries.size) {
+    notes.push(
+      `Built around your ${[...injuries].join(' and ')}: exercises that usually aggravate ${injuries.size > 1 ? 'them' : 'it'} are swapped out. Sharp pain means stop. Get it checked by a doctor or physio if it keeps hurting.`
+    );
+  }
+  if (otherInjury) notes.push(`You mentioned: “${otherInjury}”. Go light on anything that hurts and ask a doctor or physio before pushing it.`);
+  if (sport) notes.push('Playing a sport: keep the hardest leg day at least 2 days before a game, and count practices as cardio.');
+  if (/^(at home|outside)/i.test(str(a, 'trainingSpot')) && eq.size === 0) {
+    notes.push('No equipment needed for any of this. A backpack filled with books makes a great weight when bodyweight gets easy.');
+  }
+
+  const goalLabel = { muscle: 'Build muscle', fat: 'Lose fat', strength: 'Get stronger', athletic: 'Athletic', health: 'Get healthier' }[goal];
+  const basedOn = [goalLabel, `${days} days a week`, str(a, 'trainingSpot') || 'Gym', `${minutes} min sessions`];
+  if (injuries.size) basedOn.push(`Safe for ${[...injuries].join(' & ')}`);
+  return { days: plan, notes, basedOn };
+}

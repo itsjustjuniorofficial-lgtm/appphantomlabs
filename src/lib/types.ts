@@ -22,15 +22,12 @@ export type User = {
   joined: string; // ISO date the account was created
 };
 
-export type CheckIn = {
-  sleep: string;
-  eating: string;
-  workouts: string;
-  trainingSpot: string;
-  focusAreas: string[];
-  bigGoal: string;
-  completedAt: string; // ISO
-};
+/**
+ * Answers from the coach check-in, keyed by question (see COACH_QUESTIONS).
+ * A tapped option and a typed answer are both stored as text; multi-pick
+ * questions store a list.
+ */
+export type CheckIn = { completedAt: string } & Record<string, string | string[]>;
 
 export type Habit = {
   id: string;
@@ -56,11 +53,35 @@ export type Goal = {
   completedAt?: string;
 };
 
-export type WorkoutDay = { day: string; focus: string; exercises: string[] };
+export type WorkoutDay = {
+  day: string;
+  focus: string;
+  /** One line per exercise, e.g. "Goblet squat · 3 × 10–12 · rest 90s". */
+  exercises: string[];
+  warmup?: string;
+  minutes?: number;
+};
+
+export type Meal = { meal: string; idea: string; protein?: number };
 
 export type Plan = {
+  /** What the plan was built around, e.g. ["Build muscle", "4 days a week", "Gym"]. */
+  basedOn?: string[];
   workout: WorkoutDay[];
-  diet: { headline: string; rules: string[]; sampleDay: { meal: string; idea: string }[] };
+  workoutNotes?: string[];
+  diet: {
+    headline: string;
+    rules: string[];
+    /** Kept for plans saved before meal days existed. */
+    sampleDay: Meal[];
+    proteinTarget?: string;
+    waterTarget?: string;
+    days?: { name: string; meals: Meal[] }[];
+    shoppingList?: { section: string; items: string[] }[];
+    swaps?: { instead: string; try: string }[];
+    notes?: string[];
+  };
+  sleep?: { bedtime: string; wake?: string; tips: string[] };
 };
 
 export type XpEvent = { id: string; ts: string; amount: number; reason: string; ref?: string };
