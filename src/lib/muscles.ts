@@ -81,6 +81,7 @@ export function musclesForDay(day: WorkoutDay): { primary: Muscle[]; secondary: 
   const primary = new Set<Muscle>();
   const secondary = new Set<Muscle>();
   for (const line of day.exercises) {
+    if (/^(cardio|sauna):/i.test(line.trim())) continue;
     const m = musclesForExercise(line);
     m.primary.forEach((x) => primary.add(x));
     m.secondary.forEach((x) => secondary.add(x));

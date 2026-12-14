@@ -32,8 +32,12 @@ export default function PlanScreen() {
       title: 'Diet',
       icon: 'nutrition',
       color: colors.diet,
-      line: plan.diet.proteinTarget ? `Protein: ${plan.diet.proteinTarget.split(/[,:]/)[0]}` : plan.diet.headline,
-      sub: 'Meals · shopping list · swaps',
+      line: plan.diet.macros
+        ? `${plan.diet.macros.calories.toLocaleString('en-US')} cal · ${plan.diet.macros.protein} g protein`
+        : plan.diet.proteinTarget
+          ? `Protein: ${plan.diet.proteinTarget.split(/[,:]/)[0]}`
+          : plan.diet.headline,
+      sub: 'Macros · food list · meals · swaps',
       locked: !can('diet'),
     },
     {

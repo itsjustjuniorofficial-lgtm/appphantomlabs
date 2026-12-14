@@ -36,3 +36,23 @@ export const LEGACY_LABELS: Record<string, string> = {
   focusAreas: 'Working on',
   bigGoal: '90-day goal',
 };
+
+/**
+ * The fitness goal, in more detail than the workout needs. "Build muscle &
+ * stay lean" is a lean bulk; "Get lean & vascular" is a cut (a slow one, or
+ * none at all, for under-18s).
+ */
+export type FitnessGoal = 'muscle' | 'leanMuscle' | 'shred' | 'fat' | 'strength' | 'athletic' | 'health';
+
+export function fitnessGoalOf(a: Answers): FitnessGoal {
+  const g = str(a, 'fitnessGoal').toLowerCase();
+  const muscle = /muscle|bulk|bigger|size|gain|mass/.test(g);
+  const lean = /lean|shred|vascular|veins|defined|ripped|cut|abs/.test(g);
+  if (muscle && lean) return 'leanMuscle';
+  if (muscle) return 'muscle';
+  if (/vascular|veins|shred|ripped|defined|lean/.test(g)) return 'shred';
+  if (/fat|lose|weight|cut|abs|slim/.test(g)) return 'fat';
+  if (/strong|strength|powerlift/.test(g)) return 'strength';
+  if (/athlet|sport|fast|speed|jump|explos/.test(g)) return 'athletic';
+  return 'health';
+}

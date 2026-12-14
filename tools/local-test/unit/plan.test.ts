@@ -13,7 +13,8 @@ for (const [who, a] of Object.entries(people)) {
   console.log('DIET:', p.diet.headline, '| protein:', p.diet.proteinTarget);
   console.log('RULES:\n - ' + p.diet.rules.join('\n - '));
   for (const d of p.diet.days ?? []) console.log(d.name + ':\n   ' + d.meals.map((m) => `${m.meal}: ${m.idea}`).join('\n   '));
-  console.log('SHOP:', p.diet.shoppingList?.map((s) => `${s.section}: ${s.items.join(', ')}`).join(' || '));
+  console.log('MACROS:', p.diet.macros ? `${p.diet.macros.calories} cal, ${p.diet.macros.protein} P, ${p.diet.macros.carbs} C, ${p.diet.macros.fat} F` : 'none (no weight)');
+  console.log('FOODS:', p.diet.foods?.map((g) => `${g.group}: ${g.items.map((i) => i.name).join(', ')}`).join(' || '));
   console.log('SWAPS:', p.diet.swaps?.map((s) => `${s.instead} -> ${s.try}`).join(' || '));
   console.log('SLEEP:', p.sleep?.bedtime, p.sleep?.tips.slice(0, 2).join(' '));
 }

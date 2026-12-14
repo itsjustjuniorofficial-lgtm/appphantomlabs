@@ -15,7 +15,7 @@ const WHY: Record<Feature, string> = {
   quests: 'A real-world challenge every week for big XP.',
   progress: 'Private before/after photos so you can see the change.',
   recap: 'A good-looking card of your week to share.',
-  diet: 'Meals, a shopping list and easy swaps built around you.',
+  diet: 'Your daily calories and macros, a food list, meal ideas and easy swaps built around you.',
   looks: 'Skin, hair, teeth, style and posture: what actually works.',
   coach_ai: 'Ask anything and get answers built around your plan.',
   products: 'The best products for your skin and hair, and what to avoid.',

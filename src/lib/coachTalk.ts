@@ -301,7 +301,9 @@ export function coachContext(s: {
   const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
   const w = p?.workout.find((d) => d.day === day);
   if (w) lines.push(`Today's workout: ${w.focus}${w.exercises.length ? ` (${w.exercises.slice(0, 5).join('; ')})` : ''}.`);
-  if (p?.diet.proteinTarget) lines.push(`Protein target: ${p.diet.proteinTarget}.`);
+  const mac = p?.diet.macros;
+  if (mac) lines.push(`Daily targets: ${mac.calories} calories, ${mac.protein} g protein, ${mac.carbs} g carbs, ${mac.fat} g fat.`);
+  else if (p?.diet.proteinTarget) lines.push(`Protein target: ${p.diet.proteinTarget}.`);
   if (p?.diet.waterTarget) lines.push(`Water target: ${p.diet.waterTarget}.`);
   if (s.habits.length) {
     const done = s.habits.filter((h) => h.completions.includes(s.today)).map((h) => h.title);

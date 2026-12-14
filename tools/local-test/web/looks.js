@@ -67,13 +67,14 @@ const log = (...a) => console.log(...a);
   await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
   await type('bench and curls');
   await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
   await tap('None'); await tap('Done');
+  await tap('Pool'); await tap('Sauna'); await tap('Done');
+  await tap('StairMaster'); await tap('Running'); await tap('Done');
   await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
   await tap('None');
   await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Type my own'); await type('150');
   await tap('Looks'); await tap('Sleep'); await tap('Done');
   log('skin type asked:', await has(/What’s your skin like by midday/));
   await tap('Oily');
@@ -115,7 +116,7 @@ const log = (...a) => console.log(...a);
 
   // Diet
   await p.getByRole('button', { name: 'Open Diet' }).click(); await p.waitForTimeout(1500);
-  log('diet has shopping list:', await has('Shopping list'), 'protein:', await has(/^About \d+ g of protein this day$/));
+  log('diet has macros + food list, no shopping list:', await has('Why these numbers'), await has('Food list'), !(await has('Shopping list')), await has(/^About \d+ g of protein from these meals/));
   await shot('14-diet');
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
 

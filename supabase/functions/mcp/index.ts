@@ -507,7 +507,7 @@ function buildServer(me: Me): McpServer {
     {
       title: 'My plan',
       description:
-        'The plan the coach check-in built: weekly gym routine (exercises, sets, reps), sleep schedule, diet (protein and water targets, rules, meal days, shopping list, swaps) and the skin/hair profile used for the Looks guide, plus what the plan is based on.',
+        'The plan the coach check-in built: weekly gym routine (exercises, sets, reps), sleep schedule, diet (daily calories, protein, carbs and fat with the reasons, water, rules, a food list, meal days, swaps) and the skin/hair profile used for the Looks guide, plus what the plan is based on.',
       input: { section: z.enum(['all', 'gym', 'diet', 'sleep', 'looks']).default('all') },
       read: true,
     },

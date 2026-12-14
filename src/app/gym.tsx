@@ -304,6 +304,7 @@ export default function GymScreen() {
         <Bullet text="Training each muscle about twice a week builds more muscle than once a week (Schoenfeld et al., Sports Med 2016)." />
         <Bullet text="More weekly sets per muscle means more growth, up to about 10+ hard sets a week (Schoenfeld et al., J Sports Sci 2017)." />
         <Bullet text="About 1.6 g of protein per kg of body weight a day maximizes muscle gain from lifting (Morton et al., Br J Sports Med 2018)." />
+        <Bullet text="Doing cardio alongside lifting doesn’t hold back muscle growth or strength for most people (Schumann et al., Sports Med 2022)." />
         <Bullet text="Lifting is safe and healthy for teens with good form and sensible progression (NSCA youth position statement, Faigenbaum et al. 2009)." />
       </Card>
     </Screen>
@@ -314,6 +315,19 @@ function ExerciseList({ day }: { day: WorkoutDay }) {
   return (
     <View style={{ gap: 12 }}>
       {day.exercises.map((e, n) => {
+        const extra = /^(cardio|sauna):\s*/i.exec(e);
+        if (extra) {
+          const sauna = /^sauna/i.test(e);
+          return (
+            <View key={e} style={styles.exercise}>
+              <Ionicons name={sauna ? 'thermometer-outline' : /swim/i.test(e) ? 'water-outline' : 'heart-outline'} size={18} color={sauna ? colors.gold : colors.gym} style={{ width: 22, marginTop: 1 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[type.small, { color: sauna ? colors.gold : colors.gym, fontWeight: '700' }]}>{sauna ? 'Sauna' : 'Cardio'}</Text>
+                <Text style={type.body}>{e.slice(extra[0].length).replace(/^./, (c) => c.toUpperCase())}</Text>
+              </View>
+            </View>
+          );
+        }
         const [name, ...rest] = e.split(' · ');
         return (
           <View key={e} style={styles.exercise}>

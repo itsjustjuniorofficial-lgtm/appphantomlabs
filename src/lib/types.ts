@@ -64,6 +64,19 @@ export type WorkoutDay = {
 
 export type Meal = { meal: string; idea: string; protein?: number };
 
+/** Daily targets in grams (calories in kcal), with the reason for each. */
+export type Macros = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  why: { calories: string; protein: string; carbs: string; fat: string };
+};
+
+/** One food on the food list, per serving. */
+export type FoodItem = { name: string; serving: string; protein: number; carbs: number; fat: number; calories: number; note?: string };
+export type FoodGroup = { group: string; why: string; items: FoodItem[] };
+
 export type Plan = {
   /** What the plan was built around, e.g. ["Build muscle", "4 days a week", "Gym"]. */
   basedOn?: string[];
@@ -76,7 +89,15 @@ export type Plan = {
     sampleDay: Meal[];
     proteinTarget?: string;
     waterTarget?: string;
-    days?: { name: string; meals: Meal[] }[];
+    /** Exact daily targets. Only when they gave their weight. */
+    macros?: Macros;
+    /** Best foods by group (protein, carbs, fats, fruit, veg) with their numbers. */
+    foods?: FoodGroup[];
+    /** Why the targets and rules are what they are, for leaner and vascular goals. */
+    leanNotes?: string[];
+    /** `topUp`: what to add to reach the protein target that day. */
+    days?: { name: string; meals: Meal[]; topUp?: string[] }[];
+    /** Older plans only; new plans have `foods` instead. */
     shoppingList?: { section: string; items: string[] }[];
     swaps?: { instead: string; try: string }[];
     notes?: string[];

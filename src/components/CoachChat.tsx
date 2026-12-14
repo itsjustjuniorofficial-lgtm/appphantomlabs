@@ -36,6 +36,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -66,7 +67,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
         from: 'coach',
         text:
           lead +
-          'That’s everything. I built your plan: a weekly workout with exact exercises, sets and reps; 3 days of meals with a shopping list; food swaps; and a bedtime plan. After this, head to Track and set your own habits and goals. You choose them.',
+          'That’s everything. I built your plan: a weekly workout with exact exercises, sets and reps, plus your cardio; your daily calories, protein, carbs and fat with a food list and meal ideas; food swaps; and a bedtime plan. After this, head to Track and set your own habits and goals. You choose them.',
       });
   }
 
@@ -88,6 +89,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
     setLog((l) => [...l, { key: q.key, display }]);
     setPicked([]);
     setText('');
+    setInputError(null);
     setCustom(false);
     setTyping(true);
     timer.current = setTimeout(() => setTyping(false), 650);
@@ -106,7 +108,23 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
     });
     setPicked([]);
     setText('');
+    setInputError(null);
     setCustom(false);
+  }
+
+  /** Send what they typed, unless the question says it doesn't make sense. */
+  function sendTyped() {
+    if (!q || !typed) return;
+    const problem = q.check?.(typed) ?? null;
+    if (problem) {
+      setInputError(problem);
+      return;
+    }
+    if (q.multi) {
+      setPicked((m) => (m.includes(typed) ? m : [...m, typed]));
+      setText('');
+      setCustom(false);
+    } else answer(typed, typed);
   }
 
   async function finish() {
@@ -196,7 +214,11 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
                   <View style={styles.inputRow}>
                     <TextInput
                       value={text}
-                      onChangeText={setText}
+                      onChangeText={(t) => {
+                        setText(t);
+                        if (inputError) setInputError(null);
+                      }}
+                      keyboardType={q.numeric ? Platform.select({ ios: 'numbers-and-punctuation', default: 'default' }) : 'default'}
                       placeholder={q.placeholder ?? 'Type your answer'}
                       placeholderTextColor={colors.textFaint}
                       style={styles.input}
@@ -205,14 +227,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
                       autoFocus={custom}
                     />
                     <Pressable
-                      onPress={() => {
-                        if (!typed) return;
-                        if (q.multi) {
-                          setPicked((m) => (m.includes(typed) ? m : [...m, typed]));
-                          setText('');
-                          setCustom(false);
-                        } else answer(typed, typed);
-                      }}
+                      onPress={sendTyped}
                       style={[styles.send, { opacity: typed ? 1 : 0.4 }]}
                       accessibilityRole="button"
                       accessibilityLabel={q.multi ? 'Add answer' : 'Send answer'}
@@ -220,6 +235,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
                       <Ionicons name={q.multi ? 'add' : 'arrow-up'} size={20} color="#fff" />
                     </Pressable>
                   </View>
+                  {inputError ? <Text style={[type.small, { color: colors.danger }]}>{inputError}</Text> : null}
                   {custom ? (
                     <Pressable onPress={() => setCustom(false)} hitSlop={8}>
                       <Text style={{ color: colors.textMuted, fontSize: 13 }}>← Back to options</Text>

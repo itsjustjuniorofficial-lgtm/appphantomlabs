@@ -1,5 +1,5 @@
 import type { WorkoutDay } from '../types';
-import { firstNumber, list, mentions, str, type Answers } from './answers';
+import { firstNumber, fitnessGoalOf, list, mentions, str, type Answers, type FitnessGoal } from './answers';
 
 type Equip = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'pullup' | 'bench' | 'band' | 'kettlebell';
 type Injury = 'knees' | 'back' | 'shoulders' | 'wrists';
@@ -208,13 +208,62 @@ function pick(pattern: Pattern, eq: Set<Equip>, injuries: Set<Injury>, usedToday
 
 type Goal = 'muscle' | 'fat' | 'strength' | 'athletic' | 'health';
 
+/** Leaner goals still lift like muscle-building: heavy work is what keeps muscle while fat comes off. */
 function goalOf(a: Answers): Goal {
-  const g = str(a, 'fitnessGoal').toLowerCase();
-  if (/muscle|bulk|bigger|size|gain/.test(g)) return 'muscle';
-  if (/fat|lose|lean|weight|cut|abs/.test(g)) return 'fat';
-  if (/strong|strength|powerlift/.test(g)) return 'strength';
-  if (/athlet|sport|fast|speed|jump|explos/.test(g)) return 'athletic';
-  return 'health';
+  const g = fitnessGoalOf(a);
+  return g === 'leanMuscle' || g === 'shred' ? 'muscle' : g;
+}
+
+type Cardio = 'stairs' | 'run' | 'swim' | 'walk' | 'bike' | 'rope' | 'sports';
+
+/** Cardio they said they like, in their order, plus what their gym has. */
+function cardioFor(a: Answers): { likes: Cardio[]; hates: boolean; pool: boolean; sauna: boolean } {
+  const picks = list(a, 'cardio');
+  const text = picks.join(', ').toLowerCase();
+  const extras = list(a, 'gymExtras').join(', ').toLowerCase();
+  const likes: Cardio[] = [];
+  const add = (c: Cardio, re: RegExp) => re.test(text) && !likes.includes(c) && likes.push(c);
+  for (const p of picks) {
+    const t = p.toLowerCase();
+    if (/stair|step/.test(t)) add('stairs', /stair|step/);
+    else if (/swim|pool|laps/.test(t)) add('swim', /swim|pool|laps/);
+    else if (/run|jog|sprint|track/.test(t)) add('run', /run|jog|sprint|track/);
+    else if (/walk|hike|incline/.test(t)) add('walk', /walk|hike|incline/);
+    else if (/bik|cycl|spin|row/.test(t)) add('bike', /bik|cycl|spin|row/);
+    else if (/rope/.test(t)) add('rope', /rope/);
+    else if (/sport|ball|soccer|tennis|box/.test(t)) add('sports', /sport|ball|soccer|tennis|box/);
+  }
+  return {
+    likes,
+    hates: /don.?t like|hate|no cardio/.test(text),
+    pool: /pool/.test(extras) || likes.includes('swim'),
+    sauna: /sauna/.test(extras),
+  };
+}
+
+/** One cardio session, easy (zone 2) or as intervals. */
+function cardioLine(c: Cardio, kind: 'after' | 'own' | 'intervals', knees: boolean): string {
+  const m = kind === 'after' ? '15–20 min' : '25–40 min';
+  if (kind === 'intervals') {
+    const what = { stairs: 'StairMaster', run: knees ? 'bike' : 'track or treadmill', swim: 'pool', walk: 'treadmill (steep incline)', bike: 'bike', rope: 'jump rope', sports: 'bike' }[c];
+    return `Cardio: ${what} intervals, 10 rounds of 30 sec hard / 60 sec easy`;
+  }
+  switch (c) {
+    case 'stairs':
+      return `Cardio: StairMaster ${m}, steady pace you could still talk at`;
+    case 'run':
+      return knees ? `Cardio: bike ${m} at an easy pace (easier on your knees than running)` : `Cardio: easy run ${m}, at a pace you could still talk at`;
+    case 'swim':
+      return `Cardio: swim ${kind === 'after' ? '15–20 min' : '20–30 min'} of easy laps (any stroke, rest when you need to)`;
+    case 'walk':
+      return `Cardio: incline walk ${m} (treadmill at 8–12% incline, or hills)`;
+    case 'bike':
+      return `Cardio: bike or rower ${m}, steady pace`;
+    case 'rope':
+      return 'Cardio: jump rope, 10 rounds of 1 min on / 30 sec off';
+    default:
+      return 'Cardio: play your sport, or 30 min of pickup games. That counts';
+  }
 }
 
 /** Sets × reps and rest for the n-th exercise of a day. */
@@ -321,6 +370,8 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
   const days = trainingDays(a);
   const templates = templatesFor(days, goal, beginner);
   const sport = sportMentioned(a);
+  const detailed = fitnessGoalOf(a);
+  const cardio = cardioFor(a);
 
   const plan: WorkoutDay[] = WEEK.map((day) => ({ day, focus: '', exercises: [] }));
   const week = new Map<string, number>();
@@ -333,7 +384,10 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
       const name = pick(p, eq, injuries, used, week);
       return `${name} · ${dose(goal, n, beginner, name)}`;
     });
-    if (goal === 'fat' && minutes >= 30) exercises.push('Finisher: 8–10 min intervals, 30 sec hard / 60 sec easy (bike, rower, stairs or sprints)');
+    if (goal === 'fat' && minutes >= 30) {
+      const fav = cardio.likes.find((c) => c !== 'sports' && c !== 'swim');
+      exercises.push(`Finisher: 8–10 min intervals, 30 sec hard / 60 sec easy (${fav ? cardioLine(fav, 'intervals', injuries.has('knees')).replace(/^Cardio: | intervals.*$/g, '') : 'bike, rower, stairs or sprints'})`);
+    }
     if (goal === 'athletic' && t.lower && !injuries.has('knees')) exercises.push('Sprints: 6 × 40 yards, walk back to recover');
     if (minutes >= 80) exercises.push('Cooldown: 15 min incline walk or easy bike');
     plan[weekday] = {
@@ -363,6 +417,8 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
     }
   });
 
+  placeCardio(plan, detailed, cardio, injuries.has('knees'));
+
   const notes: string[] = [];
   const routine = str(a, 'currentRoutine').trim();
   if (routine && !/^(nothing|none|no)/i.test(routine)) {
@@ -389,14 +445,97 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
   }
   if (otherInjury) notes.push(`You mentioned: “${otherInjury}”. Go light on anything that hurts and ask a doctor or physio before pushing it.`);
   if (sport) notes.push('Playing a sport: keep the hardest leg day at least 2 days before a game, and count practices as cardio.');
+  notes.push(...whyNotes(goal, detailed, cardio));
   if (/^(at home|outside)/i.test(str(a, 'trainingSpot')) && eq.size === 0) {
     notes.push('No equipment needed for any of this. A backpack filled with books makes a great weight when bodyweight gets easy.');
   }
 
-  const goalLabel = { muscle: 'Build muscle', fat: 'Lose fat', strength: 'Get stronger', athletic: 'Athletic', health: 'Get healthier' }[goal];
+  const goalLabel = {
+    muscle: 'Build muscle',
+    leanMuscle: 'Build muscle & stay lean',
+    shred: 'Lean & vascular',
+    fat: 'Lose fat',
+    strength: 'Get stronger',
+    athletic: 'Athletic',
+    health: 'Get healthier',
+  }[detailed];
   const basedOn = [goalLabel, `${days} days a week`, str(a, 'trainingSpot') || 'Gym', `${minutes} min sessions`];
   if (injuries.size) basedOn.push(`Safe for ${[...injuries].join(' & ')}`);
+  if (cardio.likes.length) basedOn.push(cardio.likes.length > 2 ? 'Your cardio' : `Cardio: ${cardio.likes.map((c) => CARDIO_NAME[c]).join(' & ')}`);
   return { days: plan, notes, basedOn };
+}
+
+const CARDIO_NAME: Record<Cardio, string> = { stairs: 'StairMaster', run: 'running', swim: 'swimming', walk: 'incline walks', bike: 'biking', rope: 'jump rope', sports: 'sports' };
+
+/** Cardio sessions a week, by goal. Leaner goals get more. */
+const CARDIO_PER_WEEK: Record<FitnessGoal, number> = { shred: 4, leanMuscle: 3, fat: 3, health: 3, muscle: 2, strength: 2, athletic: 2 };
+
+/**
+ * Adds the cardio they like to the week: long easy sessions on days off
+ * first, then short ones after upper-body lifting. Plus the sauna after
+ * training if their gym has one.
+ */
+function placeCardio(plan: WorkoutDay[], goal: FitnessGoal, c: ReturnType<typeof cardioFor>, knees: boolean) {
+  let likes: Cardio[] = c.likes.length ? c.likes : c.hates ? [] : ['walk'];
+  if (c.pool && !likes.includes('swim') && likes.length) likes = [...likes, 'swim'];
+  let sessions = likes.length ? CARDIO_PER_WEEK[goal] : 0;
+  let k = 0;
+  const next = () => likes[k++ % likes.length];
+  const isTraining = (d: WorkoutDay) => !!d.warmup;
+  const off = plan.filter((d, i) => !isTraining(d) && i !== 6);
+  for (const d of off) {
+    if (!sessions) break;
+    const kind = next();
+    // A day off already has a walk; swap it for the cardio they like.
+    d.exercises = [cardioLine(kind, 'own', knees), ...d.exercises.filter((l) => !/^Walk /.test(l))];
+    sessions--;
+  }
+  // Upper-body days first, so legs get a break from stairs and running.
+  const training = plan.filter(isTraining).sort((x, y) => Number(/leg|lower/i.test(x.focus)) - Number(/leg|lower/i.test(y.focus)));
+  const intervalsOk = goal === 'shred' || goal === 'fat';
+  for (const d of training) {
+    if (!sessions) break;
+    if (d.exercises.some((l) => /^finisher:/i.test(l))) continue;
+    let kind = next();
+    if (kind === 'sports') kind = likes.find((x) => x !== 'sports') ?? 'walk';
+    const hard = intervalsOk && sessions % 2 === 0 && kind !== 'swim' && kind !== 'walk';
+    d.exercises.push(cardioLine(kind, hard ? 'intervals' : 'after', knees));
+    sessions--;
+  }
+  if (c.sauna) {
+    plan
+      .filter(isTraining)
+      .slice(-3)
+      .forEach((d) => d.exercises.push('Sauna: 10–15 min after training. Drink water before and after; get out if you feel dizzy'));
+  }
+}
+
+/** The reasons behind the plan, so it isn't just a list of exercises. */
+function whyNotes(goal: Goal, detailed: FitnessGoal, c: ReturnType<typeof cardioFor>): string[] {
+  const out: string[] = [];
+  out.push(
+    goal === 'strength'
+      ? 'Why low reps on the first lifts: heavy sets of 3–5 build strength best. The lighter work after builds the muscle that supports it.'
+      : 'Why these reps: muscle grows across a wide range of reps as long as each set ends 1–3 reps short of failure. Heavier sets of 6–10 build strength too; lighter sets of 10–15 add volume without beating up your joints.'
+  );
+  out.push(
+    'Why this split: research reviews find training each muscle about twice a week, with roughly 10–20 hard sets per muscle a week, builds more muscle than once a week. Your days are set up to hit that.'
+  );
+  if (detailed === 'shred' || detailed === 'leanMuscle') {
+    out.push(
+      'Why lift heavy while leaning out: heavy lifting tells your body to keep its muscle. The muscle is what shows once fat comes off; cardio and diet bring the fat down.'
+    );
+  }
+  if (c.likes.length || !c.hates) {
+    out.push(
+      'Why cardio: a stronger heart and better recovery between sets, and it burns extra calories so you can eat enough to grow and still stay lean. Easy cardio (you can still talk) is most of it; intervals are the hard bits.'
+    );
+  } else {
+    out.push('You don’t like cardio, so it’s just walking. 8,000–10,000 steps a day does a lot for your heart and keeps you lean.');
+  }
+  if (c.pool) out.push('Why swimming: it works your whole body with zero impact, so it’s great on days off when your legs are sore.');
+  if (c.sauna) out.push('Why the sauna: it’s relaxing and may help recovery and heart health. Keep it to 10–15 min, skip it if you’re sick or feel off, and never use it to sweat out weight.');
+  return out;
 }
 
 // ───────────────────── Editing a routine & tracking lifts ─────────────────────
@@ -406,9 +545,9 @@ export function exerciseName(line: string): string {
   return line.split(' · ')[0].trim();
 }
 
-/** Finishers, sprints and cooldowns ride along at the end of a day; they aren't swappable exercises. */
+/** Finishers, sprints, cooldowns, cardio and the sauna ride along at the end of a day; they aren't swappable exercises. */
 export function isExtra(line: string): boolean {
-  return /^(finisher|sprints|cooldown):/i.test(line.trim());
+  return /^(finisher|sprints|cooldown|cardio|sauna):/i.test(line.trim());
 }
 
 /** The exercises of a day you can swap or remove (not the finisher). */

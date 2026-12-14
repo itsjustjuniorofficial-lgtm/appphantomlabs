@@ -1,4 +1,5 @@
 import { list, str, type Answers } from './plan/answers';
+import { checkBodyFat, checkHeight, checkWeight, parseWeightLb } from './plan/macros';
 import { FACIAL_HAIR, HAIR_CONCERNS, HAIR_TYPES, SKIN_CONCERNS, SKIN_TYPES } from './looks';
 import type { Difficulty } from './types';
 
@@ -21,6 +22,10 @@ export type CoachQuestion = {
   /** Typing is the main way to answer; options are quick picks. */
   freeText?: boolean;
   placeholder?: string;
+  /** Typed answers are checked with this; it returns what's wrong, or null if fine. */
+  check?: (text: string) => string | null;
+  /** Show a number keyboard first. */
+  numeric?: boolean;
   /** Only ask when this is true. */
   when?: (a: Answers) => boolean;
   /** What the coach says back before the next question. */
@@ -98,7 +103,42 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     key: 'fitnessGoal',
     label: 'Fitness goal',
     prompt: () => 'What’s your main fitness goal?',
-    options: ['Build muscle', 'Lose fat', 'Get stronger', 'Get more athletic', 'Just be healthier'],
+    options: ['Build muscle', 'Build muscle & stay lean', 'Get lean & vascular', 'Lose fat', 'Get stronger', 'Get more athletic', 'Just be healthier'],
+    react: (v) => (/lean|vascular/i.test(v) ? 'Love it. Lean and vascular comes from muscle plus low body fat, so we’ll dial in both. ' : 'Got it. '),
+  },
+  {
+    key: 'weight',
+    label: 'Weight',
+    prompt: () =>
+      'Now I need a few numbers so your diet is exact, not a guess. How much do you weigh right now? Type the number, like 165 (or 75 kg). It stays private: it’s only used to work out your calories, protein, carbs and fat.',
+    freeText: true,
+    numeric: true,
+    placeholder: 'e.g. 165',
+    options: ['Rather not say'],
+    check: checkWeight,
+    react: (v) => (parseWeightLb(v) ? 'Got it. ' : 'No problem. Your diet will use portion sizes instead of exact numbers. '),
+  },
+  {
+    key: 'height',
+    label: 'Height',
+    prompt: () => 'How tall are you? Like 5’10 or 178 cm.',
+    freeText: true,
+    numeric: true,
+    placeholder: 'e.g. 5’10',
+    options: ['Rather not say'],
+    check: checkHeight,
+    when: (a) => !!parseWeightLb(str(a, 'weight')),
+  },
+  {
+    key: 'bodyFat',
+    label: 'Body fat',
+    prompt: () => 'Do you know your body fat percentage? A gym scale, a DEXA scan or a trainer can tell you. If not, no worries.',
+    freeText: true,
+    numeric: true,
+    placeholder: 'e.g. 15%',
+    options: ['Not sure'],
+    check: checkBodyFat,
+    when: (a) => !!parseWeightLb(str(a, 'weight')),
   },
   {
     key: 'trainingDays',
@@ -119,6 +159,24 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     options: ['None', 'Knees', 'Lower back', 'Shoulders', 'Wrists'],
     multi: true,
     react: (v) => (/^none$/i.test(v) ? 'Great. ' : 'Thanks for telling me. I’ll swap out anything that usually aggravates that. '),
+  },
+
+  {
+    key: 'gymExtras',
+    label: 'Gym has',
+    prompt: () => 'Does your gym have any of these? A pool and a sauna are great for recovery, so I’ll use them if you’ve got them.',
+    options: ['Pool', 'Sauna', 'StairMaster', 'Treadmill / track', 'Bikes or rower', 'None of these'],
+    multi: true,
+    when: (a) => /gym|both/i.test(str(a, 'trainingSpot')),
+    react: (v) => (/pool|sauna/i.test(v) ? 'Nice setup. ' : 'Got it. '),
+  },
+  {
+    key: 'cardio',
+    label: 'Cardio I like',
+    prompt: () => 'What cardio do you actually like doing? Pick everything, or add your own. I’ll build your week around it.',
+    options: ['StairMaster', 'Running', 'Swimming', 'Incline walking', 'Biking', 'Jump rope', 'Sports', 'I don’t like cardio'],
+    multi: true,
+    react: (v) => (/don.?t like/i.test(v) ? 'Fair. I’ll keep it to walking and steps; it still counts. ' : 'Perfect, that’s going in your plan. '),
   },
 
   // ── Food ──
@@ -172,14 +230,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     prompt: () => 'How much water do you drink a day?',
     options: ['Barely any', '1–3 glasses', '4–7 glasses', '8+ glasses'],
   },
-  {
-    key: 'weight',
-    label: 'Weight',
-    prompt: () => 'Optional: about how much do you weigh? I only use it to set your daily protein. Tap “Skip” if you’d rather not say.',
-    options: ['Skip', 'Under 120 lb', '120–150 lb', '150–180 lb', '180–210 lb', '210+ lb'],
-    react: (v) => (/skip/i.test(v) ? 'No problem. ' : 'Thanks. '),
-  },
-
   // ── Mindset ──
   {
     key: 'focusAreas',

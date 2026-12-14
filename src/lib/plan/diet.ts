@@ -1,20 +1,16 @@
 import type { Meal, Plan } from '../types';
-import { firstNumber, list, mentions, str, type Answers } from './answers';
+import { firstNumber, fitnessGoalOf, list, mentions, str, type Answers } from './answers';
+import { foodList, TOP_UPS, type Tag } from './foods';
+import { buildMacros } from './macros';
 
-type Tag = 'meat' | 'beef' | 'pork' | 'fish' | 'egg' | 'dairy' | 'nuts' | 'peanut' | 'gluten' | 'soy' | 'cheap' | 'quick' | 'buy';
 type Slot = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
-type Section = 'Protein' | 'Fruit & veg' | 'Grains & bread' | 'Dairy & eggs' | 'Pantry' | 'Frozen';
 
 type MealDef = {
   slot: Slot;
   idea: string;
   protein: number;
   tags: Tag[];
-  /** "Item|Section" pairs for the shopping list. */
-  shop: string[];
 };
-
-const P = (item: string, section: Section) => `${item}|${section}`;
 
 const MEALS: MealDef[] = [
   // Breakfast
@@ -23,56 +19,48 @@ const MEALS: MealDef[] = [
     idea: 'Greek yogurt bowl: 1 cup plain Greek yogurt, 1 banana, a handful of granola, drizzle of honey',
     protein: 25,
     tags: ['dairy', 'gluten', 'quick'],
-    shop: [P('Plain Greek yogurt (big tub)', 'Dairy & eggs'), P('Bananas', 'Fruit & veg'), P('Granola', 'Pantry'), P('Honey', 'Pantry')],
   },
   {
     slot: 'Breakfast',
     idea: '3 scrambled eggs on 2 slices of whole-wheat toast + an orange',
     protein: 25,
     tags: ['egg', 'gluten', 'cheap'],
-    shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Whole-wheat bread', 'Grains & bread'), P('Oranges', 'Fruit & veg')],
   },
   {
     slot: 'Breakfast',
     idea: 'Overnight oats (make the night before): ½ cup oats, 1 cup milk, ½ cup Greek yogurt, a handful of berries',
     protein: 25,
     tags: ['dairy', 'cheap', 'quick'],
-    shop: [P('Rolled oats', 'Grains & bread'), P('Milk', 'Dairy & eggs'), P('Plain Greek yogurt (big tub)', 'Dairy & eggs'), P('Frozen berries', 'Frozen')],
   },
   {
     slot: 'Breakfast',
     idea: 'Breakfast burrito: 2 eggs, shredded cheese and salsa in a large tortilla',
     protein: 22,
     tags: ['egg', 'dairy', 'gluten', 'cheap'],
-    shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Shredded cheese', 'Dairy & eggs'), P('Large flour tortillas', 'Grains & bread'), P('Salsa', 'Pantry')],
   },
   {
     slot: 'Breakfast',
     idea: '2 slices whole-wheat toast with 2 tbsp peanut butter and a sliced banana + a glass of milk',
     protein: 22,
     tags: ['peanut', 'gluten', 'dairy', 'cheap', 'quick'],
-    shop: [P('Peanut butter', 'Pantry'), P('Whole-wheat bread', 'Grains & bread'), P('Bananas', 'Fruit & veg'), P('Milk', 'Dairy & eggs')],
   },
   {
     slot: 'Breakfast',
     idea: 'Tofu scramble: ½ block firm tofu, spinach and peppers, salsa, with 2 corn tortillas',
     protein: 24,
     tags: ['soy', 'cheap'],
-    shop: [P('Firm tofu', 'Protein'), P('Baby spinach', 'Fruit & veg'), P('Bell peppers', 'Fruit & veg'), P('Salsa', 'Pantry'), P('Corn tortillas', 'Grains & bread')],
   },
   {
     slot: 'Breakfast',
     idea: 'Protein oats: ½ cup oats cooked in soy milk, 1 scoop plant protein, berries and 1 tbsp chia seeds',
     protein: 30,
     tags: ['soy', 'quick'],
-    shop: [P('Rolled oats', 'Grains & bread'), P('Soy milk', 'Dairy & eggs'), P('Plant protein powder', 'Pantry'), P('Frozen berries', 'Frozen'), P('Chia seeds', 'Pantry')],
   },
   {
     slot: 'Breakfast',
     idea: 'Grab-and-go: 2 hard-boiled eggs, a banana and a protein shake from the store',
     protein: 32,
     tags: ['egg', 'dairy', 'buy', 'quick'],
-    shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Bananas', 'Fruit & veg'), P('Ready-to-drink protein shakes', 'Dairy & eggs')],
   },
 
   // Lunch
@@ -81,63 +69,54 @@ const MEALS: MealDef[] = [
     idea: 'Chicken rice bowl: 6 oz chicken thigh, 1 cup rice, ½ cup black beans, salsa and lettuce',
     protein: 48,
     tags: ['meat', 'cheap'],
-    shop: [P('Chicken thighs (boneless)', 'Protein'), P('Rice (big bag)', 'Grains & bread'), P('Canned black beans', 'Pantry'), P('Salsa', 'Pantry'), P('Romaine lettuce', 'Fruit & veg')],
   },
   {
     slot: 'Lunch',
     idea: 'Turkey & cheese sandwich on whole-wheat with lettuce and tomato + baby carrots + an apple',
     protein: 32,
     tags: ['meat', 'dairy', 'gluten', 'quick'],
-    shop: [P('Sliced turkey', 'Protein'), P('Sliced cheese', 'Dairy & eggs'), P('Whole-wheat bread', 'Grains & bread'), P('Tomatoes', 'Fruit & veg'), P('Baby carrots', 'Fruit & veg'), P('Apples', 'Fruit & veg')],
   },
   {
     slot: 'Lunch',
     idea: 'Tuna wrap: 1 can tuna mixed with a spoon of mayo, lettuce and cucumber in a large tortilla + grapes',
     protein: 35,
     tags: ['fish', 'egg', 'gluten', 'cheap', 'quick'],
-    shop: [P('Canned tuna', 'Protein'), P('Mayo', 'Pantry'), P('Large flour tortillas', 'Grains & bread'), P('Cucumber', 'Fruit & veg'), P('Grapes', 'Fruit & veg')],
   },
   {
     slot: 'Lunch',
     idea: 'Beef burrito bowl: 5 oz lean ground beef with taco seasoning, rice, beans, corn and salsa',
     protein: 40,
     tags: ['meat', 'beef', 'cheap'],
-    shop: [P('Lean ground beef (93%)', 'Protein'), P('Taco seasoning', 'Pantry'), P('Rice (big bag)', 'Grains & bread'), P('Canned black beans', 'Pantry'), P('Frozen corn', 'Frozen')],
   },
   {
     slot: 'Lunch',
     idea: 'Lentil & quinoa bowl: 1 cup cooked lentils, ½ cup quinoa, roasted veggies and a spoon of hummus',
     protein: 26,
     tags: ['cheap'],
-    shop: [P('Dry lentils', 'Pantry'), P('Quinoa', 'Grains & bread'), P('Frozen roasted vegetables', 'Frozen'), P('Hummus', 'Protein')],
   },
   {
     slot: 'Lunch',
     idea: 'Chickpea pasta with marinara and spinach + a side salad',
     protein: 28,
     tags: ['quick'],
-    shop: [P('Chickpea pasta', 'Grains & bread'), P('Marinara sauce', 'Pantry'), P('Baby spinach', 'Fruit & veg'), P('Salad mix', 'Fruit & veg')],
   },
   {
     slot: 'Lunch',
     idea: 'Egg fried rice: 3 eggs, 1 cup leftover rice, frozen peas & carrots, a splash of soy sauce',
     protein: 24,
     tags: ['egg', 'gluten', 'cheap', 'quick'],
-    shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Rice (big bag)', 'Grains & bread'), P('Frozen peas & carrots', 'Frozen'), P('Soy sauce', 'Pantry')],
   },
   {
     slot: 'Lunch',
     idea: 'Burrito-bowl restaurant: double chicken, rice, black beans, fajita veggies, salsa (skip the chips)',
     protein: 55,
     tags: ['meat', 'buy'],
-    shop: [],
   },
   {
     slot: 'Lunch',
     idea: 'Sub shop: 6-inch turkey or grilled chicken on wheat, extra veggies, water instead of soda',
     protein: 30,
     tags: ['meat', 'gluten', 'buy'],
-    shop: [],
   },
 
   // Dinner
@@ -146,79 +125,93 @@ const MEALS: MealDef[] = [
     idea: 'Baked salmon (6 oz) with roasted potatoes and broccoli',
     protein: 38,
     tags: ['fish'],
-    shop: [P('Salmon fillets (frozen is fine)', 'Protein'), P('Potatoes', 'Fruit & veg'), P('Broccoli', 'Fruit & veg')],
   },
   {
     slot: 'Dinner',
     idea: 'Chicken stir-fry: 6 oz chicken breast, a bag of frozen stir-fry veggies, 1 cup rice, teriyaki or soy sauce',
     protein: 45,
     tags: ['meat', 'gluten', 'cheap', 'quick'],
-    shop: [P('Chicken breast', 'Protein'), P('Frozen stir-fry vegetables', 'Frozen'), P('Rice (big bag)', 'Grains & bread'), P('Teriyaki sauce', 'Pantry')],
   },
   {
     slot: 'Dinner',
     idea: 'Beef tacos: 5 oz lean ground beef, 3 corn tortillas, lettuce, salsa and a little cheese',
     protein: 38,
     tags: ['meat', 'beef', 'dairy', 'cheap'],
-    shop: [P('Lean ground beef (93%)', 'Protein'), P('Corn tortillas', 'Grains & bread'), P('Romaine lettuce', 'Fruit & veg'), P('Salsa', 'Pantry'), P('Shredded cheese', 'Dairy & eggs')],
   },
   {
     slot: 'Dinner',
     idea: 'Sheet-pan chicken thighs with sweet potatoes and green beans (one pan, 35 min at 425°F)',
     protein: 42,
     tags: ['meat', 'cheap'],
-    shop: [P('Chicken thighs (boneless)', 'Protein'), P('Sweet potatoes', 'Fruit & veg'), P('Green beans', 'Fruit & veg'), P('Olive oil', 'Pantry')],
   },
   {
     slot: 'Dinner',
     idea: 'Turkey meatballs (frozen) with whole-wheat spaghetti, marinara and a side salad',
     protein: 36,
     tags: ['meat', 'gluten', 'quick'],
-    shop: [P('Frozen turkey meatballs', 'Frozen'), P('Whole-wheat spaghetti', 'Grains & bread'), P('Marinara sauce', 'Pantry'), P('Salad mix', 'Fruit & veg')],
   },
   {
     slot: 'Dinner',
     idea: 'Black bean & sweet potato chili with rice (makes 4 servings: eat 1, save the rest)',
     protein: 22,
     tags: ['cheap'],
-    shop: [P('Canned black beans', 'Pantry'), P('Sweet potatoes', 'Fruit & veg'), P('Canned diced tomatoes', 'Pantry'), P('Onions', 'Fruit & veg'), P('Rice (big bag)', 'Grains & bread')],
   },
   {
     slot: 'Dinner',
     idea: 'Crispy tofu stir-fry: 1 block firm tofu, frozen veggies, rice, teriyaki sauce',
     protein: 30,
     tags: ['soy', 'gluten', 'cheap'],
-    shop: [P('Firm tofu', 'Protein'), P('Frozen stir-fry vegetables', 'Frozen'), P('Rice (big bag)', 'Grains & bread'), P('Teriyaki sauce', 'Pantry')],
   },
   {
     slot: 'Dinner',
     idea: '3-egg veggie omelette with peppers, onion and cheese + roasted potatoes + fruit',
     protein: 28,
     tags: ['egg', 'dairy', 'cheap', 'quick'],
-    shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Bell peppers', 'Fruit & veg'), P('Onions', 'Fruit & veg'), P('Shredded cheese', 'Dairy & eggs'), P('Potatoes', 'Fruit & veg')],
   },
   {
     slot: 'Dinner',
     idea: 'Rotisserie chicken (half) with a microwave rice pouch and a bagged salad',
     protein: 50,
     tags: ['meat', 'buy', 'quick'],
-    shop: [P('Rotisserie chicken', 'Protein'), P('Microwave rice pouches', 'Grains & bread'), P('Bagged salad kit', 'Fruit & veg')],
+  },
+
+  {
+    slot: 'Lunch',
+    idea: 'Beef rice bowl: 6 oz 90/10 ground beef, 1 cup rice, black beans, salsa and ½ avocado',
+    protein: 42,
+    tags: ['meat', 'beef', 'cheap'],
+  },
+  {
+    slot: 'Dinner',
+    idea: 'Steak and potatoes: 8 oz sirloin, a baked potato and a big side of broccoli',
+    protein: 52,
+    tags: ['meat', 'beef'],
+  },
+  {
+    slot: 'Dinner',
+    idea: 'One-pan chicken thighs: 8 oz thighs, a sweet potato and peppers, roasted with olive oil',
+    protein: 46,
+    tags: ['meat', 'cheap'],
+  },
+  {
+    slot: 'Breakfast',
+    idea: 'Egg-white scramble: 1 cup egg whites + 2 whole eggs, oats with blueberries on the side',
+    protein: 43,
+    tags: ['egg'],
   },
 
   // Snacks
-  { slot: 'Snack', idea: 'Beef jerky (1 bag) + an apple', protein: 15, tags: ['meat', 'beef', 'quick'], shop: [P('Beef jerky', 'Protein'), P('Apples', 'Fruit & veg')] },
-  { slot: 'Snack', idea: '2 string cheeses + grapes', protein: 14, tags: ['dairy', 'quick'], shop: [P('String cheese', 'Dairy & eggs'), P('Grapes', 'Fruit & veg')] },
-  { slot: 'Snack', idea: 'Protein shake with milk + a banana', protein: 35, tags: ['dairy', 'quick'], shop: [P('Protein powder (whey)', 'Pantry'), P('Milk', 'Dairy & eggs'), P('Bananas', 'Fruit & veg')] },
-  { slot: 'Snack', idea: 'Greek yogurt cup + a handful of berries', protein: 15, tags: ['dairy', 'quick'], shop: [P('Greek yogurt cups', 'Dairy & eggs'), P('Frozen berries', 'Frozen')] },
-  { slot: 'Snack', idea: '2 hard-boiled eggs + baby carrots', protein: 12, tags: ['egg', 'cheap', 'quick'], shop: [P('Eggs (18-pack)', 'Dairy & eggs'), P('Baby carrots', 'Fruit & veg')] },
-  { slot: 'Snack', idea: 'Handful of almonds + a banana', protein: 7, tags: ['nuts', 'quick'], shop: [P('Almonds', 'Pantry'), P('Bananas', 'Fruit & veg')] },
-  { slot: 'Snack', idea: 'Hummus with baby carrots and pita', protein: 8, tags: ['gluten', 'quick'], shop: [P('Hummus', 'Protein'), P('Baby carrots', 'Fruit & veg'), P('Pita bread', 'Grains & bread')] },
-  { slot: 'Snack', idea: '1 cup shelled edamame with salt', protein: 17, tags: ['soy', 'quick'], shop: [P('Frozen shelled edamame', 'Frozen')] },
-  { slot: 'Snack', idea: 'Rice cakes with peanut butter and banana slices', protein: 9, tags: ['peanut', 'cheap', 'quick'], shop: [P('Rice cakes', 'Pantry'), P('Peanut butter', 'Pantry'), P('Bananas', 'Fruit & veg')] },
-  { slot: 'Snack', idea: 'Soy milk protein shake (plant protein) + an apple', protein: 30, tags: ['soy', 'quick'], shop: [P('Plant protein powder', 'Pantry'), P('Soy milk', 'Dairy & eggs'), P('Apples', 'Fruit & veg')] },
+  { slot: 'Snack', idea: 'Beef jerky (1 bag) + an apple', protein: 15, tags: ['meat', 'beef', 'quick'] },
+  { slot: 'Snack', idea: '2 string cheeses + grapes', protein: 14, tags: ['dairy', 'quick'] },
+  { slot: 'Snack', idea: 'Protein shake with milk + a banana', protein: 35, tags: ['dairy', 'quick'] },
+  { slot: 'Snack', idea: 'Greek yogurt cup + a handful of berries', protein: 15, tags: ['dairy', 'quick'] },
+  { slot: 'Snack', idea: '2 hard-boiled eggs + baby carrots', protein: 12, tags: ['egg', 'cheap', 'quick'] },
+  { slot: 'Snack', idea: 'Handful of almonds + a banana', protein: 7, tags: ['nuts', 'quick'] },
+  { slot: 'Snack', idea: 'Hummus with baby carrots and pita', protein: 8, tags: ['gluten', 'quick'] },
+  { slot: 'Snack', idea: '1 cup shelled edamame with salt', protein: 17, tags: ['soy', 'quick'] },
+  { slot: 'Snack', idea: 'Rice cakes with peanut butter and banana slices', protein: 9, tags: ['peanut', 'cheap', 'quick'] },
+  { slot: 'Snack', idea: 'Soy milk protein shake (plant protein) + an apple', protein: 30, tags: ['soy', 'quick'] },
 ];
-
-const SECTIONS: Section[] = ['Protein', 'Fruit & veg', 'Grains & bread', 'Dairy & eggs', 'Frozen', 'Pantry'];
 
 type Rules = { banned: Set<Tag>; vegetarian: boolean; vegan: boolean; halal: boolean };
 
@@ -241,20 +234,8 @@ function restrictions(a: Answers): Rules {
   if (mentions(all, ['peanut'])) banned.add('peanut');
   if (mentions(all, ['soy', 'tofu'])) banned.add('soy');
   if (mentions(all, ['beef', 'red meat'])) banned.add('beef');
+  if (mentions(all, ['kiwi'])) banned.add('kiwi');
   return { banned, vegetarian, vegan, halal };
-}
-
-/** Weight in pounds from an answer like "150–180 lb", "165", "75 kg". */
-function weightLb(a: Answers): number | null {
-  const t = str(a, 'weight');
-  if (!t || /skip|rather not|no$/i.test(t)) return null;
-  const nums = t.match(/\d+/g)?.map(Number) ?? [];
-  if (!nums.length) return null;
-  let lb = nums.length >= 2 ? (nums[0] + nums[1]) / 2 : nums[0];
-  if (/under/i.test(t)) lb = nums[0] - 10;
-  if (/\+|over/i.test(t)) lb = nums[0] + 10;
-  if (/kg|kilo/i.test(t)) lb = lb * 2.2;
-  return lb > 60 && lb < 500 ? lb : null;
 }
 
 function wakeHour(a: Answers): number {
@@ -276,18 +257,14 @@ export function clock(h: number): string {
   return `${h12}${min ? `:${String(min).padStart(2, '0')}` : ''}${am ? 'am' : 'pm'}`;
 }
 
-function goalOf(a: Answers): 'muscle' | 'fat' | 'strength' | 'athletic' | 'health' {
-  const g = str(a, 'fitnessGoal').toLowerCase();
-  if (/muscle|bulk|bigger|size|gain/.test(g)) return 'muscle';
-  if (/fat|lose|lean|weight|cut|abs/.test(g)) return 'fat';
-  if (/strong|strength/.test(g)) return 'strength';
-  if (/athlet|sport|fast|speed|jump/.test(g)) return 'athletic';
-  return 'health';
+/** The food list for these answers (also used for plans made before it existed). */
+export function foodsFor(a: Answers) {
+  return foodList(restrictions(a).banned);
 }
 
 export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
   const rules = restrictions(a);
-  const goal = goalOf(a);
+  const goal = fitnessGoalOf(a);
   const teen = age !== null && age < 18;
   const cooking = str(a, 'cooking');
   const buys = /buy|eat out|order/i.test(cooking);
@@ -310,8 +287,8 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
   const ranked: Record<Slot, MealDef[]> = { Breakfast: [], Lunch: [], Snack: [], Dinner: [] };
   for (const s of slots) ranked[s] = allowed.filter((m) => m.slot === s).sort((x, y) => score(y) - score(x));
 
-  const extraSnack = goal === 'muscle' || goal === 'athletic';
-  const dayNames = ['Day A', 'Day B', 'Day C'];
+  const extraSnack = goal === 'muscle' || goal === 'leanMuscle' || goal === 'athletic';
+  const dayNames = ['Meal ideas'];
   const days = dayNames.map((name, d) => {
     const meals: Meal[] = [];
     for (const s of slots) {
@@ -332,20 +309,6 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
     return { name, meals };
   });
 
-  // Shopping list from every meal used, grouped by store section.
-  const used = new Set(days.flatMap((d) => d.meals.map((m) => m.idea.replace(/^Family dinner\. If you get a say, try: /, ''))));
-  const items = new Map<Section, Set<string>>();
-  for (const m of allowed) {
-    const match = [...used].some((u) => u.toLowerCase() === m.idea.toLowerCase());
-    if (!match) continue;
-    for (const pair of m.shop) {
-      const [item, section] = pair.split('|') as [string, Section];
-      if (!items.has(section)) items.set(section, new Set());
-      items.get(section)!.add(item);
-    }
-  }
-  const shoppingList = SECTIONS.filter((s) => items.get(s)?.size).map((s) => ({ section: s, items: [...items.get(s)!] }));
-
   const ok = (t: Tag) => !rules.banned.has(t);
   const sources = [
     ok('meat') && 'chicken',
@@ -362,13 +325,25 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
     .filter(Boolean)
     .join(', ');
 
-  // Protein target.
-  const lb = weightLb(a);
-  const perLb = goal === 'health' ? [0.6, 0.8] : goal === 'athletic' ? [0.7, 0.9] : [0.8, 1.0];
-  const base = lb ? Math.min(lb, 220) : null;
-  const proteinTarget = base
-    ? `${Math.round((base * perLb[0]) / 5) * 5}–${Math.round((base * perLb[1]) / 5) * 5} g a day, about ${Math.round((base * (perLb[0] + perLb[1])) / 2 / 4 / 5) * 5} g per meal`
+  // Exact targets when they gave their weight; a per-meal guide when not.
+  const macros = buildMacros(a, age) ?? undefined;
+  const proteinTarget = macros
+    ? `${macros.protein} g a day, about ${Math.round(macros.protein / 4 / 5) * 5} g per meal`
     : `25–40 g at every meal: a palm-to-hand-sized serving of ${sources.slice(0, -1).join(', ')} or ${sources[sources.length - 1]}`;
+
+  // What to add on each meal day to actually reach the protein target.
+  const topUps = TOP_UPS.filter((t) => !t.tags.some((x) => rules.banned.has(x)) && (plantBased || !/edamame|lentils/.test(t.text)));
+  const daysOut = days.map((d) => {
+    if (!macros) return d;
+    let gap = macros.protein - d.meals.reduce((n, m) => n + (m.protein ?? 0), 0);
+    const add: string[] = [];
+    for (const t of topUps) {
+      if (gap <= 10 || add.length >= 4) break;
+      add.push(`${t.text} (+${t.protein} g)`);
+      gap -= t.protein;
+    }
+    return add.length ? { ...d, topUp: add } : d;
+  });
 
   const water = str(a, 'water');
   const waterTarget = /barely|none|1–3|1-3/i.test(water)
@@ -388,9 +363,23 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
   if (mentions(usual, ['school lunch', 'cafeteria'])) list_.push('At school lunch: take the main protein and the fruit or veg, skip the chips and sugary drink.');
   if (mentions(usual, ['late', 'midnight', 'night'])) list_.push('Kitchen closes 2 hours before bed. If you’re hungry late, have Greek yogurt or a glass of milk.');
 
+  const carbTiming = 'Put most of your carbs in the meal before you train (1–2 hours before: rice, a bagel or a banana) and the meal after. That’s when your muscles use them.';
   switch (goal) {
     case 'muscle':
       list_.push('Eat 4–5 times a day. If the scale hasn’t gone up in 2 weeks, add a glass of milk or a peanut butter sandwich each day.');
+      list_.push(carbTiming);
+      break;
+    case 'leanMuscle':
+      list_.push('Eat 4–5 times a day with protein every time. Weigh yourself once a week, same time, after the bathroom: aim for about 0.5 lb a week up. Faster than that is mostly fat.');
+      list_.push(carbTiming);
+      break;
+    case 'shred':
+      list_.push(
+        teen
+          ? 'Leaning out while you’re growing: eat your full calories, hit protein every day, lift heavy and do your cardio. Muscle goes up, fat comes down. No skipping meals.'
+          : 'Lose about 0.5–1% of your body weight a week. Faster than that and you lose muscle, which is what makes veins and definition show.'
+      );
+      list_.push(carbTiming);
       break;
     case 'fat':
       list_.push(
@@ -408,7 +397,7 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
     default:
       list_.push('Aim for 5 different colors of fruit and veg a day.');
   }
-  if (family) list_.push('Your family cooks, so you don’t need separate meals. Ask for a few things from the shopping list to be added to the family shop.');
+  if (family) list_.push('Your family cooks, so you don’t need separate meals. Ask for a few things from the food list to be added to the family shop.');
   if (buys) list_.push('Buying most of your food: the meals marked as store or restaurant options are already on your days.');
   if (rules.halal) list_.push('Buy halal-certified chicken, beef and turkey. Everything else on the list is fine as is.');
   if (lowBudget) list_.push(`On a budget: ${staples} give you the most protein and nutrition per dollar.`);
@@ -433,10 +422,26 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
   if (teen) notes.push('You’re still growing: eating enough matters more than eating perfectly. No crash diets or skipping meals.');
   notes.push('This is a guide, not medical advice. If you have a health condition, or food has ever felt hard to be around, talk to a doctor first.');
 
+  const leanNotes =
+    goal === 'shred' || goal === 'leanMuscle'
+      ? [
+          'Veins and definition show when body fat is low and there’s muscle underneath. Hitting protein, lifting heavy, cardio and sleep all build that.',
+          'Drink your water and keep salt normal. Never cut water, take water pills or sit in a sauna to “dry out”: it’s dangerous and the look is gone in a few hours.',
+          `Sleep ${teen ? '8–10' : '7–9'} hours. In studies, people who slept less while dieting lost more muscle and less fat.`,
+          'Veins pop most during a pump (after a hard session with carbs and water in you). That’s normal. Everyday definition comes from your body fat.',
+        ]
+      : undefined;
+
   const headline =
     goal === 'muscle'
       ? 'Eat to grow: protein at every meal'
-      : goal === 'fat'
+      : goal === 'leanMuscle'
+        ? 'Build muscle, stay lean'
+        : goal === 'shred'
+          ? teen
+            ? 'Get lean: fuel up, train hard, don’t starve'
+            : 'Get lean and vascular: high protein, small deficit'
+          : goal === 'fat'
         ? teen
           ? 'Lose fat the healthy way: swap, don’t starve'
           : 'Lean out: real food, a small deficit'
@@ -449,11 +454,13 @@ export function buildDiet(a: Answers, age: number | null): Plan['diet'] {
   return {
     headline,
     rules: list_,
-    sampleDay: days[0]?.meals ?? [],
+    sampleDay: daysOut[0]?.meals ?? [],
     proteinTarget,
     waterTarget,
-    days,
-    shoppingList,
+    macros,
+    foods: foodList(rules.banned),
+    leanNotes,
+    days: daysOut,
     swaps: swaps.slice(0, 5),
     notes,
   };
@@ -475,5 +482,8 @@ export function buildSleep(a: Answers, age: number | null): NonNullable<Plan['sl
     'No caffeine after 2pm (soda, energy drinks and coffee count).',
     'Dark, cool room. Same wake-up time every day, even after a late night.',
   ];
+  if (!restrictions(a).banned.has('kiwi')) {
+    tips.push('Try 2 kiwis about an hour before bed. In a small study, people who did this every night for 4 weeks fell asleep faster and slept longer.');
+  }
   return { bedtime: clock(target), wake: clock(wake), tips };
 }

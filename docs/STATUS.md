@@ -5,8 +5,53 @@ move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
 
-Each round below came with its own SQL file in `supabase/migrations/`. The
-owner has to run each file by hand (README → "One-time setup").
+Each round below came with its own SQL file in `supabase/migrations/`, except
+where it says "no SQL". The owner has to run each file by hand (README →
+"One-time setup").
+
+**Diet and fitness, dialed in** (no SQL; owner asked 2026-12-14)
+- Check-in (`src/lib/coach.ts`): weight is now typed exactly (or "Rather not
+  say"), then height and body fat % ("Not sure" is fine). Typed answers are
+  checked (`check` on a question; messages in `plan/macros.ts`).
+  - New goals: "Build muscle & stay lean" and "Get lean & vascular"
+    (`fitnessGoalOf` in `plan/answers.ts`).
+  - Gym people are asked about a pool, sauna, StairMaster…; everyone is asked
+    which cardio they like.
+- `src/lib/plan/macros.ts`: calories, protein, carbs and fat with a reason for
+  each. Calories = weight × 14–17.5 by training days and cardio, then a goal
+  change (muscle +10%, lean bulk +5%, adult cut −10/−15%). Protein 0.8–1.1
+  g/lb by goal (capped by lean mass if body fat is known; a BMI-27 reference
+  weight if BMI > 30). Fat ≥ 25% of calories. Carbs are the rest.
+  - Under 18: never a deficit (lean/fat goals eat at maintenance), and at
+    least 2,000 calories.
+  - The reasons never contain the weight (the connector can read the plan).
+- `src/lib/plan/foods.ts`: the food list (protein, carbs, fats, fruit, veg)
+  with macros per serving (USDA, rounded), filtered by diet and allergies.
+  One day of meal ideas (owner said no Day A/B/C tabs) with "add this to hit
+  your protein" top-ups. The shopping list is
+  gone (old plans still have the field; it's no longer shown).
+- Kiwi tip (2 kiwis an hour before bed; small study) in Fruit and sleep tips.
+- Lean/vascular goals get `leanNotes`: no water cutting, diuretics or sauna
+  "drying out".
+- Workouts (`plan/workout.ts`): the cardio they like is placed on days off
+  first, then after upper-body days (shred 4/week, lean bulk/fat/health 3,
+  others 2). Running becomes biking for bad knees. Sauna 3× after training if
+  their gym has one. "Why" notes explain reps, split, cardio, swimming and
+  the sauna. `Cardio:` / `Sauna:` lines are extras: not editable, not lifts,
+  not counted as muscles.
+- Diet page (`src/app/diet.tsx`): macro tiles, "Why these numbers", rules,
+  lean notes, a tabbed food list, one day of meal ideas with top-ups, swaps. Plans
+  without macros show "Redo my check-in".
+- **Existing users must redo the check-in** (You tab → Redo check-in) to get
+  macros and cardio. A community post draft was given to the owner.
+- Tests: `tools/local-test/unit/diet.test.ts`; web scripts updated for the
+  new questions.
+- `supabase/functions/mcp/index.ts`: only the `get_my_plan` description
+  changed (mentions macros and the food list). Redeploying `mcp` is optional.
+- Owner asked about copying a YouTuber's (Just Merk / "Push On" app)
+  workouts: told them we can't copy his programs or videos; the plan uses the
+  same evidence-based principles instead, and people can type their own
+  split and use Edit.
 
 **Claude & ChatGPT connector** (`20261222000000_connector.sql`, `supabase/functions/mcp`)
 - An MCP server on a Supabase Edge Function. People paste its address into

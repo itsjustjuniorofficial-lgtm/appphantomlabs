@@ -4,7 +4,8 @@ import { buildWorkout } from './workout';
 
 /**
  * Turns the coach check-in into a full plan: weekly workouts with exercises,
- * sets, reps and rest; three days of meals; a shopping list; swaps; and a
+ * sets, reps and rest, plus cardio; daily calories and macros; a food list;
+ * meal ideas; swaps; and a
  * bedtime. Rule-based for now; a real AI model can replace this later through
  * the backend.
  */

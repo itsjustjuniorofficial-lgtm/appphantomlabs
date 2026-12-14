@@ -11,7 +11,7 @@ cd tools/local-test
 
 | Command | What it checks |
 | --- | --- |
-| `./run.sh unit` | Pure TypeScript logic: plan builder, streaks, lifts and routine edits, coach replies, chat filter. App code is bundled with React Native / Expo / Supabase stubbed out. |
+| `./run.sh unit` | Pure TypeScript logic: plan builder, diet macros and food list, cardio, streaks, lifts and routine edits, coach replies, chat filter. App code is bundled with React Native / Expo / Supabase stubbed out. |
 | `./run.sh db` | Each `db/test*.sql` on a fresh database. The output lines say what to expect, e.g. `levels T F B P (3 0 1 2): 3 0 1 2`, or `(error):` followed by the error. |
 | `./run.sh migrations-twice` | Every migration can be run again without failing. The owner re-runs files by hand, so this matters. |
 | `./run.sh api` | supabase-js calls made the way `src/lib/api.ts` makes them, through PostgREST (row-level security, grants, RPCs). Ends with `ALL PASSED`. |
