@@ -30,7 +30,9 @@ owner has to run each file by hand (README → "One-time setup").
   AI app's OAuth client id (Supabase's tokens do carry `client_id`). An earlier
   NULL report was an older row. The `X-Phantom-Via` header fallback (value
   `ai-app`) is also deployed as a backup; both the SQL and `mcp` are current.
-- **Not verified yet**: ChatGPT (the steps shown in the app are from memory).
+- **Not verified yet**: ChatGPT. The owner has free ChatGPT, which can't add
+  connectors that make changes, so it's untested; the steps in the app (now
+  saying a paid plan is needed) are from memory. Ask a friend on Plus to try it.
 
 **Lift tracker and routine editing** (`20261221000000_lifts.sql`)
 - `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
