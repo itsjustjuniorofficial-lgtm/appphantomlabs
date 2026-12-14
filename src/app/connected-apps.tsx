@@ -69,6 +69,7 @@ export default function ConnectedApps() {
 
       <SectionLabel>Claude</SectionLabel>
       <Card style={{ gap: space.sm }}>
+        <Text style={type.small}>Works on free Claude accounts too (they can add one custom connector).</Text>
         <Step n={1} text="On claude.ai or Claude Desktop: Customize → Connectors → + Add → Add custom connector." />
         <Step n={2} text="Name it Phantom Labs and paste the address above. Tap Add, then Connect." />
         <Step n={3} text="Log in to Phantom Labs on the page that opens and tap Allow." />
@@ -76,6 +77,7 @@ export default function ConnectedApps() {
 
       <SectionLabel>ChatGPT</SectionLabel>
       <Card style={{ gap: space.sm }}>
+        <Text style={type.small}>Needs a paid ChatGPT plan (Plus or higher). Free ChatGPT can’t add connectors like this one. Set it up on the website.</Text>
         <Step n={1} text="On chatgpt.com, open Settings → Apps and turn on Developer mode (under Advanced)." />
         <Step n={2} text="Create a new app or connector, name it Phantom Labs, paste the address above and pick OAuth to sign in." />
         <Step n={3} text="Log in to Phantom Labs on the page that opens and tap Allow." />
