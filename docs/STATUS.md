@@ -73,6 +73,12 @@ owner has to run each file by hand (README → "One-time setup").
     TestFlight build carefully.
   - After the first `npx testflight`, `app.json` gets an EAS project ID. Make
     sure it's committed.
+- **Custom domain:** the owner wants one. The website workflow reads the base
+  path from `actions/configure-pages`, so a custom domain set in Settings →
+  Pages just works after a rebuild. `docs/DOMAIN.md` has the owner's steps.
+  The domain hasn't been picked or bought yet. Once it's live:
+  - Update the website URL in `CLAUDE.md` and `README.md`.
+  - Update Supabase Auth's Site URL.
 - **Open question:** how to help new users find their way around (tour,
   checklist, tips). See "Next up".
 

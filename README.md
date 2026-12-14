@@ -11,6 +11,7 @@ iPhone, Android and the web.
 ## Try it
 
 On iPhone: see [docs/IPHONE.md](docs/IPHONE.md) (TestFlight, no Mac needed).
+Own domain: see [docs/DOMAIN.md](docs/DOMAIN.md).
 
 Website: https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
 (rebuilt automatically on every push by `.github/workflows/website.yml`; turn

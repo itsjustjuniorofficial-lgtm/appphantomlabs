@@ -1,5 +1,6 @@
 # Builds the web version of the app and publishes it on GitHub Pages.
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# Custom domain: see docs/DOMAIN.md (no code change needed).
 name: Website
 
 on:
@@ -26,11 +27,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Tells the build where the site lives: "/appphantomlabs" on github.io,
+      # or "" (the root) once a custom domain is set in Settings → Pages.
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Build the website
         run: npx expo export --platform web
         env:
           CI: 1
-          EXPO_BASE_URL: /${{ github.event.repository.name }}
+          EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}
       - name: Let every page link open the app
         run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
