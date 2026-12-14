@@ -33,15 +33,20 @@ as $$
 $$;
 
 -- ─────────────────────────── "via an AI app" label ─────────────────────────
--- A login made through the connector carries the AI app's OAuth client id in
--- its token. The app's own logins don't, so this is null for them. Set by the
--- database, so nobody can fake it or hide it.
+-- Non-null when the request came through the connector: the AI app's OAuth
+-- client id if the login token carries one, otherwise the X-Phantom-Via header
+-- the connector sends with every call. The app sends neither, so this is null
+-- for it. The trigger below always overwrites the column, so a client can't
+-- hide the label on its own (it could only label its own posts "via AI").
 create or replace function public.request_client()
 returns text
 language sql
 stable
 as $$
-  select nullif(auth.jwt() ->> 'client_id', '');
+  select coalesce(
+    nullif(auth.jwt() ->> 'client_id', ''),
+    nullif(nullif(current_setting('request.headers', true), '')::json ->> 'x-phantom-via', '')
+  );
 $$;
 
 alter table public.messages add column if not exists via text;

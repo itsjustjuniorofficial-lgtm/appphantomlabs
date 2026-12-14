@@ -233,8 +233,12 @@ function claims(token: string): Record<string, unknown> {
 
 /** Checks the token with Supabase Auth, then loads the person as themselves. */
 async function signIn(token: string): Promise<Me | 'invalid' | 'no-profile'> {
+  const tokenClaims = claims(token);
+  const clientId = typeof tokenClaims.client_id === 'string' ? tokenClaims.client_id : null;
   const db = createClient(SUPABASE_URL, ANON_KEY, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    // X-Phantom-Via lets the database stamp chat messages and check-offs "via AI"
+    // (public.request_client) even when the token has no client_id.
+    global: { headers: { Authorization: `Bearer ${token}`, 'X-Phantom-Via': clientId ?? 'ai-app' } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const { data, error } = await db.auth.getUser(token);
@@ -246,7 +250,6 @@ async function signIn(token: string): Promise<Me | 'invalid' | 'no-profile'> {
     db.rpc('plan_level', { p_user: id }),
   ]);
   if (!profile.data) return 'no-profile';
-  const clientId = claims(token).client_id;
   return {
     db,
     id,
@@ -257,7 +260,7 @@ async function signIn(token: string): Promise<Me | 'invalid' | 'no-profile'> {
     age: ageFrom(priv.data?.birthdate),
     // No plans SQL yet = everything unlocked, like the app.
     level: level.error ? 3 : Number(level.data ?? 0),
-    clientId: typeof clientId === 'string' ? clientId : null,
+    clientId,
   };
 }
 
