@@ -10,6 +10,8 @@ iPhone, Android and the web.
 
 ## Try it
 
+On iPhone: see [docs/IPHONE.md](docs/IPHONE.md) (TestFlight, no Mac needed).
+
 Website: https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
 (rebuilt automatically on every push by `.github/workflows/website.yml`; turn
 it on once in the repo's Settings → Pages → Source: "GitHub Actions").
@@ -155,10 +157,12 @@ in the app or share it.
 8. New query again: paste `supabase/migrations/20261219000000_social.sql`
    and click **Run**. It adds friends, the streak freeze, badges and progress
    photos. Until it's run, those parts of the app say so and the rest works.
-9. New query again: paste `supabase/migrations/20261220000000_plans.sql` and
-   click **Run**. It turns on plans: everyone gets a 7-day free trial (people
-   who already have accounts get theirs starting the moment you run it), then
-   drops to Free. Until it's run, everything stays unlocked.
+9. **Skip this one until you're ready to charge.**
+   `supabase/migrations/20261220000000_plans.sql` turns on plans: everyone
+   gets a 7-day free trial (people who already have accounts get theirs
+   starting the moment you run it), then drops to Free. Until it's run, the
+   app is in "Early access" with everything unlocked. Steps 10 and up don't
+   need it.
 10. New query again: paste `supabase/migrations/20261221000000_lifts.sql` and
    click **Run**. It adds the lift tracker and lets people edit their own
    workout routine. Until it's run, those two say so and the rest works.

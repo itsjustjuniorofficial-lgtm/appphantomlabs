@@ -20,7 +20,9 @@ the owner's Supabase setup steps.
   Backend: Supabase (Postgres + RLS, Storage, Edge Functions: `coach` and `mcp`).
 - Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
-  There's no phone build yet (no `eas.json`).
+  iPhone: `eas.json` is set up and `docs/IPHONE.md` has the TestFlight steps,
+  but no native build has been made yet. Four of the owner's friends use the
+  live app, so treat live data with care.
 - The owner isn't a programmer. Explain things in plain words, give exact
   click-by-click steps for anything they do in the Supabase dashboard, and
   ask before big product decisions.

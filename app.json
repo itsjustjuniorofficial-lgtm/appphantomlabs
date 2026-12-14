@@ -15,7 +15,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.phantomlabs.app"
+      "bundleIdentifier": "com.phantomlabs.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.phantomlabs.app",
@@ -36,8 +39,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Phantom Labs uses your photos so you can choose a profile picture.",
-          "cameraPermission": "Phantom Labs uses the camera so you can snap a photo to prove a habit (like being at the gym) and earn XP."
+          "photosPermission": "Phantom Labs uses your photos so you can choose a profile picture and add progress photos.",
+          "cameraPermission": "Phantom Labs uses the camera so you can snap a photo to prove a habit or workout and take progress photos.",
+          "microphonePermission": false
         }
       ],
       [
