@@ -19,6 +19,7 @@ import {
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
 import { FriendsToday } from '../../components/FriendsToday';
 import { GettingStarted } from '../../components/GettingStarted';
+import { InviteWelcome } from '../../components/Invite';
 import { PlanBanner } from '../../components/Locked';
 import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { tipOfTheDay } from '../../lib/coachTalk';
@@ -121,6 +122,8 @@ export default function Track() {
             </Text>
           </View>
         ) : null}
+
+        <InviteWelcome />
 
         <GettingStarted
           onAddHabit={() => {

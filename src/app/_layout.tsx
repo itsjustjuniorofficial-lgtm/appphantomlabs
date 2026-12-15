@@ -52,6 +52,7 @@ function RootNavigator() {
         <Stack.Screen name="oauth/consent" />
         {/* Open signed in or out. In a folder: a top-level route could become the screen a signed-out visitor lands on. */}
         <Stack.Screen name="legal/privacy" />
+        <Stack.Screen name="invite/[username]" />
         <Stack.Protected guard={stage === 'signed-out'}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>

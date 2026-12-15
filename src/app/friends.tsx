@@ -1,3 +1,4 @@
+import { InviteButton } from '../components/Invite';
 import { Ionicons } from '@expo/vector-icons';
 import { LockedScreen } from '../components/Locked';
 import { router, useFocusEffect } from 'expo-router';
@@ -109,6 +110,8 @@ function FriendsScreenUnlocked() {
           Your username is <Text style={{ color: colors.text, fontWeight: '700' }}>@{user?.username}</Text>. Friends see your weekly XP and streak;
           nothing else.
         </Text>
+        <Text style={[type.small, { marginTop: space.sm }]}>Not on Phantom Labs yet? Send them your link: when they join, you’re friends and you both get +50 XP.</Text>
+        <InviteButton variant="ghost" />
       </Card>
 
       {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}

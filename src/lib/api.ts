@@ -1024,3 +1024,21 @@ export async function modUnban(userId: string) {
   const { error } = await supabase.rpc('mod_unban', { p_user: userId });
   fail(error);
 }
+
+export type InviteResult = 'joined' | 'friends' | 'already' | 'not-found' | 'self' | 'blocked' | 'limit' | 'locked';
+
+/** Accept a friend's invite: you become friends (and maybe both get XP). */
+export async function acceptInvite(username: string): Promise<InviteResult> {
+  const { data, error } = await supabase.rpc('accept_invite', { p_username: username });
+  if (error && /accept_invite|schema cache|does not exist/i.test(error.message)) {
+    throw new ApiError('Invites aren’t switched on yet. Run the invites SQL file in Supabase (see the README).');
+  }
+  fail(error);
+  return data as InviteResult;
+}
+
+/** How many people joined with your link. 0 (never throws) if the SQL isn't run. */
+export async function invitesJoined(me: string): Promise<number> {
+  const { count, error } = await supabase.from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', me);
+  return error ? 0 : (count ?? 0);
+}

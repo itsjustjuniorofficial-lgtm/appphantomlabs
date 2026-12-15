@@ -9,6 +9,26 @@ Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
+**Invite links** (`20261224000000_invites.sql`, README step 13; owner asked 2026-12-15)
+- **The owner has to run the SQL file** (step 13, after step 12). Until
+  then the "Add friend" button on an invite says "run the invites SQL".
+- `<website>/invite/<username>` (`src/app/invite/[username].tsx`, outside the
+  guards). Signed out: saves the inviter on the device (`lib/invite.ts`),
+  "Join" → sign-in (shows "@x invited you"). After the check-in, Track shows
+  `InviteWelcome` ("Add friend" / "No thanks"). Signed in: the link page adds
+  them right away.
+- `accept_invite()`: makes an accepted friendship (sharing the link is the
+  inviter's yes; blocks respected). XP +50 each only for a new account (made
+  in the last 14 days, after the inviter's, with a check-in), once per
+  account, max 10 rewarded invites per inviter. With plans on and no friends
+  feature, it returns 'locked' (XP still counts, no friendship).
+- Share: "Invite friends" on the You tab (with "N friends joined"), the
+  Friends page, and Track's Friends today when you have no friends yet. Web
+  uses the share sheet if there is one, else copies the link. The link uses
+  the page's own address on the web; the phone app uses `WEBSITE_URL` in
+  `lib/invite.ts` (**update it with the custom domain**).
+- Tests: `db/test11-invites.sql`, web `invite.js`.
+
 **Friends, safety, getting started and Gym drop-downs** (`20261223000000_friends_safety.sql`, README step 12; owner asked 2026-12-15)
 - **Live:** the owner ran the SQL (step 12) and made themselves a
   moderator (2026-12-15), and posted the update in Community. `feature_ok()`
@@ -106,7 +126,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
     AI coach has always used the offline replies, and the face check shows
     "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
     safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
-    `coach` (README step 13). The owner is under 18, so a parent has to
+    `coach` (README step 14). The owner is under 18, so a parent has to
     open the Anthropic Console account and paste the key into Supabase.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).
@@ -260,7 +280,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - **Custom domain:** the owner wants one. The website workflow reads the base
   path from `actions/configure-pages`, so a custom domain set in Settings →
   Pages just works after a rebuild. `docs/DOMAIN.md` has the owner's steps.
-  The domain hasn't been picked or bought yet. Once it's live:
+  The domain hasn't been picked or bought yet. Once it's live (also update
+  `WEBSITE_URL` in `src/lib/invite.ts`):
   - Update the website URL in `CLAUDE.md` and `README.md`.
   - Update Supabase Auth's Site URL.
 - **Helping new users:** the app tour and the Getting started card are done.

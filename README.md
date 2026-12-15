@@ -66,6 +66,11 @@ Also:
   what each friend did today, their streak and 🤝 days in a row you've both
   been active; **Nudge** a friend who hasn't done anything yet (once a day;
   they see it on their Track screen, not as a phone notification).
+- **Invite friends** (You tab, Friends page, and Track when you have no
+  friends yet): shares `<website>/invite/<username>` (on a computer it copies
+  it). Opening the link signed out leads to sign-up; after the check-in,
+  Track asks "Add @them as a friend?" (+50 XP each for a new account, up to
+  10 per inviter). Signed in, the link page adds them right away.
 - **Getting started** card on Track: add a habit, check one off, finish a
   workout, add a friend, say hi in Community, ask the coach. Goes away when
   it's done or hidden.
@@ -192,7 +197,12 @@ in the app or share it.
    together), emoji reactions in Community, blocking people, and the
    moderator tools (see [Moderators](#moderators)). Until it's run, those
    parts stay hidden or say so, and the rest works.
-13. **AI coach** (optional; without it the coach answers from its library):
+13. New query again: paste `supabase/migrations/20261224000000_invites.sql`
+   and click **Run** (after step 12). It turns on invite links: when someone
+   joins with a friend's link and taps **Add friend**, they're friends right
+   away, and a new account gets +50 XP for both (up to 10 friends per
+   person). Until it's run, the invite card says so.
+14. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -207,12 +217,12 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-14. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+15. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
-15. **Claude & ChatGPT connector** (optional): see
+16. **Claude & ChatGPT connector** (optional): see
    [Connect to Claude or ChatGPT](#connect-to-claude-or-chatgpt).
 
 ### Moderators

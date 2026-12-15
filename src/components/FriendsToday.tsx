@@ -6,7 +6,8 @@ import { dayKey } from '../lib/dates';
 import { tapFeel } from '../lib/feel';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
-import { Avatar, SectionLabel } from './ui';
+import { InviteButton } from './Invite';
+import { Avatar, Card, SectionLabel } from './ui';
 
 /**
  * Track tab: nudges your friends sent you, and a row of your friends with
@@ -119,6 +120,12 @@ export function FriendsToday() {
           </Text>
           {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
         </>
+      ) : friends ? (
+        <Card style={{ gap: space.sm }}>
+          <Text style={type.heading}>Better with friends</Text>
+          <Text style={type.small}>See what your friends get done every day and keep a streak going together. When a friend joins with your link, you both get +50 XP.</Text>
+          <InviteButton />
+        </Card>
       ) : null}
     </>
   );

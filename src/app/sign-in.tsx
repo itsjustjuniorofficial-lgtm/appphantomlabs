@@ -6,6 +6,7 @@ import { ageBlock, BirthdayInput, cleanUsername, Field, parseBirthdate } from '.
 import { Button, Segmented } from '../components/ui';
 import { NOT_CONFIRMED, resendConfirmation, sendPasswordReset } from '../lib/api';
 import { ageOn } from '../lib/dates';
+import { pendingInvite } from '../lib/invite';
 import { errorText, useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
 import { MIN_AGE } from '../lib/types';
@@ -25,12 +26,14 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [invitedBy, setInvitedBy] = useState<string | null>(null);
 
   useEffect(() => {
     ageBlock
       .get()
       .then(setBlocked)
       .catch(() => {});
+    pendingInvite().then(setInvitedBy);
   }, []);
 
   const handle = cleanUsername(username);
@@ -91,6 +94,9 @@ export default function SignIn() {
             </View>
             <Text style={[type.display, { fontSize: 34 }]}>Phantom Labs</Text>
             <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>Build better habits. Earn XP. Climb the ranks.</Text>
+            {invitedBy ? (
+              <Text style={[type.body, { color: colors.accent, textAlign: 'center' }]}>👻 @{invitedBy} invited you. Sign up to join them.</Text>
+            ) : null}
           </View>
 
           <View style={{ gap: space.md }}>

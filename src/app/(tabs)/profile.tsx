@@ -5,6 +5,7 @@ import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text
 import { BadgeGrid } from '../../components/Badges';
 import { LockBadge } from '../../components/Locked';
 import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/access';
+import { InviteButton } from '../../components/Invite';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
@@ -192,6 +193,7 @@ export default function Profile() {
         />
       </View>
 
+      {can('ranks') ? <InviteButton variant="ghost" showCount /> : null}
       <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
 
       <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{`${badges.length}/${BADGES.length}`}</Text>}>Badges</SectionLabel>

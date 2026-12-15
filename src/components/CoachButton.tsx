@@ -16,7 +16,7 @@ export function CoachButton() {
   const insets = useSafeAreaInsets();
   const { quest, can } = useStore();
   // Free has no coach (no AI, no quests).
-  if (HIDDEN.includes(pathname) || !can('quests')) return null;
+  if (HIDDEN.includes(pathname) || pathname.startsWith('/invite/') || !can('quests')) return null;
 
   const onTabs = TAB_PATHS.includes(pathname);
   const tabBar = onTabs ? (Platform.OS === 'web' ? 62 : 49 + insets.bottom) : insets.bottom;
