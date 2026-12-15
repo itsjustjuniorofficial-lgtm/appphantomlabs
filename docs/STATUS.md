@@ -286,6 +286,20 @@ where it says "no SQL". The owner has to run each file by hand (README →
   - Update Supabase Auth's Site URL.
 - **Helping new users:** the app tour and the Getting started card are done.
 
+## Privacy clean-up of the code history (2026-12-15)
+
+- With the owner's OK, the history of `claude/stoic-cerf-gl2j4z` was
+  rewritten (git filter-repo) and force-pushed: old sign-up placeholders
+  with the owner's name/handle were replaced with "Phantom"/"og.phantom" in
+  every commit, and `docs/screenshots` (which showed them, and the owner's
+  age) was removed from all history. Every commit hash changed; the code
+  itself is the same.
+- Still open: the old branch `claude/happy-darwin-ulahgl` on GitHub has the
+  pre-rewrite history (it shares no commits with the main branch). Delete it
+  if the owner agrees. GitHub can also still show old commits by their exact
+  hash until GitHub Support purges its cache (owner sends the request).
+- Don't add screenshots of real accounts to the repo; use test data.
+
 ## Not confirmed with the owner
 
 - **Which SQL files has the owner actually run on the live Supabase?** The
