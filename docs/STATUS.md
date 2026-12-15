@@ -10,10 +10,12 @@ where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
 **Friends, safety, getting started and Gym drop-downs** (`20261223000000_friends_safety.sql`, README step 12; owner asked 2026-12-15)
-- **The owner still has to run the SQL file** (step 12). Until then: no
-  Friends today card, no reactions, Block says "run the SQL file", and the
-  rest works. `feature_ok()` in it treats a missing `has_feature` (plans.sql
-  not run) as "allowed", so it's safe in Early access.
+- **Live:** the owner ran the SQL (step 12) and made themselves a
+  moderator (2026-12-15), and posted the update in Community. `feature_ok()`
+  treats a missing `has_feature` (plans.sql not run) as "allowed", so it
+  works in Early access.
+- Community posts max out at 500 characters (emoji count as 2). Keep update
+  drafts for the owner well under that.
 - Friends today on Track (`components/FriendsToday.tsx`, `friends_today()`):
   each friend's habits done today, 💪 if they worked out, their streak and
   🤝 days in a row you've both been active (`streak_together`). A **Nudge**
@@ -30,8 +32,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - Moderators (`moderators`, `mod_queue`, `mod_act`, `community_bans`,
   `moderation_log`): You → Community reports (only shown to moderators).
   Remove / Keep / Ban; banned people can't post (trigger). README
-  "Moderators" has the SQL to make someone one. **Ask the owner to make
-  themselves a moderator** (they run it with their own username; don't put it
+  "Moderators" has the SQL to make someone one (never put a real username
   in the repo).
 - Privacy policy at `/legal/privacy` (in a folder on purpose: a top-level
   `privacy` route became the screen signed-out visitors landed on). Linked on
