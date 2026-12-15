@@ -295,9 +295,11 @@ where it says "no SQL". The owner has to run each file by hand (README →
   age) was removed from all history. Every commit hash changed; the code
   itself is the same.
 - Still open: the old branch `claude/happy-darwin-ulahgl` on GitHub has the
-  pre-rewrite history (it shares no commits with the main branch). Delete it
-  if the owner agrees. GitHub can also still show old commits by their exact
-  hash until GitHub Support purges its cache (owner sends the request).
+  pre-rewrite history (it shares no commits with the main branch). The owner
+  agreed to delete it, but a coding session can't (it may only push to the
+  main branch), so the owner deletes it on github.com → Branches → trash
+  icon. After that, the owner asks GitHub Support to purge cached old
+  commits (a request text was given in chat; it names no personal details).
 - Don't add screenshots of real accounts to the repo; use test data.
 
 ## Not confirmed with the owner
