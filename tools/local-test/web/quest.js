@@ -18,6 +18,8 @@ const log = (...a) => console.log(...a);
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage();
+  // The first-time tour pop-up: these scripts skip it (tour.js tests it).
+  await p.addLocatorHandler(p.getByText('Welcome to Phantom Labs', { exact: true }), async () => { await p.getByText('I’ll explore on my own', { exact: true }).click(); });
   const badgePopups = [];
   await p.addLocatorHandler(p.getByText('Badge unlocked', { exact: true }), async () => {
     badgePopups.push(await p.locator('text=Badge unlocked').locator('xpath=following-sibling::*[1]').innerText().catch(() => '?'));

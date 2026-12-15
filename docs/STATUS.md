@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-14. Update this file at the end of every session:
+_Last updated: 2026-12-15. Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,25 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**App tour** (no SQL; owner asked 2026-12-15)
+- `src/components/Tour.tsx` (mounted in the root layout next to
+  Celebrations) + `src/lib/tour.ts` (the cards, `tourStepsFor(can)`,
+  `startTour()`).
+- First time someone is on a tab after their check-in: a pop-up, "Show me
+  around" / "I'll explore on my own". Either answer marks it seen
+  (AsyncStorage `phantom.tourSeen.<userId>`: once per account per device, so
+  the 4 existing users see it once too, and again on a new phone).
+- The tour: 7 cards (Track, My Plan, Ranks, Community, You, the coach
+  button, Sunday check-in). Each card opens its tab behind a dimmed screen
+  and points at the tab; the coach card rings the ghost button. Back, Next,
+  Skip. Cards for features the person's plan lacks are skipped (Free sees 4).
+- Replay: You tab → **App tutorial**.
+- Doesn't mention routine editing (owner's rule) or any looks score.
+- Tests: `unit/tour.test.ts`, web `tour.js`; the other web scripts dismiss
+  the pop-up with a locator handler.
+- This answers the "helping new users find their way" question below. The
+  "Getting started" checklist idea is still open.
 
 **Looks glow-up round** (no SQL; owner asked 2026-12-14)
 - Check-in (`src/lib/coach.ts`, only when Looks is picked): how far they
@@ -200,8 +219,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
   The domain hasn't been picked or bought yet. Once it's live:
   - Update the website URL in `CLAUDE.md` and `README.md`.
   - Update Supabase Auth's Site URL.
-- **Open question:** how to help new users find their way around (tour,
-  checklist, tips). See "Next up".
+- **Helping new users:** the app tour is done (see Done). A "Getting
+  started" checklist is still an idea; see "Next up".
 
 ## Not confirmed with the owner
 
@@ -218,12 +237,10 @@ where it says "no SQL". The owner has to run each file by hand (README →
 
 ## Next up (owner's ideas, not started)
 
-**Helping new users find everything** (proposed, waiting on the owner):
+**Helping new users find everything** (the tour is done; the checklist is still an idea):
 - A "Getting started" checklist card on Home that teaches by doing: check off
   a habit, open your gym plan, finish a workout, say hi in Community, add a
   friend, ask the coach. It disappears when done.
-- A short 3–4 card welcome tour after the first check-in, explaining the tabs
-  and XP.
 
 **Before a public App Store release:** a privacy policy page, a "block user"
 option in community chat (Apple requires it for apps with user posts), and
@@ -314,3 +331,6 @@ the winner.
 - `Button` and `Chip` have `accessibilityRole="button"`; the web tests find
   them by role.
 - On web, SVG `<Text>` needs an explicit `fontFamily`; the recap card does this.
+- `web/looks.js` "detail shown" depends on the weekday: it expects today's
+  workout to train chest. On a lower-body day it prints `false false`; not a
+  bug. Worth making the test pick the muscle from today's workout.

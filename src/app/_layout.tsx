@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Celebrations } from '../components/Celebration';
 import { CoachButton } from '../components/CoachButton';
+import { Tour } from '../components/Tour';
 import { Button } from '../components/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNotificationRouting } from '../lib/notifications';
@@ -83,6 +84,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       {ready && checkIn ? <CoachButton /> : null}
+      {ready && checkIn ? <Tour /> : null}
       {ready && checkIn ? <Celebrations /> : null}
     </View>
   );

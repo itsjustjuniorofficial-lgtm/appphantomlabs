@@ -39,6 +39,12 @@ open it in a browser.
 
 Also:
 
+- **App tour**: the first time someone lands in the app (after their
+  check-in), a pop-up asks "Show me around" or "I'll explore on my own". The
+  tour is one card per tab (and the coach button), each pointing at its tab
+  while that tab is open behind it. Shown once per account on each device;
+  replay it from the You tab → **App tutorial** (`src/components/Tour.tsx`,
+  `src/lib/tour.ts`).
 - **Phantom Coach button** on every screen (gold dot = quest waiting).
   **Just talk**: a real AI coach (Claude, through the `coach` Supabase Edge
   Function) that knows your plan, bedtime, today's workout, habits, goals,

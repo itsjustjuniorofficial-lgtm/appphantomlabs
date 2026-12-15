@@ -11,11 +11,11 @@ cd tools/local-test
 
 | Command | What it checks |
 | --- | --- |
-| `./run.sh unit` | Pure TypeScript logic: plan builder, diet macros and food list, cardio, streaks, lifts and routine edits, looks (color season, scents, glow-up plan, tan tips, picks), coach replies, chat filter. App code is bundled with React Native / Expo / Supabase stubbed out. |
+| `./run.sh unit` | Pure TypeScript logic: plan builder, diet macros and food list, cardio, streaks, lifts and routine edits, looks (color season, scents, glow-up plan, tan tips, picks), the tour's cards, coach replies, chat filter. App code is bundled with React Native / Expo / Supabase stubbed out. |
 | `./run.sh db` | Each `db/test*.sql` on a fresh database. The output lines say what to expect, e.g. `levels T F B P (3 0 1 2): 3 0 1 2`, or `(error):` followed by the error. |
 | `./run.sh migrations-twice` | Every migration can be run again without failing. The owner re-runs files by hand, so this matters. |
 | `./run.sh api` | supabase-js calls made the way `src/lib/api.ts` makes them, through PostgREST (row-level security, grants, RPCs). Ends with `ALL PASSED`. |
-| `./run.sh web <name>` | Drives the real web build in Chromium: `daily`, `social`, `coach`, `looks`, `quest`, `plans`, `lifts`. Each prints `label: true …` lines (every value should be `true`) and ends with `ERRORS: none`. `daily` also expects two mocked 429/404 console errors. Screenshots go to `out/`. |
+| `./run.sh web <name>` | Drives the real web build in Chromium: `daily`, `social`, `coach`, `looks`, `quest`, `plans`, `lifts`, `tour`. The others skip the first-time tour pop-up; `tour` tests it. Each prints `label: true …` lines (every value should be `true`) and ends with `ERRORS: none`. `daily` also expects two mocked 429/404 console errors. Screenshots go to `out/`. |
 | `coach-fn/run.sh` | The AI coach Edge Function under Deno, with Supabase auth and the Anthropic API mocked (no keys, no network). Covers chat and the face check (no-score filter, size limits, refunds). |
 | `./run.sh stop` | Stops PostgREST and the web server. |
 

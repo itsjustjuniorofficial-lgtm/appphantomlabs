@@ -16,6 +16,7 @@ import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, sche
 import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
+import { startTour } from '../../lib/tour';
 import type { CheckIn } from '../../lib/types';
 
 /** Everything about you, so you can look back on how far you've come. */
@@ -319,6 +320,7 @@ export default function Profile() {
         ))}
       </Card>
 
+      <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
       <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
       <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
       <Pressable onPress={doDelete} style={{ alignSelf: 'center', padding: space.sm }}>
