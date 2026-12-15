@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-15. Update this file at the end of every session:
+_Last updated: 2026-12-15 (friends & safety round). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,49 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Friends, safety, getting started and Gym drop-downs** (`20261223000000_friends_safety.sql`, README step 12; owner asked 2026-12-15)
+- **The owner still has to run the SQL file** (step 12). Until then: no
+  Friends today card, no reactions, Block says "run the SQL file", and the
+  rest works. `feature_ok()` in it treats a missing `has_feature` (plans.sql
+  not run) as "allowed", so it's safe in Early access.
+- Friends today on Track (`components/FriendsToday.tsx`, `friends_today()`):
+  each friend's habits done today, 💪 if they worked out, their streak and
+  🤝 days in a row you've both been active (`streak_together`). A **Nudge**
+  button for friends with nothing done today (once a day per friend,
+  `nudge_friend`). Nudges show as a banner on the friend's Track ("Got it"
+  clears it). In-app only: the website can't send phone notifications.
+  Gated by `ranks` like friends.
+- Community: tap a message → 🔥 💪 😂 👻 reactions, Report, Block. Reaction
+  chips with counts under messages (refreshed every 20 s). Hold still reports.
+- Block (`blocks`, `block_user`): hides their messages (a RESTRICTIVE policy,
+  so it survives plans.sql re-creating the messages policy), removes the
+  friendship and stops new requests. Also on profiles; You → Blocked people
+  to unblock.
+- Moderators (`moderators`, `mod_queue`, `mod_act`, `community_bans`,
+  `moderation_log`): You → Community reports (only shown to moderators).
+  Remove / Keep / Ban; banned people can't post (trigger). README
+  "Moderators" has the SQL to make someone one. **Ask the owner to make
+  themselves a moderator** (they run it with their own username; don't put it
+  in the repo).
+- Privacy policy at `/legal/privacy` (in a folder on purpose: a top-level
+  `privacy` route became the screen signed-out visitors landed on). Linked on
+  sign-in and the You tab. `SUPPORT_EMAIL` in it is empty: the owner needs a
+  support email (not their personal one), and an adult should read it over
+  before an App Store release.
+- Getting started card on Track (`components/GettingStarted.tsx`,
+  `lib/checklist.ts`): add a habit, check one off, finish a workout, add a
+  friend, say hi in Community, ask the coach (flag set when a coach message
+  is sent). Steps the plan lacks are skipped. Hide link; gone when done. No
+  routine-editing mention.
+- Gym page: every section is a drop-down (`components/Dropdown.tsx`), Today
+  open by default, open state remembered while the app is open. The body
+  map moved into Muscle ranks. New **Your progress** drop-down
+  (`components/Charts.tsx`, `lib/charts.ts`): workouts per week (8 weeks),
+  a line per lift logged on 2+ days, habits per week. Tap a bar/point to
+  read it.
+- Tests: `db/test10-friends-safety.sql`, `unit/progress.test.ts`, web
+  `friends.js`; `looks.js` and `lifts.js` open the drop-downs first.
 
 **App tour** (no SQL; owner asked 2026-12-15)
 - `src/components/Tour.tsx` (mounted in the root layout next to
@@ -25,8 +68,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - Doesn't mention routine editing (owner's rule) or any looks score.
 - Tests: `unit/tour.test.ts`, web `tour.js`; the other web scripts dismiss
   the pop-up with a locator handler.
-- This answers the "helping new users find their way" question below. The
-  "Getting started" checklist idea is still open.
+- Together with the Getting started card (above), this answers "helping
+  new users find their way".
 
 **Looks glow-up round** (no SQL; owner asked 2026-12-14)
 - Check-in (`src/lib/coach.ts`, only when Looks is picked): how far they
@@ -62,7 +105,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
     AI coach has always used the offline replies, and the face check shows
     "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
     safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
-    `coach` (README step 12). The owner is under 18, so a parent has to
+    `coach` (README step 13). The owner is under 18, so a parent has to
     open the Anthropic Console account and paste the key into Supabase.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).
@@ -219,8 +262,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
   The domain hasn't been picked or bought yet. Once it's live:
   - Update the website URL in `CLAUDE.md` and `README.md`.
   - Update Supabase Auth's Site URL.
-- **Helping new users:** the app tour is done (see Done). A "Getting
-  started" checklist is still an idea; see "Next up".
+- **Helping new users:** the app tour and the Getting started card are done.
 
 ## Not confirmed with the owner
 
@@ -237,14 +279,9 @@ where it says "no SQL". The owner has to run each file by hand (README →
 
 ## Next up (owner's ideas, not started)
 
-**Helping new users find everything** (the tour is done; the checklist is still an idea):
-- A "Getting started" checklist card on Home that teaches by doing: check off
-  a habit, open your gym plan, finish a workout, say hi in Community, add a
-  friend, ask the coach. It disappears when done.
-
-**Before a public App Store release:** a privacy policy page, a "block user"
-option in community chat (Apple requires it for apps with user posts), and
-store screenshots. See `docs/IPHONE.md`.
+**Before a public App Store release:** a support email in the privacy
+policy (and an adult's read-through), and store screenshots. Block and
+reporting are done. See `docs/IPHONE.md`.
 
 **Paused (owner said a couple of weeks):**
 
@@ -279,7 +316,6 @@ the winner.
 
 **Other planned work**
 - Body photo feedback (18+ only, no score): the face check is done; see README "Not done yet".
-- A moderator screen for `message_reports`.
 - An AI check of proof photos.
 - Sign in with Apple/Google.
 

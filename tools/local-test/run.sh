@@ -3,7 +3,7 @@
 #   ./run.sh unit                 TypeScript unit tests (plan builder, streaks, lifts, coach talk, moderation)
 #   ./run.sh db                   SQL tests against a fresh database each (read the output: every line says what to expect)
 #   ./run.sh api                  supabase-js calls through PostgREST, as the app makes them
-#   ./run.sh web <name>           Playwright drive of the real web build (daily social coach looks quest plans lifts)
+#   ./run.sh web <name>           Playwright drive of the real web build (daily social coach looks quest plans lifts tour friends)
 #   ./run.sh migrations-twice     every migration file must be safe to run again
 #   ./run.sh stop                 stop PostgREST and the web server
 set -e
@@ -27,7 +27,7 @@ case "$1" in
     echo "insert into auth.users(id,email) values ('11111111-1111-1111-1111-111111111111','a@t.test'),('33333333-3333-3333-3333-333333333333','c@t.test')" | sql
     start_api; node api/api.test.mjs | grep -E "FAIL|ALL PASSED" ;;
   web)
-    [ -n "$2" ] || { echo "usage: ./run.sh web <daily|social|coach|looks|quest|plans|lifts|tour>"; exit 1; }
+    [ -n "$2" ] || { echo "usage: ./run.sh web <daily|social|coach|looks|quest|plans|lifts|tour|friends>"; exit 1; }
     [ -d "$ROOT/dist" ] || { echo "Build first: (cd $ROOT && CI=1 npx expo export --platform web)"; exit 1; }
     bash db/reset.sh >/dev/null 2>&1
     echo "insert into auth.users(id,email) values ('55555555-5555-5555-5555-555555555555','ui@x.test')" | sql

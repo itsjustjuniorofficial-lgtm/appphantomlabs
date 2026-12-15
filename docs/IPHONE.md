@@ -105,10 +105,12 @@ The website keeps updating by itself on every push, like now.
 
 ## Before a public App Store release (later, not needed for TestFlight)
 
-These are not built yet; Claude can do them when you get here:
-- A **privacy policy** page (URL) and the App Store "privacy nutrition label".
-- **Block a user** in community chat. Apple requires apps with user posts to
-  have reporting (done), filtering (done) and blocking.
+Still to do; Claude can help when you get here:
+- **Privacy policy**: the page is done (`<website>/legal/privacy`). It still
+  needs a support email (not your personal one) and an adult to read it
+  over. Then fill in the App Store "privacy nutrition label".
+- Community safety for Apple (apps with user posts need all of these):
+  reporting (done), filtering (done), blocking (done) and moderators (done).
 - Screenshots, a description, keywords and an age rating (13+ with user
   chat).
 - In-app account deletion (done: Profile → Delete account).

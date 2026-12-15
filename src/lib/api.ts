@@ -810,3 +810,217 @@ export async function savePlan(plan: Plan) {
   liftsMissing(res.error);
   fail(res.error);
 }
+
+// ──────────────── Friends today, nudges, reactions, blocking, moderators ────────────────
+
+/** Friendly message when the friends & safety SQL file hasn't been run yet. */
+function safetyMissing(error: { message: string } | null) {
+  if (error && /friends_today|nudge|message_reactions|block|my_blocks|mod_|is_moderator|schema cache|does not exist/i.test(error.message)) {
+    throw new ApiError('This isn’t switched on yet. Run the friends & safety SQL file in Supabase (see the README).');
+  }
+}
+
+export type FriendToday = {
+  userId: string;
+  username: string;
+  name: string;
+  avatarUri?: string;
+  habitsDone: number;
+  workedOut: boolean;
+  streak: number;
+  /** Days in a row you were both active. */
+  together: number;
+  nudged: boolean;
+};
+
+/** Your friends today. Empty (never throws) if the SQL isn't run or friends are locked. */
+export async function friendsToday(day = dayKey()): Promise<FriendToday[]> {
+  const { data, error } = await supabase.rpc('friends_today', { p_day: day });
+  if (error) return [];
+  return (
+    (data ?? []) as {
+      user_id: string;
+      username: string;
+      display_name: string;
+      avatar_url: string | null;
+      habits_done: number;
+      worked_out: boolean;
+      streak: number;
+      together: number;
+      nudged: boolean;
+    }[]
+  ).map((r) => ({
+    userId: r.user_id,
+    username: r.username,
+    name: r.display_name,
+    avatarUri: r.avatar_url ?? undefined,
+    habitsDone: r.habits_done,
+    workedOut: r.worked_out,
+    streak: r.streak,
+    together: r.together,
+    nudged: r.nudged,
+  }));
+}
+
+export async function nudgeFriend(userId: string, day = dayKey()): Promise<'sent' | 'already' | 'not-friend'> {
+  const { data, error } = await supabase.rpc('nudge_friend', { p_user: userId, p_day: day });
+  safetyMissing(error);
+  fail(error);
+  return data as 'sent' | 'already' | 'not-friend';
+}
+
+export type Nudge = { id: string; fromUser: string; username: string; avatarUri?: string; ts: string };
+
+/** Nudges you haven't seen. Empty (never throws) if the SQL isn't run. */
+export async function myNudges(): Promise<Nudge[]> {
+  const { data, error } = await supabase.rpc('my_nudges');
+  if (error) return [];
+  return ((data ?? []) as { id: number; from_user: string; username: string; avatar_url: string | null; created_at: string }[]).map((r) => ({
+    id: String(r.id),
+    fromUser: r.from_user,
+    username: r.username,
+    avatarUri: r.avatar_url ?? undefined,
+    ts: r.created_at,
+  }));
+}
+
+export async function nudgesSeen() {
+  await supabase.rpc('nudges_seen');
+}
+
+export const REACTIONS = ['🔥', '💪', '😂', '👻'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+export type ReactionCount = { emoji: Reaction; count: number; mine: boolean };
+
+/** Reactions on these messages, by message id. Empty (never throws) if the SQL isn't run. */
+export async function loadReactions(messageIds: string[], me: string): Promise<Record<string, ReactionCount[]>> {
+  if (!messageIds.length) return {};
+  const { data, error } = await supabase
+    .from('message_reactions')
+    .select('message_id, user_id, emoji')
+    .in('message_id', messageIds.map(Number));
+  if (error) return {};
+  const out: Record<string, ReactionCount[]> = {};
+  for (const r of (data ?? []) as { message_id: number; user_id: string; emoji: Reaction }[]) {
+    const list = (out[String(r.message_id)] ??= []);
+    let c = list.find((x) => x.emoji === r.emoji);
+    if (!c) list.push((c = { emoji: r.emoji, count: 0, mine: false }));
+    c.count++;
+    if (r.user_id === me) c.mine = true;
+  }
+  for (const list of Object.values(out)) list.sort((a, b) => REACTIONS.indexOf(a.emoji) - REACTIONS.indexOf(b.emoji));
+  return out;
+}
+
+export async function setReaction(messageId: string, emoji: Reaction, on: boolean) {
+  const { error } = on
+    ? await supabase.from('message_reactions').insert({ message_id: Number(messageId), emoji })
+    : await supabase.from('message_reactions').delete().eq('message_id', Number(messageId)).eq('emoji', emoji);
+  if (error && /duplicate key/i.test(error.message)) return;
+  safetyMissing(error);
+  fail(error);
+}
+
+/** True if you've ever posted in Community (for the getting-started checklist). */
+export async function hasPosted(me: string): Promise<boolean> {
+  const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('user_id', me);
+  return (count ?? 0) > 0;
+}
+
+export async function blockUser(userId: string) {
+  const { error } = await supabase.rpc('block_user', { p_user: userId });
+  safetyMissing(error);
+  fail(error);
+}
+
+export async function unblockUser(userId: string) {
+  const { error } = await supabase.rpc('unblock_user', { p_user: userId });
+  safetyMissing(error);
+  fail(error);
+}
+
+export type BlockedPerson = { userId: string; username: string; avatarUri?: string };
+
+export async function myBlocks(): Promise<BlockedPerson[]> {
+  const { data, error } = await supabase.rpc('my_blocks');
+  safetyMissing(error);
+  fail(error);
+  return ((data ?? []) as { user_id: string; username: string; avatar_url: string | null }[]).map((r) => ({
+    userId: r.user_id,
+    username: r.username,
+    avatarUri: r.avatar_url ?? undefined,
+  }));
+}
+
+/** False (never throws) if you aren't one or the SQL isn't run. */
+export async function isModerator(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_moderator');
+  return !error && data === true;
+}
+
+export type ReportedMessage = {
+  messageId: string;
+  text: string;
+  authorId: string;
+  author: string;
+  postedAt: string;
+  hidden: boolean;
+  reports: number;
+  reasons: string[];
+  lastReport: string;
+  authorBanned: boolean;
+};
+
+export async function modQueue(): Promise<ReportedMessage[]> {
+  const { data, error } = await supabase.rpc('mod_queue');
+  safetyMissing(error);
+  fail(error);
+  return (
+    (data ?? []) as {
+      message_id: number;
+      body: string;
+      author_id: string;
+      author: string;
+      posted_at: string;
+      hidden: boolean;
+      reports: number;
+      reasons: string[];
+      last_report: string;
+      author_banned: boolean;
+    }[]
+  ).map((r) => ({
+    messageId: String(r.message_id),
+    text: r.body,
+    authorId: r.author_id,
+    author: r.author,
+    postedAt: r.posted_at,
+    hidden: r.hidden,
+    reports: r.reports,
+    reasons: r.reasons ?? [],
+    lastReport: r.last_report,
+    authorBanned: r.author_banned,
+  }));
+}
+
+export async function modAct(messageId: string, action: 'remove' | 'keep' | 'ban') {
+  const { error } = await supabase.rpc('mod_act', { p_message: Number(messageId), p_action: action });
+  fail(error);
+}
+
+export type BannedPerson = { userId: string; username: string; bannedAt: string };
+
+export async function modBans(): Promise<BannedPerson[]> {
+  const { data, error } = await supabase.rpc('mod_bans');
+  safetyMissing(error);
+  fail(error);
+  return ((data ?? []) as { user_id: string; username: string; banned_at: string }[]).map((r) => ({
+    userId: r.user_id,
+    username: r.username,
+    bannedAt: r.banned_at,
+  }));
+}
+
+export async function modUnban(userId: string) {
+  const { error } = await supabase.rpc('mod_unban', { p_user: userId });
+  fail(error);
+}

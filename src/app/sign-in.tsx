@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -185,6 +186,9 @@ export default function SignIn() {
                 <Text style={{ color: colors.textMuted, fontSize: 14 }}>Forgot password?</Text>
               </Pressable>
             ) : null}
+            <Pressable onPress={() => router.push('/legal/privacy')} style={{ alignSelf: 'center', padding: space.sm }} accessibilityRole="link">
+              <Text style={{ color: colors.textFaint, fontSize: 12 }}>Privacy policy</Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

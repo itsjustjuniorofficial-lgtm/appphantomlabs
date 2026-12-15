@@ -32,9 +32,9 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym**: a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
+| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym** (each part is a drop-down; Today starts open): a front/back body map where each muscle has its own rank, today's workout, **Your progress** charts (workouts per week, a line for each lift you've logged twice, habits per week) (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
-| **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and hold-to-report. Tap anyone to see their profile. |
+| **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and emoji reactions (🔥 💪 😂 👻). Tap a message to react, report it or block the person; hold to report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
 
 Also:
@@ -62,7 +62,16 @@ Also:
   bad day doesn't wipe a long streak.
 - **Friends**: add people by username, accept requests, and race them on a
   friends-only leaderboard (Ranks → Friends) that shows their weekly XP and
-  streak. Friends see nothing else about you.
+  streak. Friends see nothing else about you. **Friends today** on Track:
+  what each friend did today, their streak and 🤝 days in a row you've both
+  been active; **Nudge** a friend who hasn't done anything yet (once a day;
+  they see it on their Track screen, not as a phone notification).
+- **Getting started** card on Track: add a habit, check one off, finish a
+  workout, add a friend, say hi in Community, ask the coach. Goes away when
+  it's done or hidden.
+- **Safety**: block anyone (tap their message, or their profile; You →
+  Blocked people to undo), moderators (see [Moderators](#moderators)), and a
+  privacy policy page (`/legal/privacy`, linked on sign-in and the You tab).
 - **Badges**: 22 to unlock (7-day streak, first quest, 100 workouts, Gold
   rank…), worked out by the server so they can't be faked. Shown on your
   profile and on other people's.
@@ -178,7 +187,12 @@ in the app or share it.
 11. New query again: paste `supabase/migrations/20261222000000_connector.sql`
    and click **Run**. It adds the connector to the plans (free) and the
    "via AI" label on chat messages. The app works the same until it's run.
-12. **AI coach** (optional; without it the coach answers from its library):
+12. New query again: paste `supabase/migrations/20261223000000_friends_safety.sql`
+   and click **Run**. It adds Friends today (with nudges and days-in-a-row
+   together), emoji reactions in Community, blocking people, and the
+   moderator tools (see [Moderators](#moderators)). Until it's run, those
+   parts stay hidden or say so, and the rest works.
+13. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -193,13 +207,27 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-13. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+14. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
-14. **Claude & ChatGPT connector** (optional): see
+15. **Claude & ChatGPT connector** (optional): see
    [Connect to Claude or ChatGPT](#connect-to-claude-or-chatgpt).
+
+### Moderators
+
+Moderators see reported Community messages (You tab → **Community reports**)
+and can remove a message, keep it (it shows again), or stop someone from
+posting (and let them post again later). To make someone a moderator, after
+step 12: **SQL Editor** → New query → paste this with their username → **Run**:
+
+```sql
+insert into public.moderators (user_id)
+select id from public.profiles where username = 'their_username';
+```
+
+To remove one: `delete from public.moderators where user_id = (select id from public.profiles where username = 'their_username');`
 
 ### Plans
 

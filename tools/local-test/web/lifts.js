@@ -95,7 +95,11 @@ const aiCalls = [];
   log('check-in finished:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
-  const go = async (path) => { await p.goto('http://localhost:8765' + path); await p.waitForTimeout(2800); };
+  const go = async (path) => {
+    await p.goto('http://localhost:8765' + path); await p.waitForTimeout(2800);
+    // The Gym page's sections are drop-downs: open the lift tracker.
+    if (path === '/gym') { await p.getByRole('button', { name: 'Lift tracker', exact: true }).click(); await p.waitForTimeout(500); }
+  };
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const btn = (name) => p.getByRole('button', { name: new RegExp('(^|\\s)' + esc(name) + '$') }).locator('visible=true').last();
   const click = async (name) => { await btn(name).click(); await p.waitForTimeout(900); };

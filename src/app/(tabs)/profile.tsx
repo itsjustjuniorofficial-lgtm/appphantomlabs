@@ -8,6 +8,7 @@ import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
+import { isModerator } from '../../lib/api';
 import { BADGES } from '../../lib/badges';
 import { answerRows } from '../../lib/coach';
 import { bestStreak, monthYear } from '../../lib/dates';
@@ -61,8 +62,10 @@ export default function Profile() {
   const reviews = [...weeklyReviews].reverse();
 
   const [nudge, setNudge] = useState<number | null>(null);
+  const [mod, setMod] = useState(false);
   useEffect(() => {
     dailyNudgeHour().then(setNudge);
+    isModerator().then(setMod);
   }, []);
 
   async function setDaily(hour: number | null) {
@@ -320,12 +323,21 @@ export default function Profile() {
         ))}
       </Card>
 
+      {mod ? <Button label="Community reports" variant="ghost" icon="shield-checkmark-outline" onPress={() => router.push('/moderate')} /> : null}
       <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
       <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
       <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
-      <Pressable onPress={doDelete} style={{ alignSelf: 'center', padding: space.sm }}>
-        <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.md }}>
+        <Pressable onPress={() => router.push('/blocked')} style={{ padding: space.sm }} accessibilityRole="link">
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>Blocked people</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/legal/privacy')} style={{ padding: space.sm }} accessibilityRole="link">
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>Privacy policy</Text>
+        </Pressable>
+        <Pressable onPress={doDelete} style={{ padding: space.sm }}>
+          <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>
+        </Pressable>
+      </View>
     </Screen>
   );
 }

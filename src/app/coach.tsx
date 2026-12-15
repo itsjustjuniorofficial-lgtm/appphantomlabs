@@ -7,6 +7,7 @@ import { RankIcon } from '../components/RankIcon';
 import { LockedScreen } from '../components/Locked';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
 import { askCoach, type CoachTurn } from '../lib/api';
+import { markAskedCoach } from '../lib/checklist';
 import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, wantsRoutineEdit, type CoachReply } from '../lib/coachTalk';
 import { ageOn, dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
@@ -92,6 +93,7 @@ function Talk() {
     const q = input.trim();
     if (!q || typing) return;
     setText('');
+    if (user) markAskedCoach(user.id);
     const mine: Msg = { from: 'me', text: q };
     setMsgs((m) => [...m, mine]);
     setTyping(true);

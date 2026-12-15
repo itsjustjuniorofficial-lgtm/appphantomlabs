@@ -17,6 +17,8 @@ import {
   type IconName,
 } from '../../components/ui';
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
+import { FriendsToday } from '../../components/FriendsToday';
+import { GettingStarted } from '../../components/GettingStarted';
 import { PlanBanner } from '../../components/Locked';
 import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { tipOfTheDay } from '../../lib/coachTalk';
@@ -42,6 +44,7 @@ export default function Track() {
   const { user, habits, goals, totalXp, xpLog, weeklyReviews, workouts, quest, streak: myStreak } = useStore();
   const [tab, setTab] = useState<'habits' | 'goals'>('habits');
   const [toast, setToast] = useState<Toast | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -119,6 +122,15 @@ export default function Track() {
           </View>
         ) : null}
 
+        <GettingStarted
+          onAddHabit={() => {
+            setTab('habits');
+            setAdding(true);
+          }}
+        />
+
+        <FriendsToday />
+
         <Pressable onPress={() => router.push('/coach')} style={styles.tip} accessibilityRole="button" accessibilityLabel="Today’s secret. Ask the coach for more">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Ionicons name="bulb" size={16} color={colors.gold} />
@@ -151,7 +163,7 @@ export default function Track() {
           onChange={setTab}
         />
 
-        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} /> : <GoalList goals={goals} setToast={setToast} />}
+        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} adding={adding} setAdding={setAdding} /> : <GoalList goals={goals} setToast={setToast} />}
       </Screen>
       {toast ? (
         <View
@@ -167,9 +179,18 @@ export default function Track() {
 
 type Toast = { text: string; tone: 'good' | 'bad' };
 
-function HabitList({ habits, setToast }: { habits: Habit[]; setToast: (t: Toast) => void }) {
+function HabitList({
+  habits,
+  setToast,
+  adding,
+  setAdding,
+}: {
+  habits: Habit[];
+  setToast: (t: Toast) => void;
+  adding: boolean;
+  setAdding: (on: boolean) => void;
+}) {
   const { toggleHabit, addHabit } = useStore();
-  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [title, setTitle] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');

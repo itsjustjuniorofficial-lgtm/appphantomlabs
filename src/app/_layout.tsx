@@ -50,6 +50,8 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         {/* Open in every state: it has its own log-in, so the AI app's request isn't lost. */}
         <Stack.Screen name="oauth/consent" />
+        {/* Open signed in or out. In a folder: a top-level route could become the screen a signed-out visitor lands on. */}
+        <Stack.Screen name="legal/privacy" />
         <Stack.Protected guard={stage === 'signed-out'}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
@@ -81,6 +83,8 @@ function RootNavigator() {
           <Stack.Screen name="edit-routine" options={{ presentation: 'modal' }} />
           <Stack.Screen name="lifts" />
           <Stack.Screen name="connected-apps" />
+          <Stack.Screen name="blocked" />
+          <Stack.Screen name="moderate" />
         </Stack.Protected>
       </Stack>
       {ready && checkIn ? <CoachButton /> : null}

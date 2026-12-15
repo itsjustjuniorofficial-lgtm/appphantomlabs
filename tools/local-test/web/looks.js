@@ -108,6 +108,8 @@ const log = (...a) => console.log(...a);
 
   // Gym
   await p.getByRole('button', { name: 'Open Gym' }).click(); await p.waitForTimeout(1500);
+  log('gym drop-downs: today open, muscle ranks closed:', await p.getByRole('button', { name: 'Today', exact: true }).getAttribute('aria-expanded'), await p.getByRole('button', { name: 'Muscle ranks', exact: true }).getAttribute('aria-expanded'));
+  await p.getByRole('button', { name: 'Muscle ranks', exact: true }).click(); await p.waitForTimeout(600);
   await shot('11-gym-top');
   log('body map paths:', await p.locator('svg[viewBox="0 0 200 400"]:visible path').count());
   const fc = p.waitForEvent('filechooser', { timeout: 8000 });

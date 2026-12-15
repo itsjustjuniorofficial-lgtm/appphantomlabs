@@ -3,8 +3,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BodyMap } from '../components/BodyMap';
+import { LiftLine, WeekBars } from '../components/Charts';
+import { Dropdown } from '../components/Dropdown';
 import { RankIcon } from '../components/RankIcon';
-import { BackHeader, Button, Card, Chip, ProgressBar, Screen, SectionLabel } from '../components/ui';
+import { BackHeader, Button, Chip, ProgressBar, Screen } from '../components/ui';
+import { chartableLifts, liftPoints, perWeek } from '../lib/charts';
 import { dayKey } from '../lib/dates';
 import { formatLift, summarize, useLifts } from '../lib/lifts';
 import {
@@ -26,9 +29,21 @@ import type { WorkoutDay } from '../lib/types';
 
 const isTraining = (d: WorkoutDay) => !!d.warmup;
 
+type SectionId = 'today' | 'progress' | 'lifts' | 'muscles' | 'week' | 'how' | 'science';
+// Which drop-downs are open, kept while the app is open.
+let remembered: SectionId[] = ['today'];
+
 /** Gym: muscle ranks on a body map, today's workout, and the weekly routine. */
 export default function GymScreen() {
-  const { plan, workouts, logWorkout, user } = useStore();
+  const { plan, workouts, logWorkout, user, habits } = useStore();
+  const [open, setOpen] = useState<SectionId[]>(remembered);
+  const [chartLift, setChartLift] = useState<string | null>(null);
+  const toggle = (id: SectionId) => {
+    const next = open.includes(id) ? open.filter((x) => x !== id) : [...open, id];
+    remembered = next;
+    setOpen(next);
+  };
+  const isOpen = (id: SectionId) => open.includes(id);
   const lifts = useLifts(user?.id);
   const { width } = useWindowDimensions();
   const [selected, setSelected] = useState<Muscle | null>(null);
@@ -80,6 +95,14 @@ export default function GymScreen() {
   const sel = selected ? muscleRank(points[selected]) : null;
   const routineLifts = liftsInRoutine(plan.workout);
   const ranked = [...MUSCLES].sort((a, b) => points[b] - points[a]);
+  const workoutWeeks = perWeek(workouts.map((w) => w.day));
+  const habitWeeks = perWeek(habits.flatMap((h) => h.completions));
+  const withLines = chartableLifts(lifts.records, routineLifts);
+  const shownLift = chartLift && withLines.includes(chartLift) ? chartLift : withLines[0];
+  const summaries = routineLifts.map((l) => summarize(lifts.records, l));
+  const prs = summaries.filter((x) => x.pr).length;
+  const top = ranked[0] && points[ranked[0]] ? ranked[0] : null;
+  const thisWeek = workoutWeeks[workoutWeeks.length - 1].count;
 
   return (
     <Screen>
@@ -94,36 +117,15 @@ export default function GymScreen() {
         }
       />
 
-      {/* ── Body map ── */}
-      <Card style={{ gap: space.lg, alignItems: 'stretch' }}>
-        <BodyMap points={points} selected={selected} today={todayDone ? [] : chosenMuscles.primary} onSelect={setSelected} width={figureWidth} />
-        {selected && sel ? (
-          <View style={styles.detail}>
-            {sel.rank ? <RankIcon rank={sel.rank} size={36} /> : <RankIcon rank={sel.next!} size={36} locked />}
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={type.heading}>
-                {MUSCLE_NAMES[selected]} · <Text style={{ color: sel.rank?.color ?? colors.textMuted }}>{sel.rank?.name ?? 'Unranked'}</Text>
-              </Text>
-              <ProgressBar value={sel.progress} color={sel.rank?.color ?? colors.primary} />
-              <Text style={type.small}>
-                {!sel.rank
-                  ? 'Train it once to reach Iron.'
-                  : sel.next
-                    ? `${points[selected]} pts · ${sel.toNext} to ${sel.next.name}`
-                    : `${points[selected]} pts · max rank`}
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <Text style={[type.small, { textAlign: 'center' }]}>
-            Tap a muscle to see its rank.{!todayDone && chosenMuscles.primary.length ? ' Dashed outlines = today’s workout.' : ''}
-          </Text>
-        )}
-      </Card>
-
       {/* ── Today ── */}
-      <SectionLabel>Today</SectionLabel>
-      <Card style={{ gap: space.md }}>
+      <Dropdown
+        title="Today"
+        icon="barbell"
+        color={colors.gym}
+        summary={todayDone ? `${todayDone.focus}: done ✓` : chosen ? chosen.focus : `${planned?.focus ?? 'Rest'} day`}
+        open={isOpen('today')}
+        onToggle={() => toggle('today')}
+      >
         {todayDone ? (
           <View style={styles.row}>
             <Ionicons name="checkmark-circle" size={22} color={colors.success} />
@@ -186,15 +188,58 @@ export default function GymScreen() {
           </View>
         ) : null}
         {message ? <Text style={[type.small, { color: message.bad ? colors.danger : colors.success }]}>{message.text}</Text> : null}
-      </Card>
+      </Dropdown>
+
+      {/* ── Progress charts ── */}
+      <Dropdown
+        title="Your progress"
+        icon="stats-chart"
+        color={colors.primary}
+        summary={`${thisWeek} workout${thisWeek === 1 ? '' : 's'} this week`}
+        open={isOpen('progress')}
+        onToggle={() => toggle('progress')}
+      >
+        <Text style={type.label}>Workouts per week</Text>
+        <WeekBars data={workoutWeeks} color={colors.gym} noun={['workout', 'workouts']} />
+        {routineLifts.length ? (
+          <>
+            <Text style={[type.label, { marginTop: space.sm }]}>Lift progress</Text>
+            {shownLift ? (
+              <>
+                {withLines.length > 1 ? (
+                  <View style={styles.chips}>
+                    {withLines.map((l) => (
+                      <Chip key={l} label={l} selected={l === shownLift} onPress={() => setChartLift(l)} />
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={[type.body, { fontWeight: '700' }]}>{shownLift}</Text>
+                )}
+                <LiftLine key={shownLift} points={liftPoints(lifts.records, shownLift)} color={colors.gym} />
+              </>
+            ) : (
+              <Text style={type.small}>Log a lift on two different days in the Lift tracker and its line shows up here.</Text>
+            )}
+          </>
+        ) : null}
+        <Text style={[type.label, { marginTop: space.sm }]}>Habits checked off per week</Text>
+        <WeekBars data={habitWeeks} color={colors.primary} noun={['habit', 'habits']} />
+      </Dropdown>
 
       {/* ── Lift tracker ── */}
       {routineLifts.length ? (
         <>
-          <SectionLabel>Lift tracker</SectionLabel>
-          <Card style={{ padding: 0 }}>
+          <Dropdown
+            title="Lift tracker"
+            icon="trending-up"
+            color={colors.gold}
+            summary={prs ? `${prs} of ${routineLifts.length} lifts logged` : 'Add your starting weights'}
+            open={isOpen('lifts')}
+            onToggle={() => toggle('lifts')}
+            flush
+          >
             {routineLifts.map((l, i) => {
-              const s = summarize(lifts.records, l);
+              const s = summaries[i];
               return (
                 <Pressable
                   key={l}
@@ -222,16 +267,49 @@ export default function GymScreen() {
                 </Pressable>
               );
             })}
-          </Card>
-          <Text style={[type.small, { color: colors.textFaint }]}>
-            {lifts.error ?? 'Just the weighted lifts in your routine. Change your routine and this list follows.'}
-          </Text>
+            <Text style={[type.small, { color: colors.textFaint, padding: space.lg, paddingTop: space.sm }]}>
+              {lifts.error ?? 'Just the weighted lifts in your routine. Change your routine and this list follows.'}
+            </Text>
+          </Dropdown>
         </>
       ) : null}
 
       {/* ── Muscle ranks ── */}
-      <SectionLabel>Muscle ranks</SectionLabel>
-      <Card style={{ padding: 0 }}>
+      <Dropdown
+        title="Muscle ranks"
+        icon="body"
+        color={colors.looks}
+        summary={top ? `Top: ${MUSCLE_NAMES[top]} · ${muscleRank(points[top]).rank?.name ?? 'Unranked'}` : 'Log a workout to start ranking up'}
+        open={isOpen('muscles')}
+        onToggle={() => toggle('muscles')}
+      >
+      <View style={{ gap: space.lg, alignItems: 'stretch' }}>
+        <BodyMap points={points} selected={selected} today={todayDone ? [] : chosenMuscles.primary} onSelect={setSelected} width={figureWidth} />
+        {selected && sel ? (
+          <View style={styles.detail}>
+            {sel.rank ? <RankIcon rank={sel.rank} size={36} /> : <RankIcon rank={sel.next!} size={36} locked />}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={type.heading}>
+                {MUSCLE_NAMES[selected]} · <Text style={{ color: sel.rank?.color ?? colors.textMuted }}>{sel.rank?.name ?? 'Unranked'}</Text>
+              </Text>
+              <ProgressBar value={sel.progress} color={sel.rank?.color ?? colors.primary} />
+              <Text style={type.small}>
+                {!sel.rank
+                  ? 'Train it once to reach Iron.'
+                  : sel.next
+                    ? `${points[selected]} pts · ${sel.toNext} to ${sel.next.name}`
+                    : `${points[selected]} pts · max rank`}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={[type.small, { textAlign: 'center' }]}>
+            Tap a muscle to see its rank.{!todayDone && chosenMuscles.primary.length ? ' Dashed outlines = today’s workout.' : ''}
+          </Text>
+        )}
+      </View>
+
+        <View style={{ marginHorizontal: -space.lg, borderTopWidth: 1, borderTopColor: colors.border }}>
         {ranked.map((m, i) => {
           const r = muscleRank(points[m]);
           return (
@@ -249,14 +327,22 @@ export default function GymScreen() {
             </Pressable>
           );
         })}
-      </Card>
-      <Text style={[type.small, { color: colors.textFaint }]}>
-        Each logged workout gives its main muscles +{PRIMARY_POINTS} and helper muscles +{SECONDARY_POINTS}. One workout a day counts.
-      </Text>
+        </View>
+        <Text style={[type.small, { color: colors.textFaint }]}>
+          Each logged workout gives its main muscles +{PRIMARY_POINTS} and helper muscles +{SECONDARY_POINTS}. One workout a day counts.
+        </Text>
+      </Dropdown>
 
       {/* ── Week ── */}
-      <SectionLabel>Your week</SectionLabel>
-      <Card style={{ padding: 0 }}>
+      <Dropdown
+        title="Your week"
+        icon="calendar"
+        color={colors.accent}
+        summary={`${trainingDays.length} training day${trainingDays.length === 1 ? '' : 's'}`}
+        open={isOpen('week')}
+        onToggle={() => toggle('week')}
+        flush
+      >
         {plan.workout.map((d, i) => {
           const open = openDay === d.day;
           const isToday = d.day === todayName();
@@ -288,25 +374,30 @@ export default function GymScreen() {
             </Pressable>
           );
         })}
-      </Card>
+      </Dropdown>
 
       {plan.workoutNotes?.length ? (
-        <Card style={{ gap: space.sm }}>
-          <Text style={type.label}>How to run it</Text>
+        <Dropdown
+          title="How to run it"
+          icon="bulb"
+          color={colors.gold}
+          summary={`${plan.workoutNotes.length} tip${plan.workoutNotes.length === 1 ? '' : 's'} for your plan`}
+          open={isOpen('how')}
+          onToggle={() => toggle('how')}
+        >
           {plan.workoutNotes.map((n) => (
             <Bullet key={n} text={n} />
           ))}
-        </Card>
+        </Dropdown>
       ) : null}
 
-      <Card style={{ gap: space.sm }}>
-        <Text style={type.label}>The science</Text>
+      <Dropdown title="The science" icon="flask" color={colors.sleep} summary="Why the plan works" open={isOpen('science')} onToggle={() => toggle('science')}>
         <Bullet text="Training each muscle about twice a week builds more muscle than once a week (Schoenfeld et al., Sports Med 2016)." />
         <Bullet text="More weekly sets per muscle means more growth, up to about 10+ hard sets a week (Schoenfeld et al., J Sports Sci 2017)." />
         <Bullet text="About 1.6 g of protein per kg of body weight a day maximizes muscle gain from lifting (Morton et al., Br J Sports Med 2018)." />
         <Bullet text="Doing cardio alongside lifting doesn’t hold back muscle growth or strength for most people (Schumann et al., Sports Med 2022)." />
         <Bullet text="Lifting is safe and healthy for teens with good form and sensible progression (NSCA youth position statement, Faigenbaum et al. 2009)." />
-      </Card>
+      </Dropdown>
     </Screen>
   );
 }

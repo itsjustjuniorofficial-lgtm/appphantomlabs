@@ -33,6 +33,66 @@ function CommunityUnlocked() {
   const [showRules, setShowRules] = useState(false);
   const list = useRef<FlatList<ChatMessage>>(null);
   const me = user?.id ?? '';
+  const [reactions, setReactions] = useState<Record<string, api.ReactionCount[]>>({});
+  const [openId, setOpenId] = useState<string | null>(null);
+  const idsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    idsRef.current = messages.map((m) => m.id);
+  }, [messages]);
+
+  // Reactions: on load, then every 20 seconds while the chat is open.
+  useEffect(() => {
+    if (!me) return;
+    let alive = true;
+    const refresh = () =>
+      api.loadReactions(idsRef.current, me).then((r) => {
+        if (alive) setReactions(r);
+      });
+    const first = setTimeout(refresh, 600);
+    const every = setInterval(refresh, 20000);
+    return () => {
+      alive = false;
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, [me, loading]);
+
+  function react(m: ChatMessage, emoji: api.Reaction) {
+    const list = reactions[m.id] ?? [];
+    const had = list.find((r) => r.emoji === emoji);
+    const on = !had?.mine;
+    const next = on
+      ? had
+        ? list.map((r) => (r.emoji === emoji ? { ...r, count: r.count + 1, mine: true } : r))
+        : [...list, { emoji, count: 1, mine: true }].sort((a, b) => api.REACTIONS.indexOf(a.emoji) - api.REACTIONS.indexOf(b.emoji))
+      : list.map((r) => (r.emoji === emoji ? { ...r, count: r.count - 1, mine: false } : r)).filter((r) => r.count > 0);
+    setReactions((prev) => ({ ...prev, [m.id]: next }));
+    setOpenId(null);
+    api.setReaction(m.id, emoji, on).catch((e) => {
+      setReactions((prev) => ({ ...prev, [m.id]: list }));
+      setError(errorText(e));
+    });
+  }
+
+  function block(m: ChatMessage) {
+    const doBlock = () => {
+      setOpenId(null);
+      api
+        .blockUser(m.userId)
+        .then(() => setMessages((prev) => prev.filter((x) => x.userId !== m.userId)))
+        .catch((e) => setError(errorText(e)));
+    };
+    const text = `You won’t see messages from ${m.author} anymore, and you won’t be friends. You can unblock them from the You tab.`;
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`Block ${m.author}? ${text}`)) doBlock();
+      return;
+    }
+    Alert.alert(`Block ${m.author}?`, text, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Block', style: 'destructive', onPress: doBlock },
+    ]);
+  }
 
   // Load recent messages, then listen for new ones live.
   useEffect(() => {
@@ -76,6 +136,7 @@ function CommunityUnlocked() {
 
   function report(m: ChatMessage) {
     const hide = () => {
+      setOpenId(null);
       setMessages((prev) => prev.filter((x) => x.id !== m.id));
       api.reportMessage(m.id).catch(() => {});
     };
@@ -110,7 +171,7 @@ function CommunityUnlocked() {
                   • {g}
                 </Text>
               ))}
-              <Text style={[type.small, { fontSize: 12, color: colors.textFaint }]}>Hold any message to report it.</Text>
+              <Text style={[type.small, { fontSize: 12, color: colors.textFaint }]}>Tap a message to react, report it or block someone.</Text>
             </View>
           ) : null}
         </View>
@@ -134,7 +195,12 @@ function CommunityUnlocked() {
                 <Pressable onPress={openProfile} accessibilityLabel={`Open ${item.author}'s profile`}>
                   <Avatar uri={item.avatarUri} name={item.author} size={34} />
                 </Pressable>
-                <Pressable onLongPress={() => !item.mine && report(item)} style={[styles.msg, item.mine && styles.msgMine]}>
+                <Pressable
+                  onPress={() => setOpenId(openId === item.id ? null : item.id)}
+                  onLongPress={() => !item.mine && report(item)}
+                  style={[styles.msg, item.mine && styles.msgMine]}
+                  accessibilityHint="Tap to react"
+                >
                   <View style={styles.msgHead}>
                     <Text onPress={openProfile} style={[styles.author, item.mine && { color: colors.accent }]}>
                       {item.mine ? 'You' : item.author}
@@ -144,6 +210,43 @@ function CommunityUnlocked() {
                     <Text style={styles.time}>{timeAgo(item.ts)}</Text>
                   </View>
                   <Text style={type.body}>{item.text}</Text>
+                  {reactions[item.id]?.length ? (
+                    <View style={styles.reactRow}>
+                      {reactions[item.id].map((r) => (
+                        <Pressable
+                          key={r.emoji}
+                          onPress={() => react(item, r.emoji)}
+                          style={[styles.reactChip, r.mine && styles.reactMine]}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${r.emoji} ${r.count}${r.mine ? ', you reacted' : ''}`}
+                        >
+                          <Text style={{ fontSize: 13 }}>{r.emoji}</Text>
+                          <Text style={[styles.reactCount, r.mine && { color: colors.text }]}>{r.count}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                  {openId === item.id ? (
+                    <View style={styles.actions}>
+                      {api.REACTIONS.map((e) => (
+                        <Pressable key={e} onPress={() => react(item, e)} style={styles.actionEmoji} accessibilityRole="button" accessibilityLabel={`React ${e}`}>
+                          <Text style={{ fontSize: 20 }}>{e}</Text>
+                        </Pressable>
+                      ))}
+                      {!item.mine ? (
+                        <>
+                          <Pressable onPress={() => report(item)} style={styles.actionText} accessibilityRole="button" accessibilityLabel={`Report ${item.author}'s message`}>
+                            <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
+                            <Text style={styles.actionLabel}>Report</Text>
+                          </Pressable>
+                          <Pressable onPress={() => block(item)} style={styles.actionText} accessibilityRole="button" accessibilityLabel={`Block ${item.author}`}>
+                            <Ionicons name="ban-outline" size={14} color={colors.danger} />
+                            <Text style={[styles.actionLabel, { color: colors.danger }]}>Block</Text>
+                          </Pressable>
+                        </>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </Pressable>
               </View>
             );
@@ -230,6 +333,24 @@ const styles = StyleSheet.create({
   rank: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
   via: { color: colors.accent, fontSize: 11, fontWeight: '600' },
   time: { color: colors.textFaint, fontSize: 11, marginLeft: 'auto' },
+  reactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  reactChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  reactMine: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  reactCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
+  actionEmoji: { paddingHorizontal: 6, paddingVertical: 2 },
+  actionText: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 4 },
+  actionLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   composer: { paddingHorizontal: space.xl, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border, gap: space.sm },
   error: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: 10 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },

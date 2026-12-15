@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linkified } from '../../components/Linkified';
 import { BadgeGrid } from '../../components/Badges';
 import { Avatar, Button, Card, ProgressBar, RankBadge, Stat } from '../../components/ui';
-import { badgesOf, friendStatus, getProfileByUsername, type FriendStatus } from '../../lib/api';
+import { badgesOf, blockUser, friendStatus, getProfileByUsername, myBlocks, unblockUser, type FriendStatus } from '../../lib/api';
 import { confirmAsk } from '../../lib/confirm';
 import { winFeel } from '../../lib/feel';
 import { monthYear } from '../../lib/dates';
@@ -25,6 +25,7 @@ export default function PublicProfileScreen() {
   const [status, setStatus] = useState<FriendStatus | null>(null);
   const [badges, setBadges] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     getProfileByUsername(name)
@@ -37,6 +38,9 @@ export default function PublicProfileScreen() {
     if (!id) return;
     friendStatus(id).then(setStatus);
     badgesOf(id).then(setBadges);
+    myBlocks()
+      .then((b) => setBlocked(b.some((x) => x.userId === id)))
+      .catch(() => {});
   }, [id]);
   useEffect(reload, [reload]);
   const friend = friends.find((f) => f.userId === id && f.status === 'friend');
@@ -141,9 +145,29 @@ export default function PublicProfileScreen() {
           ) : null}
 
           {isMe ? null : (
-            <Text style={[type.small, styles.center, { fontSize: 12 }]}>
-              See something wrong? Hold one of their messages in Community to report it.
-            </Text>
+            <View style={{ alignItems: 'center', gap: space.sm }}>
+              <Text style={[type.small, styles.center, { fontSize: 12, paddingBottom: 0 }]}>
+                See something wrong? Tap one of their messages in Community to report it.
+              </Text>
+              {blocked ? (
+                <Button label="Unblock" variant="ghost" icon="ban-outline" disabled={busy} onPress={() => act(() => unblockUser(profile.id))} />
+              ) : (
+                <Button
+                  label={`Block @${profile.username}`}
+                  variant="ghost"
+                  icon="ban-outline"
+                  disabled={busy}
+                  onPress={() =>
+                    confirmAsk(
+                      `Block @${profile.username}?`,
+                      'You won’t see their messages in Community, and you won’t be friends. They aren’t told.',
+                      'Block',
+                      () => act(() => blockUser(profile.id))
+                    )
+                  }
+                />
+              )}
+            </View>
           )}
         </ScrollView>
       ) : null}
