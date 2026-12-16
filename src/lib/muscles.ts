@@ -52,22 +52,22 @@ type Rule = [test: RegExp, primary: Muscle[], secondary: Muscle[]];
 const RULES: Rule[] = [
   [/finisher|walk|cooldown|stretch|rest\b|practice|bike ride/i, [], []],
   [/calf/i, ['calves'], []],
-  [/hamstring (curl|walkout)/i, ['hamstrings'], ['glutes']],
+  [/hamstring (curl|walkout)|nordic/i, ['hamstrings'], ['glutes']],
   [/hip thrust|glute bridge|side-lying leg/i, ['glutes'], ['hamstrings']],
   [/romanian|good morning|deadlift|swing/i, ['hamstrings', 'glutes'], ['lowerBack', 'forearms']],
   [/jump|sprint/i, ['quads', 'glutes'], ['calves', 'hamstrings']],
   [/squat|leg press|lunge|step-up/i, ['quads', 'glutes'], ['hamstrings', 'abs']],
   [/face pull|rear-delt|y-raise/i, ['shoulders', 'upperBack'], []],
   [/lateral raise/i, ['shoulders'], []],
-  [/overhead press|shoulder press|pike|landmine/i, ['shoulders'], ['triceps', 'upperBack']],
+  [/overhead press|shoulder press|pike|landmine|handstand/i, ['shoulders'], ['triceps', 'upperBack']],
   [/pushdown|extension|dips|kickback|close-grip|diamond/i, ['triceps'], ['chest', 'shoulders']],
   [/curl|chin-up hold/i, ['biceps'], ['forearms']],
   [/pull-up|pulldown|chin-up|superman/i, ['lats'], ['biceps', 'upperBack', 'forearms']],
   [/row\b|rows\b/i, ['upperBack', 'lats'], ['biceps', 'forearms', 'shoulders']],
   [/side plank/i, ['obliques'], ['abs']],
-  [/knee raise|crunch|dead bug|plank/i, ['abs'], ['obliques']],
+  [/knee raise|leg raise|crunch|dead bug|plank/i, ['abs'], ['obliques']],
   [/scap|push-up plus/i, ['chest', 'shoulders'], []],
-  [/bench|floor press|push-up|chest press|fly|chest throw/i, ['chest'], ['triceps', 'shoulders']],
+  [/bench|floor press|push-up|chest press|incline .*press|fly|chest throw/i, ['chest'], ['triceps', 'shoulders']],
 ];
 
 export function musclesForExercise(line: string): { primary: Muscle[]; secondary: Muscle[] } {

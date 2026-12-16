@@ -82,6 +82,8 @@ export type Plan = {
   basedOn?: string[];
   workout: WorkoutDay[];
   workoutNotes?: string[];
+  /** Set when they switched to a ready-made routine (lib/plan/splits.ts); `previous` is their own week. */
+  routine?: { id: string; name: string; previous: { workout: WorkoutDay[]; workoutNotes?: string[] } };
   diet: {
     headline: string;
     rules: string[];

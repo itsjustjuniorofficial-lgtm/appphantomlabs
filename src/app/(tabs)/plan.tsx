@@ -57,7 +57,11 @@ export default function PlanScreen() {
 
       {plan.basedOn?.length ? (
         <View style={styles.tags}>
-          {plan.basedOn.map((t) => (
+          {(plan.routine
+            ? // The workout chips describe their old week; a ready-made routine replaces those.
+              [plan.routine.name.replace(/^The /, ''), ...plan.basedOn.filter((t) => !/days a week|min sessions|^safe for|cardio/i.test(t))]
+            : plan.basedOn
+          ).map((t) => (
             <Text key={t} style={styles.tag}>
               {t}
             </Text>

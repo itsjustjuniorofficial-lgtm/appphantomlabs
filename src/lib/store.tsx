@@ -5,6 +5,7 @@ import * as api from './api';
 import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
 import type { WorkoutLog } from './muscles';
+import { applySplit, leaveSplit, type ReadySplit } from './plan/splits';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, WorkoutDay, XpEvent } from './types';
 
@@ -98,6 +99,8 @@ type Store = State & {
   logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri: string) => Promise<api.WorkoutResult>;
   /** Save your edited week of workouts (from the Edit chat on the Gym page). */
   saveWorkoutDays: (days: WorkoutDay[]) => Promise<void>;
+  /** Switch to a ready-made routine, or back to your own week (null). */
+  switchRoutine: (split: ReadySplit | null) => Promise<void>;
   startQuest: () => Promise<void>;
   swapQuest: () => Promise<void>;
   completeQuest: (photoUri: string) => Promise<api.QuestResult>;
@@ -371,6 +374,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       requireUser();
       if (!state.plan) return;
       const plan = { ...state.plan, workout: days };
+      await api.savePlan(plan);
+      setState((s) => ({ ...s, plan }));
+    },
+
+    async switchRoutine(split) {
+      requireUser();
+      if (!state.plan) return;
+      const plan = split ? applySplit(state.plan, split) : leaveSplit(state.plan);
       await api.savePlan(plan);
       setState((s) => ({ ...s, plan }));
     },

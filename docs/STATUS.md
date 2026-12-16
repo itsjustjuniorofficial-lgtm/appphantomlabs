@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-15 (friends & safety round). Update this file at the end of every session:
+_Last updated: 2026-12-16 (Phantom split). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,31 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**The Phantom split** (no SQL; owner asked 2026-12-16)
+- The owner's own gym week as a ready-made routine anyone can switch to
+  (owner chose "a routine anyone can pick" over "just my account").
+  `src/lib/plan/splits.ts` (`PHANTOM_SPLIT`, `applySplit`, `leaveSplit`).
+  Mon upper A + StairMaster, Tue legs & abs, Wed run + sauna, Thu upper B,
+  Fri swim + sauna, Sat bodyweight/athletic + sprints, Sun rest.
+- Gym page drop-down "The Phantom split": preview each day, "Switch to the
+  Phantom split" (asks first). Saves to `check_ins.plan` like Edit; the old
+  week and notes go in `plan.routine.previous`, and "Switch back to my old
+  routine" restores them. Redoing the check-in replaces it like any edit.
+  Free plan too (it's part of the gym routine).
+- Changes from what the owner sent: **sauna is 10–15 min, not 30** (the
+  app's sauna rule; 13+ audience), tricep pushdowns got 3 × 10–12 (no sets
+  given), "hamstring leg raises" = hamstring curls (owner confirmed), rest
+  times added, pull-ups on Saturday say "band or assisted until you can".
+- People who told the check-in about an injury get a heads-up before
+  switching (box jumps, sprints, running, heavy presses). On the split, My
+  Plan's chips show "Phantom split" instead of the old workout chips.
+- Matching fixes: `muscles.ts` now maps incline presses (chest), leg raises
+  (abs), handstands (shoulders), Nordic curls; `workout.ts` GUESS maps curls
+  and triceps before "incline"/"extension" (an incline curl was counted as
+  chest).
+- Tests: `unit/split.test.ts`, web `split.js`.
+- Copy calls it "the week the Phantom Labs founder runs" (no name).
 
 **Invite links** (`20261224000000_invites.sql`, README step 13; owner asked 2026-12-15)
 - **The owner has to run the SQL file** (step 13, after step 12). Until

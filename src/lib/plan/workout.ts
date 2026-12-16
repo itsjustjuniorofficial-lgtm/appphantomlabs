@@ -190,6 +190,12 @@ function injuriesFor(a: Answers): { set: Set<Injury>; other: string } {
   return { set, other };
 }
 
+/** Injuries they told the check-in about, e.g. ["knees", "back"] (anything else as typed). */
+export function injuriesIn(a: Answers): string[] {
+  const { set, other } = injuriesFor(a);
+  return [...set, ...(other ? [other] : [])];
+}
+
 /**
  * Best exercise for a movement that fits the equipment and injuries. Avoids
  * repeating one within a day, and prefers the least-used one across the week
@@ -557,7 +563,10 @@ export function editableExercises(day: WorkoutDay): string[] {
 
 /** Movement pattern guesses for names that aren't in the library (ones people type themselves). */
 const GUESS: [RegExp, Pattern][] = [
-  [/hamstring curl|leg curl|lunge|split squat|step-?up/i, 'lunge'],
+  [/hamstring curl|leg curl|nordic|lunge|split squat|step-?up/i, 'lunge'],
+  // Before "incline" and "extension", which also name chest and leg moves.
+  [/\bcurls?\b|bicep/i, 'biceps'],
+  [/tricep/i, 'triceps'],
   [/deadlift|rdl|hip thrust|glute bridge|good morning|swing|back extension/i, 'hinge'],
   [/squat|leg press|leg extension|hack/i, 'squat'],
   [/face pull|rear/i, 'rear'],

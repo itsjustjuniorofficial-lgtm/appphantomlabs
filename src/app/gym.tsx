@@ -21,21 +21,23 @@ import {
   todayName,
   type Muscle,
 } from '../lib/muscles';
+import { confirmAsk } from '../lib/confirm';
 import { takeProofPhoto } from '../lib/photos';
-import { liftsInRoutine } from '../lib/plan/workout';
+import { liftingDays, PHANTOM_SPLIT } from '../lib/plan/splits';
+import { injuriesIn, liftsInRoutine } from '../lib/plan/workout';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import type { WorkoutDay } from '../lib/types';
 
 const isTraining = (d: WorkoutDay) => !!d.warmup;
 
-type SectionId = 'today' | 'progress' | 'lifts' | 'muscles' | 'week' | 'how' | 'science';
+type SectionId = 'today' | 'progress' | 'lifts' | 'muscles' | 'week' | 'split' | 'how' | 'science';
 // Which drop-downs are open, kept while the app is open.
 let remembered: SectionId[] = ['today'];
 
 /** Gym: muscle ranks on a body map, today's workout, and the weekly routine. */
 export default function GymScreen() {
-  const { plan, workouts, logWorkout, user, habits } = useStore();
+  const { plan, workouts, logWorkout, user, habits, switchRoutine, checkIn } = useStore();
   const [open, setOpen] = useState<SectionId[]>(remembered);
   const [chartLift, setChartLift] = useState<string | null>(null);
   const toggle = (id: SectionId) => {
@@ -51,6 +53,9 @@ export default function GymScreen() {
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [splitDay, setSplitDay] = useState('');
+  const [splitMsg, setSplitMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [switching, setSwitching] = useState(false);
 
   if (!plan) return null;
   const points = musclePoints(workouts);
@@ -90,6 +95,40 @@ export default function GymScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  const onSplit = plan.routine?.id === PHANTOM_SPLIT.id;
+  const hurts = checkIn ? injuriesIn(checkIn) : [];
+  const hurtsNote = hurts.length
+    ? `You told us about your ${hurts.join(' and ')}. This split isn’t built around ${hurts.length > 1 ? 'them' : 'that'} (it has box jumps, sprints, running and heavy presses), so skip anything that hurts.`
+    : '';
+
+  function switchSplit(on: boolean) {
+    confirmAsk(
+      on ? 'Switch to the Phantom split?' : 'Switch back to your old routine?',
+      on
+        ? `This replaces your week with the Phantom split. Your lift records and muscle ranks stay, and your old week is saved so you can switch back.${hurtsNote ? `\n\n${hurtsNote}` : ''}`
+        : 'Your week goes back to the routine you had before the Phantom split. Any changes you made to the split are dropped.',
+      on ? 'Switch' : 'Switch back',
+      async () => {
+        setSplitMsg(null);
+        setSwitching(true);
+        try {
+          await switchRoutine(on ? PHANTOM_SPLIT : null);
+          setSplitMsg({ text: on ? 'You’re on the Phantom split. Your week is updated.' : 'Back on your old routine.' });
+          setOpenDay(todayName());
+          // Show the new week right away.
+          if (on && !remembered.includes('week')) {
+            remembered = [...remembered, 'week'];
+            setOpen(remembered);
+          }
+        } catch (e) {
+          setSplitMsg({ text: errorText(e), bad: true });
+        } finally {
+          setSwitching(false);
+        }
+      }
+    );
   }
 
   const sel = selected ? muscleRank(points[selected]) : null;
@@ -338,42 +377,42 @@ export default function GymScreen() {
         title="Your week"
         icon="calendar"
         color={colors.accent}
-        summary={`${trainingDays.length} training day${trainingDays.length === 1 ? '' : 's'}`}
+        summary={`${onSplit ? 'Phantom split · ' : ''}${trainingDays.length} training day${trainingDays.length === 1 ? '' : 's'}`}
         open={isOpen('week')}
         onToggle={() => toggle('week')}
         flush
       >
-        {plan.workout.map((d, i) => {
-          const open = openDay === d.day;
-          const isToday = d.day === todayName();
-          return (
-            <Pressable
-              key={d.day}
-              onPress={() => setOpenDay(open ? '' : d.day)}
-              style={[styles.dayRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-            >
-              <View style={styles.row}>
-                <Text style={[styles.dayName, isToday && { color: colors.accent }]}>{d.day}</Text>
-                <Text style={[type.heading, { flex: 1, color: isTraining(d) ? colors.text : colors.textMuted }]}>{d.focus}</Text>
-                {isToday ? <Text style={styles.todayTag}>TODAY</Text> : null}
-                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textFaint} />
-              </View>
-              {open ? (
-                <View style={{ marginTop: space.md, marginLeft: 48, gap: 12 }}>
-                  {d.warmup ? (
-                    <Text style={type.small}>
-                      <Text style={{ color: colors.accent, fontWeight: '700' }}>Warm-up </Text>
-                      {d.warmup}
-                    </Text>
-                  ) : null}
-                  <ExerciseList day={d} />
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
+        <DayRows days={plan.workout} openDay={openDay} onOpen={setOpenDay} showToday />
+      </Dropdown>
+
+      {/* ── Ready-made routine ── */}
+      <Dropdown
+        title={PHANTOM_SPLIT.name}
+        icon="flame"
+        color={colors.gym}
+        summary={onSplit ? 'You’re on it ✓' : `${liftingDays(PHANTOM_SPLIT)} lifting days, 2 cardio, Sunday off`}
+        open={isOpen('split')}
+        onToggle={() => toggle('split')}
+        flush
+      >
+        <View style={styles.splitText}>
+          <Text style={type.body}>{PHANTOM_SPLIT.tagline}</Text>
+          {onSplit ? (
+            <Text style={type.small}>Your week above is the Phantom split. Your old routine is saved if you want it back.</Text>
+          ) : (
+            <Text style={type.small}>{PHANTOM_SPLIT.needs}</Text>
+          )}
+          {!onSplit && hurtsNote ? <Text style={[type.small, { color: colors.gold }]}>{hurtsNote}</Text> : null}
+        </View>
+        {onSplit ? null : <DayRows days={PHANTOM_SPLIT.days} openDay={splitDay} onOpen={setSplitDay} />}
+        <View style={[styles.splitText, { borderTopWidth: 1, borderTopColor: colors.border }]}>
+          {onSplit ? (
+            <Button label="Switch back to my old routine" variant="ghost" icon="arrow-undo" onPress={() => switchSplit(false)} disabled={switching} />
+          ) : (
+            <Button label="Switch to the Phantom split" icon="flame" onPress={() => switchSplit(true)} disabled={switching} />
+          )}
+          {splitMsg ? <Text style={[type.small, { color: splitMsg.bad ? colors.danger : colors.success }]}>{splitMsg.text}</Text> : null}
+        </View>
       </Dropdown>
 
       {plan.workoutNotes?.length ? (
@@ -399,6 +438,45 @@ export default function GymScreen() {
         <Bullet text="Lifting is safe and healthy for teens with good form and sensible progression (NSCA youth position statement, Faigenbaum et al. 2009)." />
       </Dropdown>
     </Screen>
+  );
+}
+
+/** The days of a week; tap one to see its warm-up and exercises. */
+function DayRows({ days, openDay, onOpen, showToday }: { days: WorkoutDay[]; openDay: string; onOpen: (day: string) => void; showToday?: boolean }) {
+  return (
+    <>
+      {days.map((d, i) => {
+        const open = openDay === d.day;
+        const isToday = showToday && d.day === todayName();
+        return (
+          <Pressable
+            key={d.day}
+            onPress={() => onOpen(open ? '' : d.day)}
+            style={[styles.dayRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+          >
+            <View style={styles.row}>
+              <Text style={[styles.dayName, isToday && { color: colors.accent }]}>{d.day}</Text>
+              <Text style={[type.heading, { flex: 1, color: isTraining(d) ? colors.text : colors.textMuted }]}>{d.focus}</Text>
+              {isToday ? <Text style={styles.todayTag}>TODAY</Text> : null}
+              <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textFaint} />
+            </View>
+            {open ? (
+              <View style={{ marginTop: space.md, marginLeft: 48, gap: 12 }}>
+                {d.warmup ? (
+                  <Text style={type.small}>
+                    <Text style={{ color: colors.accent, fontWeight: '700' }}>Warm-up </Text>
+                    {d.warmup}
+                  </Text>
+                ) : null}
+                <ExerciseList day={d} />
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </>
   );
 }
 
@@ -481,6 +559,7 @@ const styles = StyleSheet.create({
   muscleMain: { color: colors.accent, borderColor: colors.primary, backgroundColor: colors.primarySoft },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 11 },
   dayRow: { paddingHorizontal: space.lg, paddingVertical: 14 },
+  splitText: { padding: space.lg, gap: space.sm },
   dayName: { width: 36, color: colors.textMuted, fontWeight: '700', fontSize: 13 },
   todayTag: {
     color: colors.accent,
