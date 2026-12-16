@@ -605,7 +605,7 @@ export function isWeighted(name: string): boolean {
   return /barbell|dumbbell|kettlebell|machine|cable|smith|deadlift|bench|squat|press|row|curl|pulldown|extension|pushdown|raise|fly|thrust|lunge/i.test(name);
 }
 
-/** Short name for the lift tracker: "Leg press (pain-free depth)" -> "Leg press". */
+/** Short lift name: "Leg press (pain-free depth)" -> "Leg press". */
 export function liftName(name: string): string {
   return name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
 }

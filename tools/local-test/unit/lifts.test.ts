@@ -2,7 +2,6 @@ import { buildPlan } from '../../../src/lib/plan/index';
 import { liftsInRoutine, swapChoices, addChoices, swapInDay, removeFromDay, addToDay, editableExercises, isWeighted, cleanExerciseName } from '../../../src/lib/plan/workout';
 import { musclesForDay } from '../../../src/lib/muscles';
 import { wantsRoutineEdit } from '../../../src/lib/coachTalk';
-import { summarize, isNewPr, formatLift } from '../../../src/lib/lifts';
 
 let bad = 0;
 const ok = (name: string, cond: boolean, extra: unknown = '') => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FAIL ') + name, cond ? '' : extra); };
@@ -64,18 +63,4 @@ for (const t of ['I want to change my work routine', 'can I change my workout ro
 for (const t of ['how do i eat more protein', 'my bench is stuck', 'i want to change my diet', 'what workout should i do for abs', 'Gym routine tips'])
   ok('no intent: ' + t, !wantsRoutineEdit(t));
 
-const recs = [
-  { id: '1', lift: 'Barbell bench press', weight: 95, reps: 8, day: '2026-12-01' },
-  { id: '2', lift: 'Barbell bench press', weight: 115, reps: 5, day: '2026-12-05' },
-  { id: '3', lift: 'Barbell bench press', weight: 115, reps: 6, day: '2026-12-08' },
-  { id: '4', lift: 'Barbell bench press', weight: 105, reps: 10, day: '2026-12-10' },
-  { id: '5', lift: 'Goblet squat', weight: 40, reps: 10, day: '2026-12-10' },
-];
-const s = summarize(recs, 'barbell bench press');
-ok('start', s.start?.id === '1');
-ok('pr tie → more reps', s.pr?.id === '3', s.pr);
-ok('gained', s.gained === 20);
-ok('new pr check', isNewPr(s, 120, 1) && isNewPr(s, 115, 7) && !isNewPr(s, 115, 6) && !isNewPr(s, 110, 12));
-ok('empty', summarize(recs, 'Deadlift').pr === undefined && !isNewPr(summarize(recs, 'Deadlift'), 100, 5));
-ok('format', formatLift({ weight: 92.5, reps: 5 }) === '92.5 lb × 5' && formatLift({ weight: 95, reps: 8 }) === '95 lb × 8');
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

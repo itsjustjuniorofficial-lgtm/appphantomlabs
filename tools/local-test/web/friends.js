@@ -194,20 +194,14 @@ const aiCalls = [];
   // Gym: drop-downs and charts.
   await p.goto('http://localhost:8765/gym'); await p.waitForTimeout(3000);
   const exp = async (name) => (await p.getByRole('button', { name, exact: true }).getAttribute('aria-expanded'));
-  log('today open, others closed:', await exp('Today'), await exp('Your progress'), await exp('Lift tracker'), await exp('Muscle ranks'), await exp('The science'));
+  log('today open, others closed:', await exp('Today'), await exp('Your progress'), await exp('Muscle ranks'), await exp('Your week'));
   await full('86-gym-closed');
-  await p.getByRole('button', { name: 'Lift tracker', exact: true }).click(); await p.waitForTimeout(500);
-  const firstLift = (await p.getByRole('button', { name: /: add your starting weight$/ }).first().getAttribute('aria-label')).replace(/: add your starting weight$/, '');
-  as(SUB, `insert into public.lift_records (lift, weight, reps, day) values ('${firstLift}', 95, 8, '${d(14)}'), ('${firstLift}', 105, 6, '${d(7)}'), ('${firstLift}', 115, 5, '${d(0)}')`);
   sql(`insert into public.workout_logs (user_id, day, focus, primary_muscles, secondary_muscles) select '${SUB}', x::date, 'Push', '{chest}', '{}' from unnest(array['${d(8)}','${d(9)}','${d(1)}']) x on conflict do nothing`);
   await p.reload(); await p.waitForTimeout(3500);
   await p.getByRole('button', { name: 'Your progress', exact: true }).click(); await p.waitForTimeout(800);
-  log('progress open:', await has(/^Workouts per week$/), await has(/^Lift progress$/), await has(/^Habits checked off per week$/));
+  log('progress open:', await has(/^Workouts per week$/), !(await has(/^Lift progress$/)), await has(/^Habits checked off per week$/));
   await p.getByText('Workouts per week', { exact: true }).scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await shot('87-gym-progress');
-  log('lift line latest 115:', await has(/^115 lb × 5$/), await has(/\+20 lb since/));
   log('week bars labelled:', await p.getByRole('button', { name: /^Week of .*: \d+ workouts?$/ }).count());
-  await p.getByRole('button', { name: /pounds for 8$/ }).click(); await p.waitForTimeout(300);
-  log('tap first point → 95:', await has(/^95 lb × 8$/));
   log('remembered after leaving:', await (async () => { await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1500); await p.getByRole('button', { name: 'Open Gym' }).click(); await p.waitForTimeout(2000); return exp('Your progress'); })());
 
   log('ERRORS:', errs.length ? errs.join('\n') : 'none');

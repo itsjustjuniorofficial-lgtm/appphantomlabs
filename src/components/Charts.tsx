@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { niceMax, type LiftPoint, type WeekCount } from '../lib/charts';
+import { niceMax, type WeekCount } from '../lib/charts';
 import { colors, space, type } from '../lib/theme';
 
 const PLOT_H = 112;
@@ -60,72 +59,6 @@ export function WeekBars({ data, color, noun }: { data: WeekCount[]; color: stri
                 {n === 0 || n === data.length - 1 || n === i ? d.label : ''}
               </Text>
             ))}
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** A lift's best weight per day as a 2px line. Tap near a point to read it; the latest is read by default. */
-export function LiftLine({ points, color }: { points: LiftPoint[]; color: string }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const [w, setW] = useState(0);
-  const i = picked !== null && picked < points.length ? picked : points.length - 1;
-  const weights = points.map((p) => p.weight);
-  const hi = Math.max(...weights);
-  const lo = Math.min(...weights);
-  // Start the axis near the lowest weight so progress is visible, on a round number.
-  const step = niceMax(Math.max(5, (hi - lo) / 2)) / 2;
-  const min = Math.max(0, Math.floor((lo - step / 2) / step) * step);
-  const max = Math.max(min + step * 2, Math.ceil((hi + step / 4) / step) * step);
-  const pad = 8;
-  const x = (n: number) => pad + (points.length === 1 ? (w - pad * 2) / 2 : (n / (points.length - 1)) * (w - pad * 2));
-  const y = (v: number) => pad + (1 - (v - min) / (max - min)) * (PLOT_H - pad * 2);
-  const d = points.map((p, n) => `${n ? 'L' : 'M'}${x(n).toFixed(1)},${y(p.weight).toFixed(1)}`).join(' ');
-  const sel = points[i];
-  const gained = Math.round((sel.weight - points[0].weight) * 10) / 10;
-
-  return (
-    <View style={{ gap: space.sm }}>
-      <Text style={type.small}>
-        <Text style={{ color: colors.text, fontWeight: '800' }}>
-          {sel.weight} lb × {sel.reps}
-        </Text>
-        {` · ${sel.label}`}
-        {i > 0 && gained > 0 ? <Text style={{ color: colors.success }}>{` · +${gained} lb since ${points[0].label}`}</Text> : null}
-      </Text>
-      <View style={{ flexDirection: 'row' }}>
-        <Axis max={max} min={min} />
-        <View style={{ flex: 1 }}>
-          <View style={{ height: PLOT_H }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
-            {w > 0 ? (
-            <Svg width={w} height={PLOT_H}>
-              {[0, 0.5, 1].map((f) => (
-                <Line key={f} x1={0} x2={w} y1={pad + f * (PLOT_H - pad * 2)} y2={pad + f * (PLOT_H - pad * 2)} stroke={colors.border} strokeWidth={1} />
-              ))}
-              <Path d={d} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-              {points.map((p, n) => (
-                <Circle key={p.day} cx={x(n)} cy={y(p.weight)} r={n === i ? 5 : 4} fill={color} stroke={colors.surface} strokeWidth={2} />
-              ))}
-            </Svg>
-            ) : null}
-            {/* Tap targets wider than the dots. */}
-            <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-              {points.map((p, n) => (
-                <Pressable
-                  key={p.day}
-                  onPress={() => setPicked(n)}
-                  style={{ flex: 1 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${p.label}: ${p.weight} pounds for ${p.reps}`}
-                />
-              ))}
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-            <Text style={styles.tick}>{points[0].label}</Text>
-            <Text style={styles.tick}>{points[points.length - 1].label}</Text>
           </View>
         </View>
       </View>

@@ -112,6 +112,10 @@ const log = (...a) => console.log(...a);
   await p.getByRole('button', { name: 'Muscle ranks', exact: true }).click(); await p.waitForTimeout(600);
   await shot('11-gym-top');
   log('body map paths:', await p.locator('svg[viewBox="0 0 200 400"]:visible path').count());
+  // On a rest day, pick a training day's workout first (the test shouldn't depend on the weekday).
+  if (!(await p.getByText('Finish workout · +35 XP', { exact: true }).count())) {
+    await p.getByRole('button', { name: /^(Mon|Tue|Wed|Thu|Fri|Sat) · / }).first().click(); await p.waitForTimeout(600);
+  }
   const fc = p.waitForEvent('filechooser', { timeout: 8000 });
   await p.getByText('Finish workout · +35 XP', { exact: true }).click();
   const chooser = await fc;

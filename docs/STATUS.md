@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16 (Phantom split). Update this file at the end of every session:
+_Last updated: 2026-12-16 (Gym page trimmed). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,21 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Gym page trimmed** (no SQL; owner asked 2026-12-16)
+- Removed: the lift tracker (Gym drop-down, the `/lifts` page,
+  `src/lib/lifts.ts`, the lift lines in Your progress, `loadLifts`/`addLift`/
+  `removeLift`), "How to run it" (the plan's `workoutNotes`) and "The
+  science". The Gym page is now Today, Your progress (workouts + habits per
+  week), Muscle ranks, Your week, The Phantom split.
+- Data kept: the `lift_records` table and people's saved lifts are untouched
+  (no SQL), and plans still store `workoutNotes` (the connector's
+  `get_my_plan` returns them). To bring the tracker back, restore it from git.
+- `liftsInRoutine`/`isWeighted` stay in `plan/workout.ts` (tests use them).
+- Copy updated: the tour's Gym card ("…and your progress"), the Free plan
+  perks, the lifts SQL "not run yet" message (now just routine editing).
+- `web/looks.js` no longer depends on the weekday: on a rest day it picks
+  a training day before "Finish workout".
 
 **The Phantom split** (no SQL; owner asked 2026-12-16)
 - The owner's own gym week as a ready-made routine anyone can switch to
@@ -237,11 +252,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
   connectors that make changes, so it's untested; the steps in the app (now
   saying a paid plan is needed) are from memory. Ask a friend on Plus to try it.
 
-**Lift tracker and routine editing** (`20261221000000_lifts.sql`)
-- `src/app/lifts.tsx` + `src/lib/lifts.ts`: starting weight and PRs for each
-  weighted lift in your routine (`liftsInRoutine` in `plan/workout.ts`).
-  - The first entry is your start; the PR is the heaviest (more reps wins a tie).
-  - Pounds only. No XP, so fake numbers gain nothing.
+**Routine editing** (`20261221000000_lifts.sql`)
+- The lift tracker from this round was removed on 2026-12-16 (see above).
 - `src/app/edit-routine.tsx`: the "Edit" button on Gym opens a scripted
   Phantom Coach chat.
   - Flow: pick a day → pick an exercise → say why (hurts / equipment / too
@@ -385,8 +397,8 @@ the winner.
 ## Decisions (and why)
 
 **Plans**
-- Free = habits, goals, streak, badges, gym routine, lift tracker, routine
-  editing and muscle ranks. The owner asked for "the gym routine and habits",
+- Free = habits, goals, streak, badges, gym routine, routine editing, the
+  Phantom split and muscle ranks. The owner asked for "the gym routine and habits",
   no AI, no community, no ranks.
 - Free users still earn XP and appear on leaderboards; they just can't open
   them. That's fair, and it matters for prizes (no purchase necessary).

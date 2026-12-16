@@ -4,7 +4,7 @@ import type { Plan, WorkoutDay } from '../types';
  * Ready-made routines anyone can switch to from the Gym page. Switching
  * keeps your own week in `plan.routine.previous`, so you can switch back.
  * Exercise lines use the same "Name · sets × reps · rest" format as the
- * plan builder, so muscle ranks, the lift tracker and Edit all work on them.
+ * plan builder, so muscle ranks and Edit work on them.
  */
 export type ReadySplit = {
   id: string;

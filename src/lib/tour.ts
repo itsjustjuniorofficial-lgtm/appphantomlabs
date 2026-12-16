@@ -45,7 +45,7 @@ export const TOUR_STEPS: TourStep[] = [
     icon: 'layers',
     title: 'My Plan: built from your check-in',
     lines: [
-      'Gym: today’s workout, a body map with a rank for each muscle, and a lift tracker. Finish a workout with a photo for +35 XP.',
+      'Gym: today’s workout, a body map with a rank for each muscle, and your progress. Finish a workout with a photo for +35 XP.',
       'Diet: your calories and macros, a food list and meal ideas.',
       'Looks: your glow-up plan, skin routine, colors, scent and product picks.',
     ],

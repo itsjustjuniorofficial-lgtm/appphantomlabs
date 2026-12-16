@@ -1,5 +1,4 @@
 import { addDays, dayKey, startOfWeek } from './dates';
-import type { LiftRecord } from './lifts';
 
 /** One bar: a week (Monday to Sunday) and how many things happened in it. */
 export type WeekCount = { start: string; label: string; count: number };
@@ -23,29 +22,6 @@ export function perWeek(days: string[], weeks = 8, today = new Date()): WeekCoun
     out[i].count++;
   }
   return out;
-}
-
-/** A lift's heaviest weight on each day it was logged, oldest first. */
-export type LiftPoint = { day: string; label: string; weight: number; reps: number };
-
-export function liftPoints(records: LiftRecord[], lift: string): LiftPoint[] {
-  const byDay = new Map<string, LiftRecord>();
-  for (const r of records) {
-    if (r.lift.toLowerCase() !== lift.toLowerCase()) continue;
-    const had = byDay.get(r.day);
-    if (!had || r.weight > had.weight || (r.weight === had.weight && r.reps > had.reps)) byDay.set(r.day, r);
-  }
-  return [...byDay.values()]
-    .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
-    .map((r) => {
-      const [y, m, d] = r.day.split('-').map(Number);
-      return { day: r.day, label: short(new Date(y, m - 1, d)), weight: r.weight, reps: r.reps };
-    });
-}
-
-/** Lifts (from `names`) logged on at least 2 different days, so there's a line to draw. */
-export function chartableLifts(records: LiftRecord[], names: string[]): string[] {
-  return names.filter((n) => liftPoints(records, n).length >= 2);
 }
 
 /** A clean top for the y-axis: 1, 2, 5 or 10 × a power of ten, at least `max`. */

@@ -133,13 +133,9 @@ const aiCalls = [];
   log('week summary + on it:', await has(/^Phantom split · 4 training days$/), await has(/^You’re on it ✓$/));
   await full('91-split-on');
 
-  // Lift tracker and muscle ranks follow the new week.
+  // Muscle ranks follow the new week (lift tracker and tips are gone).
   await go('/gym');
-  await section('Lift tracker');
-  const tracker = await p.getByRole('button', { name: /: add your starting weight$/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(': add your starting weight', '')));
-  log('tracker:', tracker.join(' | '));
-  log('tracker has split lifts:', ['Hex bar squat', 'Barbell overhead press', 'Lat pulldown'].every((l) => tracker.includes(l)));
-  log('how to run it = split notes:', /Upper body twice a week/.test(planText()));
+  log('no lift tracker or tips on the split:', !(await has(/^Lift tracker$/)), !(await has(/^How to run it$/)));
 
   // My Plan chips.
   await p.goto('http://localhost:8765/plan'); await p.waitForTimeout(2500);

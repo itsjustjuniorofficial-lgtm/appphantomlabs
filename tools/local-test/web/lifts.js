@@ -97,8 +97,6 @@ const aiCalls = [];
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
   const go = async (path) => {
     await p.goto('http://localhost:8765' + path); await p.waitForTimeout(2800);
-    // The Gym page's sections are drop-downs: open the lift tracker.
-    if (path === '/gym') { await p.getByRole('button', { name: 'Lift tracker', exact: true }).click(); await p.waitForTimeout(500); }
   };
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const btn = (name) => p.getByRole('button', { name: new RegExp('(^|\\s)' + esc(name) + '$') }).locator('visible=true').last();
@@ -108,36 +106,17 @@ const aiCalls = [];
   const dayJson = (i) => JSON.parse(sql(`select plan->'workout'->${i} from public.check_ins order by created_at desc limit 1`));
   await p.addLocatorHandler(p.getByText('Badge unlocked', { exact: true }), async () => { await p.getByText('Let’s go', { exact: true }).click(); });
 
-  // ── Lift tracker ──
+  // ── Gym page: no lift tracker, tips or science ──
   await go('/gym');
-  const trackerLabels = await p.getByRole('button', { name: /: add your starting weight$/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  log('tracker lifts:', trackerLabels.map((l) => l.replace(': add your starting weight', '')).join(' | '));
+  log('removed sections gone:', !(await has(/^Lift tracker$/)), !(await has(/^How to run it$/)), !(await has(/^The science$/)), await p.getByRole('button', { name: 'Your week', exact: true }).count() === 1);
   log('edit button:', await p.getByRole('button', { name: 'Edit your workout routine' }).count() === 1);
-  log('tracker has bench + squat, no push-ups/planks:', trackerLabels.some((l) => /^Barbell bench press/.test(l)), trackerLabels.some((l) => /squat/i.test(l)), !trackerLabels.some((l) => /push-up|plank|crunch/i.test(l)));
   const week = sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`);
-  log('plan has StairMaster, running (their 2 picks), swim offered as a swap + 3 saunas:', /Cardio: StairMaster/.test(week), /Cardio: easy run/.test(week), !/Cardio: swim/.test(week), /swap any cardio day for easy laps/.test(sql(`select plan::text from public.check_ins order by created_at desc limit 1`)), (week.match(/Sauna:/g) ?? []).length === 3);
-  log('no cardio in the tracker:', !trackerLabels.some((l) => /cardio|sauna|stair/i.test(l)));
+  log('plan has StairMaster, running (their 2 picks), 3 saunas:', /Cardio: StairMaster/.test(week), /Cardio: easy run/.test(week), !/Cardio: swim/.test(week), (week.match(/Sauna:/g) ?? []).length === 3);
   const dietJson = sql(`select plan->'diet'->'macros' from public.check_ins order by created_at desc limit 1`);
   log('macros saved, weight not in plan:', /"protein": ?165/.test(dietJson), !/\b165 ?lb/.test(sql(`select plan::text from public.check_ins order by created_at desc limit 1`)));
   await full('80-gym');
-  await p.getByRole('button', { name: 'Barbell bench press: add your starting weight' }).click(); await p.waitForTimeout(1500);
-  log('lift page:', await has(/What are you starting at\?/));
-  await p.getByLabel('Weight in pounds').fill('95'); await p.getByLabel('Reps').fill('8');
-  await click('Save starting weight'); await p.waitForTimeout(800);
-  log('start saved:', await has(/Starting weight saved/), sql(`select count(*) from public.lift_records`) === '1');
-  await p.getByLabel('Weight in pounds').fill('105'); await p.getByLabel('Reps').fill('5'); await click('Save');
-  log('new PR:', await has(/New PR! 105 lb × 5/));
-  await p.getByLabel('Weight in pounds').fill('100'); await p.getByLabel('Reps').fill('10'); await click('Save');
-  log('not a PR:', await has(/Keep stacking/), await has(/\+10 lb since you started/));
-  await p.getByLabel('Weight in pounds').fill('abc'); await p.getByLabel('Reps').fill('5'); await click('Save');
-  log('bad weight rejected:', await has(/Enter the weight in pounds/), sql(`select count(*) from public.lift_records`) === '3');
-  await full('81-lift');
-  await p.getByRole('button', { name: /^Delete 100 lb × 10/ }).click(); await p.waitForTimeout(1500);
-  log('deleted entry:', sql(`select count(*) from public.lift_records`) === '2');
-  await go('/gym');
-  log('gym row shows PR + start:', await p.getByRole('button', { name: 'Barbell bench press: started at 95 lb × 8, PR 105 lb × 5' }).count() === 1, await has(/^PR 105 lb × 5$/));
-  await go('/lifts?lift=Plank');
-  log('lift not in routine:', await has(/Not in your routine/));
+  await go('/lifts');
+  log('old lift tracker page gone:', !(await has(/What are you starting at\?/)));
 
   // ── Edit routine from the Gym page ──
   await go('/gym');
@@ -183,7 +162,6 @@ const aiCalls = [];
   await shot('84-edit-done');
   await click('Back to my plan');
   await go('/gym');
-  log('gym tracker follows routine:', await p.getByRole('button', { name: /^Dumbbell floor press: add your starting weight$/ }).count() === 1);
   log('xp untouched by edits:', sql(`select count(*) from public.xp_events where reason ilike '%check%'`));
 
   // ── From the coach chat ──
@@ -198,7 +176,7 @@ const aiCalls = [];
   await go('/gym');
   if (await has(/Your free trial is over/)) { await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(800); }
   await go('/gym');
-  log('free: tracker + edit:', await has(/^Lift tracker$/), await p.getByRole('button', { name: 'Edit your workout routine' }).count() === 1);
+  log('free: edit button:', await p.getByRole('button', { name: 'Edit your workout routine' }).count() === 1);
   await p.getByRole('button', { name: 'Edit your workout routine' }).click(); await p.waitForTimeout(1500);
   await click('Mon · Upper body'); await click('Dumbbell floor press'); await click('Keep it');
   log('free: edit chat works:', await has(/Keeping it/));

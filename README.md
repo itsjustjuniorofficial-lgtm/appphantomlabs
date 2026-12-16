@@ -32,7 +32,7 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym** (each part is a drop-down; Today starts open): a front/back body map where each muscle has its own rank, today's workout, **Your progress** charts (workouts per week, a line for each lift you've logged twice, habits per week) (finish it with a photo for +35 XP and muscle points), the weekly routine and the research behind it, a **lift tracker** (starting weight and PRs for each weighted lift in your routine), **The Phantom split** (the founder's own week, ready-made: 4 lifting days, run/swim + sauna days, Sunday off; anyone can switch to it and back), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
+| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym** (each part is a drop-down; Today starts open): a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), **Your progress** charts (workouts per week, habits per week), the weekly routine, **The Phantom split** (the founder's own week, ready-made: 4 lifting days, run/swim + sauna days, Sunday off; anyone can switch to it and back), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal, with the reason for each number; water; rules; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; a day of meal ideas with what to add to hit your protein; and food swaps. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and emoji reactions (🔥 💪 😂 👻). Tap a message to react, report it or block the person; hold to report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
@@ -126,7 +126,6 @@ src/app/              screens (Expo Router: every file is a route)
   check-in.tsx        redo the check-in later
   (tabs)/             the five tabs
   gym.tsx, diet.tsx   My Plan pages
-  lifts.tsx           one lift: starting weight, PR, history
   edit-routine.tsx    edit your workouts by chatting with the coach
   plans.tsx           Free / Basic / Plus / Pro and the free trial
   looks/              Looks page and its sections
@@ -187,8 +186,9 @@ in the app or share it.
    app is in "Early access" with everything unlocked. Steps 10 and up don't
    need it.
 10. New query again: paste `supabase/migrations/20261221000000_lifts.sql` and
-   click **Run**. It adds the lift tracker and lets people edit their own
-   workout routine. Until it's run, those two say so and the rest works.
+   click **Run**. It lets people edit their own workout routine
+   (it also made the lift tracker's table, which the app no longer uses).
+   Until it's run, editing says so and the rest works.
 11. New query again: paste `supabase/migrations/20261222000000_connector.sql`
    and click **Run**. It adds the connector to the plans (free) and the
    "via AI" label on chat messages. The app works the same until it's run.
@@ -243,7 +243,7 @@ To remove one: `delete from public.moderators where user_id = (select id from pu
 
 | Plan | Price | What it adds |
 | --- | --- | --- |
-| Free | $0 | Habits, goals, streak, badges, the gym routine (with lift tracker, editing and the Phantom split) and muscle ranks, the Claude & ChatGPT connector |
+| Free | $0 | Habits, goals, streak, badges, the gym routine (with editing and the Phantom split) and muscle ranks, the Claude & ChatGPT connector |
 | Basic | $5/mo | Ranks and friends, community, diet plan, Looks guide, quests, progress photos, weekly recap |
 | Plus | $10/mo | The AI coach (20 messages a day), product picks |
 | Pro | $15/mo | AI photo feedback (when it's built), new features first |
