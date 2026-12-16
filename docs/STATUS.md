@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16 (Gym page trimmed). Update this file at the end of every session:
+_Last updated: 2026-12-16 (Gym and Diet pages trimmed). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,18 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Diet page trimmed** (no SQL; owner asked 2026-12-16)
+- Removed from `src/app/diet.tsx`: "Why these numbers" (`macros.why`), "How
+  to eat" (`diet.rules`), "Getting lean and vascular" (`leanNotes`) and "Easy
+  swaps" (`diet.swaps`). The page is now the macro tiles + water, Food list,
+  Meal ideas and the small notes at the bottom. Plans still store all of
+  these fields (the connector's `get_my_plan` returns them).
+- Kept on purpose: the bottom notes (teen "no crash diets or skipping
+  meals", "talk to a doctor first"), plus, for lean/vascular goals only, the
+  lean note that says never cut water, take water pills or use a sauna to
+  "dry out" (safety; shown as one grey line).
+- Locked screen text for diet no longer mentions swaps.
 
 **Gym page trimmed** (no SQL; owner asked 2026-12-16)
 - Removed: the lift tracker (Gym drop-down, the `/lifts` page,
@@ -212,8 +224,9 @@ where it says "no SQL". The owner has to run each file by hand (README →
   their gym has one. "Why" notes explain reps, split, cardio, swimming and
   the sauna. `Cardio:` / `Sauna:` lines are extras: not editable, not lifts,
   not counted as muscles.
-- Diet page (`src/app/diet.tsx`): macro tiles, "Why these numbers", rules,
-  lean notes, a tabbed food list, one day of meal ideas with top-ups, swaps. Plans
+- Diet page (`src/app/diet.tsx`): macro tiles, a tabbed food list, one day
+  of meal ideas with top-ups (the reasons, rules, lean notes and swaps were
+  removed from the page on 2026-12-16). Plans
   without macros show "Redo my check-in".
 - **Existing users must redo the check-in** (You tab → Redo check-in) to get
   macros and cardio. A community post draft was given to the owner.

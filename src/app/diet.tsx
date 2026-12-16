@@ -18,7 +18,7 @@ const MACRO_ROWS: { key: keyof Macros['why']; label: string; unit: string; color
 
 const SHORT: Record<string, string> = { Protein: 'Protein', Carbs: 'Carbs', 'Healthy fats': 'Fats', Fruit: 'Fruit', Veggies: 'Veg' };
 
-/** Diet: daily calories and macros with the reasons, rules, a food list, meal ideas and swaps. */
+/** Diet: daily calories and macros, a food list and meal ideas. */
 function DietScreenUnlocked() {
   const { plan, checkIn } = useStore();
   const [group, setGroup] = useState('Protein');
@@ -32,6 +32,9 @@ function DietScreenUnlocked() {
   // Plans made before the food list existed get one from their answers.
   const foods = diet.foods?.length ? diet.foods : foodsFor(checkIn ?? {});
   const shownGroup = foods.find((g) => g.group === group) ?? foods[0];
+  // The lean/vascular tips aren't shown any more, but the no-dehydration warning stays.
+  const waterWarning = diet.leanNotes?.find((n) => /water pills/i.test(n));
+  const footNotes = [...(waterWarning ? [waterWarning] : []), ...(diet.notes ?? [])];
 
   return (
     <Screen>
@@ -67,47 +70,6 @@ function DietScreenUnlocked() {
         {!macros && diet.proteinTarget ? <Target icon="barbell-outline" label="Protein" value={diet.proteinTarget} /> : null}
         {diet.waterTarget ? <Target icon="water-outline" label="Water" value={diet.waterTarget} /> : null}
       </Card>
-
-      {macros ? (
-        <>
-          <SectionLabel>Why these numbers</SectionLabel>
-          <Card style={{ gap: space.lg }}>
-            {MACRO_ROWS.map((r) => (
-              <View key={r.key} style={{ gap: 4 }}>
-                <Text style={[type.label, { color: r.color }]}>
-                  {r.label}: {macros[r.key].toLocaleString('en-US')}
-                  {r.unit ? ` ${r.unit}` : ''}
-                </Text>
-                <Text style={type.body}>{macros.why[r.key]}</Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      <SectionLabel>How to eat</SectionLabel>
-      <Card style={{ gap: space.md }}>
-        {diet.rules.map((r) => (
-          <View key={r} style={styles.ruleRow}>
-            <Ionicons name="checkmark" size={16} color={colors.accent} style={{ marginTop: 2 }} />
-            <Text style={[type.body, { flex: 1 }]}>{r}</Text>
-          </View>
-        ))}
-      </Card>
-
-      {diet.leanNotes?.length ? (
-        <>
-          <SectionLabel>Getting lean and vascular</SectionLabel>
-          <Card style={{ gap: space.md }}>
-            {diet.leanNotes.map((n) => (
-              <View key={n} style={styles.ruleRow}>
-                <Ionicons name="flash-outline" size={16} color={colors.diet} style={{ marginTop: 2 }} />
-                <Text style={[type.body, { flex: 1 }]}>{n}</Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : null}
 
       {/* ── Food list ── */}
       {shownGroup ? (
@@ -156,23 +118,9 @@ function DietScreenUnlocked() {
         <Text style={[type.small, { color: colors.textFaint }]}>Swap in anything from the food list. Hitting your numbers matters more than the exact meals.</Text>
       </Card>
 
-      {diet.swaps?.length ? (
-        <>
-          <SectionLabel>Easy swaps</SectionLabel>
-          <Card style={{ gap: space.md }}>
-            {diet.swaps.map((s) => (
-              <View key={s.instead} style={styles.swapRow}>
-                <Text style={[type.body, { flex: 1, color: colors.textMuted }]}>{s.instead}</Text>
-                <Ionicons name="arrow-forward" size={14} color={colors.accent} />
-                <Text style={[type.body, { flex: 1.4 }]}>{s.try}</Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : null}
-      {diet.notes?.length ? (
+      {footNotes.length ? (
         <View style={{ gap: 6 }}>
-          {diet.notes.map((n) => (
+          {footNotes.map((n) => (
             <Text key={n} style={[type.small, { color: colors.textFaint }]}>
               {n}
             </Text>
@@ -245,7 +193,6 @@ const styles = StyleSheet.create({
   foodMain: { alignItems: 'flex-end', minWidth: 58 },
   foodMainValue: { color: colors.diet, fontSize: 17, fontWeight: '800' },
   foodMainLabel: { color: colors.textFaint, fontSize: 11 },
-  swapRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });
 
 /** Locked on plans without diet. */

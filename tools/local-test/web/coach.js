@@ -153,16 +153,16 @@ const log = (...a) => console.log(...a);
   const planText = await p.locator('body').innerText();
   log('no eggs in meals:', !/scrambled eggs|hard-boiled eggs|Egg fried rice|omelette|breakfast burrito/i.test(planText));
   log('macro tiles:', /Calories/.test(planText) && /Protein/.test(planText) && /Carbs/.test(planText) && /Fat/.test(planText), 'no shopping list:', !/Shopping list/.test(planText));
-  log('protein for 165 lb, muscle:', /Protein: 165 g/i.test(planText), planText.match(/Protein: \d+ g/i)?.[0]);
+  log('protein for 165 lb, muscle:', /\b165\s*g\s*Protein/i.test(planText), planText.match(/\d+\s*g\s*Protein/i)?.[0]);
   log('food list has beef + steak:', /90\/10 ground beef/.test(planText) && /Sirloin steak/.test(planText));
   await p.getByRole('tab', { name: 'Fruit' }).click(); await p.waitForTimeout(400);
   log('fruit tab: kiwi sleep trick:', (await p.getByText(/2 kiwis an hour before bed/).count()) > 0);
-  for (const label of ['Why these numbers', 'Food list', 'Meal ideas', 'Easy swaps']) {
+  for (const label of ['Food list', 'Meal ideas']) {
     await p.getByText(label, { exact: true }).locator('visible=true').first().scrollIntoViewIfNeeded();
     await p.waitForTimeout(300);
     await shot('09-plan-' + label.replace(/ /g, '-').toLowerCase());
   }
-  log('swap for takis/soda:', /Chips/.test(planText), /Soda/.test(planText));
+  log('removed diet sections gone:', !/Why these numbers|How to eat|Getting lean and vascular|Easy swaps/.test(planText), /talk to a doctor first/.test(planText));
 
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
   // Profile shows answers

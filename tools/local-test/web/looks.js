@@ -135,7 +135,7 @@ const log = (...a) => console.log(...a);
 
   // Diet
   await p.getByRole('button', { name: 'Open Diet' }).click(); await p.waitForTimeout(1500);
-  log('diet has macros + food list, no shopping list:', await has('Why these numbers'), await has('Food list'), !(await has('Shopping list')), await has(/^About \d+ g of protein from these meals/));
+  log('diet has macros + food list, no shopping list:', !(await has('Why these numbers')), await has('Food list'), !(await has('Shopping list')), await has(/^About \d+ g of protein from these meals/));
   await shot('14-diet');
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
 
