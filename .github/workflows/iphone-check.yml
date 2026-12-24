@@ -1,0 +1,75 @@
+# Builds the real iPhone app and opens it in a simulated iPhone, to catch
+# problems before spending an EAS build (docs/APPSTORE.md). It signs nothing and
+# uploads nothing to Apple. The screenshot is saved with the run ("iphone").
+#
+# Runs when the native side changes, or by hand: Actions → iPhone check → Run.
+name: iPhone check
+
+on:
+  push:
+    branches: [claude/stoic-cerf-gl2j4z, main]
+    paths: [app.json, package-lock.json, .github/workflows/iphone-check.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-check
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          xcodebuild -version
+      - run: npm ci
+      - name: Make the iPhone project
+        run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+      - name: Install the native parts
+        run: cd ios && pod install
+      - name: Build it
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/PhantomLabs.xcworkspace -scheme PhantomLabs -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > xcodebuild.log 2>&1 \
+            || { grep -nE "error:|fatal" xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
+      - name: Open it
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone|--"
+          ID=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0)).devices;
+            const all = Object.entries(d).filter(([k]) => k.includes("iOS")).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).flatMap(([, v]) => v).filter((x) => x.name.startsWith("iPhone"));
+            console.log((all.filter((x) => / Pro$/.test(x.name)).pop() ?? all.pop()).udid)')
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app)
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch "$ID" com.phantomlabs.app
+          sleep 25
+          mkdir -p shots && xcrun simctl io "$ID" screenshot shots/sign-in.png
+          # Still running? A crash on launch would have removed it from the list.
+          xcrun simctl spawn "$ID" launchctl list | grep com.phantomlabs.app
+          xcrun simctl openurl "$ID" "phantomlabs://legal/privacy" || true
+          sleep 6 && xcrun simctl io "$ID" screenshot shots/privacy.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.phantomlabs.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            shots
+            xcodebuild.log
+          if-no-files-found: ignore
