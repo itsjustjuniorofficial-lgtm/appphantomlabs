@@ -5,7 +5,6 @@ import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text
 import { BadgeGrid } from '../../components/Badges';
 import { LockBadge } from '../../components/Locked';
 import { currentPlanName, hasPaidPlan, inTrial, SHOWS_PLANS, trialDaysLeft } from '../../lib/access';
-import { AiConsentToggle } from '../../components/AiConsent';
 import { InviteButton } from '../../components/Invite';
 import { ShareWinsToggle } from '../../components/Wins';
 import { Dropdown } from '../../components/Dropdown';
@@ -15,15 +14,14 @@ import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type IconName } from '../../components/ui';
 import { isModerator } from '../../lib/api';
 import { badgesFor } from '../../lib/badges';
-import { answerRows } from '../../lib/coach';
+import type { Feature } from '../../lib/access';
+import { answerRows, type CheckInPart } from '../../lib/coach';
 import { bestStreak } from '../../lib/dates';
-import { LEGACY_LABELS, list } from '../../lib/plan/answers';
 import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, scheduleDailyNudge, scheduleWeeklyReview } from '../../lib/notifications';
 import { nextRank, RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
 import { startTour } from '../../lib/tour';
-import type { CheckIn } from '../../lib/types';
 
 /** Everything about you, so you can look back on how far you've come. */
 export default function Profile() {
@@ -40,6 +38,7 @@ export default function Profile() {
     setWeeklyReminder,
     badges,
     ghost,
+    wake,
     friends,
     streak,
     refreshSocial,
@@ -203,6 +202,7 @@ export default function Profile() {
       </View>
 
       {can('ranks') ? <InviteButton variant="ghost" showCount /> : null}
+      <Button label={wake.set.on ? 'Wake-up push-ups: on' : 'Wake-up push-ups'} variant="ghost" icon="alarm-outline" onPress={() => router.push('/push-ups')} />
 
       <Dropdown title="Badges" icon="ribbon" color={colors.gold} summary={`${badges.length} of ${badgesFor(badges).length} unlocked`} open={open === 'Badges'} onToggle={() => toggle('Badges')}>
         <BadgeGrid earned={badges} showLocked />
@@ -234,11 +234,16 @@ export default function Profile() {
 
       {checkIn ? (
         <Dropdown title="Your check-in" icon="clipboard" color={colors.accent} summary="Your answers" open={open === 'Your check-in'} onToggle={() => toggle('Your check-in')}>
-          {checkInRows(checkIn).map((r) => (
+          {answerRows(checkIn).map((r) => (
             <Answer key={r.label} label={r.label} value={r.value} />
           ))}
           <Text style={[type.small, { fontSize: 12 }]}>Last updated {new Date(checkIn.completedAt).toLocaleDateString()}</Text>
           <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {DETAILS.filter((d) => !d.needs || can(d.needs)).map((d) => (
+              <Chip key={d.part} label={d.label} onPress={() => router.push({ pathname: '/check-in', params: { part: d.part } })} />
+            ))}
+          </View>
         </Dropdown>
       ) : null}
 
@@ -291,7 +296,7 @@ export default function Profile() {
         ))}
       </Dropdown>
 
-      <Dropdown title="Settings" icon="settings" color={colors.textMuted} summary="Reminders, apps, privacy, account" open={open === 'Settings'} onToggle={() => toggle('Settings')}>
+      <Dropdown title="Settings" icon="settings" color={colors.textMuted} summary="Reminders, privacy, account" open={open === 'Settings'} onToggle={() => toggle('Settings')}>
         {Platform.OS === 'web' ? (
           <Button label="Reminders" variant="ghost" icon="notifications-outline" onPress={() => router.push('/reminders')} />
         ) : (
@@ -332,8 +337,6 @@ export default function Profile() {
           </>
         )}
         <ShareWinsToggle />
-        <AiConsentToggle />
-        <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
         <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
         <Button label="Help & support" variant="ghost" icon="chatbubble-ellipses-outline" onPress={() => router.push('/legal/support')} />
         <Button label="Change password" variant="ghost" icon="key-outline" onPress={() => router.push('/change-password')} />
@@ -363,14 +366,12 @@ export default function Profile() {
   );
 }
 
-/** Answers to the current questions, or to the shorter check-in from before. */
-function checkInRows(c: CheckIn): { label: string; value: string }[] {
-  const rows = answerRows(c);
-  if (rows.length) return rows;
-  return Object.entries(LEGACY_LABELS)
-    .filter(([k]) => c[k] !== undefined)
-    .map(([k, label]) => ({ label, value: list(c, k).join(', ') }));
-}
+/** The optional parts of the check-in. */
+const DETAILS: { part: CheckInPart; label: string; needs?: Feature }[] = [
+  { part: 'gym', label: 'Gym details' },
+  { part: 'diet', label: 'Diet numbers', needs: 'diet' },
+  { part: 'sleep', label: 'Sleep times', needs: 'looks' },
+];
 
 function Answer({ label, value }: { label: string; value: string }) {
   return (

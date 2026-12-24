@@ -65,31 +65,10 @@ const log = (...a) => console.log(...a);
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
 
 

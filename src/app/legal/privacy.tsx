@@ -9,6 +9,7 @@ const SECTIONS: LegalSection[] = [
       'Your check-in answers: goals, training, diet, and body details like height, weight and body fat if you choose to give them. They’re used to build your plan.',
       'What you track: habits, goals, workouts, lifts, daily missions, weekly check-ins and the XP you earn.',
       'Photos you take in the app: proof photos and progress photos. They’re private to you.',
+      'Wake-up push-ups: the camera counts them on your phone. The pictures are never recorded, saved or sent, and it can’t tell who you are. We only save that you did them, and how many.',
       'Community: the messages you post, the reactions you add, the people you report or block, your friends list, your crew and your friend challenges.',
     ],
   },
@@ -21,7 +22,7 @@ const SECTIONS: LegalSection[] = [
       'People in your age group can see which crew you’re in. Only your crew can read its chat, except messages someone reports, which moderators can see.',
       'Your friends also see your streak and this week’s XP, and whether you did something today.',
       'Your check-in answers, body details, photos, habits and goals are only yours.',
-      'We don’t sell your data, show ads, or use tracking or advertising tools.',
+      'We don’t sell your data, show ads, or use tracking or advertising tools. We don’t send it to any AI company: your plan and the coach’s answers come from rules and notes built into the app.',
     ],
   },
   {
@@ -29,22 +30,6 @@ const SECTIONS: LegalSection[] = [
     lines: [
       'Your data is stored with Supabase, a database company that hosts the app’s server. The website is hosted on GitHub Pages.',
       'If you turn on reminders on the website, we save your phone’s notification address and time zone, and send them through Apple, Google, Microsoft or Mozilla, locked so only your phone can read them. Turning reminders off deletes the address.',
-    ],
-  },
-  {
-    title: 'The AI coach and face check',
-    lines: [
-      'The AI coach is off until you turn it on. When it’s on, your coach messages, your first name, your age and a short summary of your plan (goals, training, injuries, diet, skin and hair answers, sleep, habits, rank and streak) are sent to Anthropic, the company that makes the Claude AI, to write a reply.',
-      'You can turn it off any time in You → Settings. Then nothing is sent, and the coach answers from its own notes.',
-      'The face check sends your selfie to Anthropic the same way. We don’t save the photo.',
-      'Under Anthropic’s terms for apps like this one, it doesn’t train its AI on what we send. Still, don’t put private details like your address in coach messages.',
-    ],
-  },
-  {
-    title: 'Claude or ChatGPT (optional)',
-    lines: [
-      'If you connect Phantom Labs to Claude or ChatGPT, that app can read and change your account (habits, goals, check-ins, friends, Community) when you ask it to. Its own privacy policy covers what it does with that.',
-      'You can disconnect it any time: You tab → Connect Claude or ChatGPT.',
     ],
   },
   {

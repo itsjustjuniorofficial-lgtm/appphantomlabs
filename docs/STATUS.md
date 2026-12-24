@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24 (ready for the App Store: see docs/APPSTORE.md). Update this file at the end of every session:
+_Last updated: 2026-12-24 (no more AI, own workouts, wake-up push-ups). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,34 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**No AI, own workouts, short check-in, wake-up push-ups** (`20261227000000_workouts_pushups.sql`, README step 17; owner asked 2026-12-24)
+- **The owner has to run the SQL** (step 17). Until then finishing a workout still
+  asks for a photo, and push-ups count but give no XP.
+- **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
+  Claude/ChatGPT connection and their functions. The scripted coach stays. Old sections
+  below that mention them are history. The owner still has to delete the `mcp`
+  function and turn off the OAuth server in Supabase (README step 20).
+- Pro ($15) was the AI plan, so it's hidden on the plans page. The owner decides what it becomes.
+- **Check-in**: 6 questions (7 at home). Gym, diet and sleep details are asked on
+  their own pages. Redoing it never touches someone's workouts.
+- **Workouts**: people make their own week (`/workout`, `lib/plan/custom.ts`). The built
+  week and the Phantom split are suggestions on the Gym page. "Finish workout" is one
+  tap, +35 XP, on trust. "Your progress" is gone from the Gym page.
+- **Wake-up push-ups** (`/push-ups`, You tab): 10, 15 or 20. The front camera counts by how big
+  the face gets, on the phone itself (`lib/pushups.ts`, `RepCamera.web.tsx`); nose
+  taps as a backup and in the phone app. +15 XP a day (`log_pushups`).
+  "Morning lock" (off by default) covers Phantom Labs 4am–noon (`WakeLock.tsx`), with
+  "I can't today" and no penalty.
+- The owner wanted the whole **phone** locked. A website can't; an iPhone app can block
+  chosen apps with Apple's permission. What it takes is at the end of `docs/IPHONE.md`.
+- `@mediapipe/tasks-vision` is pinned to 0.10.21 on purpose: 1.x reports usage to Google.
+- **Not tested on a real phone:** the camera counter (only a pretend camera in Chromium), the
+  coach's voice, and the iPhone Shortcuts steps. Ask the owner how the first try went; the
+  numbers to tune are `DOWN`/`UP` at the top of `lib/pushups.ts`.
+- If prizes come back: workouts and push-ups are on trust, so decide how they count.
+- Tests: `unit/custom.test.ts`, `unit/pushups.test.ts`, `db/test3.sql`, web `maker.js` and
+  `pushups.js`. `db/reset.sh <name>` builds a separate database, so SQL tests can run side by side.
 
 **Ready for the App Store** (no SQL; owner asked 2026-12-24)
 - Checked against Apple's rules as of Dec 2026. The guide for the owner and a
@@ -21,12 +49,6 @@ where it says "no SQL". The owner has to run each file by hand (README →
   1). Supabase's built-in mailer only writes to the project's team.
 - Terms of use and Help & support pages (`/legal/terms`, `/legal/support`), linked
   at sign-up (you agree by creating an account) and in Settings.
-- **AI asks first** (Apple 5.1.2(i)): a card names Anthropic and lists what's sent;
-  the coach and Face check stay off until a yes. Saved per account on the device
-  (`lib/aiConsent.ts`), switch in Settings. A unit test checks that the card and
-  the privacy policy list the same things.
-- The app asks the server if the coach is set up (`api.coachLive()`). While it
-  isn't, Face check is hidden and nobody is asked about AI.
 - Phones show no plans or prices (`SHOWS_PLANS`): Apple only allows selling through
   its own payments. The website still does. **Don't run `plans.sql` before in-app
   purchase exists**, or phone users hit locked pages with no way to unlock them.
@@ -113,7 +135,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - My Plan is only the Gym / Diet / Looks buttons (its habits and goals lists
   copied Track).
 - You tab: one stats card, everything else in drop-downs, and a **Settings**
-  drop-down (reminders, share my wins, connect AI, tutorial, privacy, sign
+  drop-down (reminders, share my wins, tutorial, privacy, sign
   out). Redo check-in is inside "Your check-in".
 - Owner's direction: "almost addicting to bettering someone", easy to use,
   less clutter, and make money. **Payments are still paused** until an adult
@@ -306,23 +328,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - "Phantom pick" tag (`Product.pick`, sorted first): Based Body Works face
   wash, shampoo & conditioner, body wash; Manscaped Plow 2.0 and Lawn Mower
   5.0 Ultra. These are the owner's own favorites.
-- **Face check** (`looks/face-check.tsx`, `api.faceCheck`, `pickFacePhoto`):
-  a selfie goes to the `coach` function (`mode: 'face'`) with strict
-  `FACE_RULES` and a JSON schema; the reply is strengths + what to work on +
-  a colors note. **No score, rating or "potential" for anyone** (owner asked
-  for no score; a regex in the function drops any line with a number
-  rating, "potential", surgery, mewing, blackpill words). Only changeable
-  things (skin, hair, brows, facial hair, lips, teeth, eyes, colors,
-  photos), never bone structure or features. Photo isn't stored; costs one
-  daily coach message (refunded on failure). Behind `coach_ai`. Open to
-  teens (face only, no body photos).
-  - **`coach` has never been deployed on the live project** (checked
-    2026-12-14: `/functions/v1/coach` returns 404; `mcp` is there). So the
-    AI coach has always used the offline replies, and the face check shows
-    "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
-    safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
-    `coach` (README step 17). The owner is under 18, so a parent has to
-    open the Anthropic Console account and paste the key into Supabase.
+- Face check (a selfie sent to an AI) was part of this round; **removed 2026-12-24**.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).
 - Tests: `unit/looks.test.ts`, coach-fn face tests, web `looks.js` (glow-up,
@@ -331,11 +337,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - Existing users redo the check-in to get the new looks questions (or fill
   them in through "Your looks profile" → Edit).
 - Owner answered: their other favorite face wash is La Roche-Posay (both
-  Effaclar gel and Toleriane are tagged Phantom picks). The face check stays
-  13+ (owner's call; no score for anyone, face only).
-- The face check says "coming soon" while the `coach` function isn't
-  deployed (404 or `not-configured`). The owner chose to set up the AI coach
-  later.
+  Effaclar gel and Toleriane are tagged Phantom picks).
 
 **Diet and fitness, dialed in** (no SQL; owner asked 2026-12-14)
 - Check-in (`src/lib/coach.ts`): weight is now typed exactly (or "Rather not
@@ -382,31 +384,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
   same evidence-based principles instead, and people can type their own
   split and use Edit.
 
-**Claude & ChatGPT connector** (`20261222000000_connector.sql`, `supabase/functions/mcp`)
-- An MCP server on a Supabase Edge Function. People paste its address into
-  Claude or ChatGPT, log in on `src/app/oauth/consent.tsx` (Supabase's OAuth
-  server), and the AI can read and change their account.
-- Every call runs as the person (anon key + their OAuth token), so RLS, XP,
-  limits and plan locks all apply. 29 tools. Photo actions stay in the app;
-  dates are today-only; crisis wording gets 988; weight and photos are never
-  shared (first name, username and age are, so teen rules apply).
-- `src/app/connected-apps.tsx` (You tab → Connect Claude or ChatGPT): address,
-  steps, disconnect. Community shows "via AI" (`via` column, stamped by the
-  database: the token's `client_id` if any, else the connector's
-  `X-Phantom-Via` header).
-- Tests: `tools/local-test/db/test9-connector.sql`. The function itself was
-  smoke-tested under Deno against a mocked Supabase (not yet in the kit).
-- **Live and working in Claude (2026-12-14).** The owner ran the SQL, turned
-  on Supabase's OAuth server (dynamic client registration, consent page on the
-  website) and deployed `mcp` with Verify JWT off. Connecting from Claude,
-  logging in on the consent page and using the tools all worked.
-- Confirmed on the live project: check-offs made from Claude get `via` = the
-  AI app's OAuth client id (Supabase's tokens do carry `client_id`). An earlier
-  NULL report was an older row. The `X-Phantom-Via` header fallback (value
-  `ai-app`) is also deployed as a backup; both the SQL and `mcp` are current.
-- **Not verified yet**: ChatGPT. The owner has free ChatGPT, which can't add
-  connectors that make changes, so it's untested; the steps in the app (now
-  saying a paid plan is needed) are from memory. Ask a friend on Plus to try it.
+**Claude & ChatGPT connector** (`20261222000000_connector.sql`): built 2026-12-14, **removed 2026-12-24**.
+Its SQL stays (harmless, and later files build on it). Restore from git if it's ever wanted.
 
 **Routine editing** (`20261221000000_lifts.sql`)
 - The lift tracker from this round was removed on 2026-12-16 (see above).
@@ -544,8 +523,7 @@ the winner.
     (Resend needs an API key in Supabase secrets)?
 
 **Other planned work**
-- Body photo feedback (18+ only, no score): the face check is done; see README "Not done yet".
-- An AI check of proof photos.
+- Blocking other apps until the push-ups are done (end of `docs/IPHONE.md`).
 - Sign in with Apple/Google.
 
 ## Decisions (and why)
@@ -558,29 +536,14 @@ the winner.
   them. That's fair, and it matters for prizes (no purchase necessary).
 - Plan locks are enforced in SQL, so the UI isn't the only gate.
 
-**Connector**
-- Free for everyone for now (owner's call). To charge: `feature_level`
-  'connector', `FEATURE_PLAN.connector`, `FEATURE_LEVEL.connector` in the
-  function.
-- Inside it, the normal locks still apply (Free can't read leaderboards,
-  Community, friends, diet or Looks through it either), so it isn't a way
-  around paying.
-- Open to 13+ like the app (owner's call), with the teen note on the consent
-  page and the coach's under-18 rules sent to the AI.
-- Writes allowed: habits and goals, Sunday check-in, friends, Community.
-  Quests, workouts and photos stay in the app.
-
-**Routine editing**
-- It's a scripted chat, not AI, so it works on Free and costs nothing.
-- The owner asked that it not be advertised: don't add marketing copy or
-  onboarding tips about it.
-- Redoing the check-in builds a fresh plan and replaces the edits; the edit
-  chat says so.
+**Workouts**
+- People own their week; nothing overwrites it (owner, 2026-12-24). This replaced the
+  old rules that editing isn't advertised and that a new check-in replaces edits.
+- The scripted "change an exercise" chat (`/edit-routine`) still works on every plan.
 
 **Under-18s**
 - No looks score, ever.
 - No physique photos (also enforced in SQL).
-- The AI coach reads age from the database, not from the client.
 
 **Placeholders and test data**: neutral examples only ("Phantom",
 "og.phantom"). The owner doesn't want their own name in the app.
@@ -589,8 +552,7 @@ the winner.
 
 - New SQL file → add a numbered README step, keep it idempotent, and add a
   `xxxMissing` friendly error in `api.ts`.
-- `src/lib/access.ts` `FEATURE_PLAN`, SQL `feature_level()` and `FEATURE_LEVEL`
-  in `supabase/functions/mcp/index.ts` must match.
+- `src/lib/access.ts` `FEATURE_PLAN` and SQL `feature_level()` must match.
 - The floating coach button (`CoachButton.tsx`) has a `HIDDEN` path list.
   Add full-screen chats there, or it covers their Send button.
 - `Button` and `Chip` have `accessibilityRole="button"`; the web tests find

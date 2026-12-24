@@ -25,7 +25,7 @@ import type { WorkoutDay } from '../lib/types';
 
 /**
  * Edit your workout routine by chatting with the Phantom Coach. It's a
- * scripted chat (no AI), so it works on every plan: pick a day, pick the
+ * scripted chat, so it works on every plan: pick a day, pick the
  * exercise you don't like, say why, and pick a swap (or type your own).
  * Every change saves right away.
  */
@@ -273,7 +273,6 @@ export default function EditRoutineScreen() {
           text: history.length
             ? 'Saved. Your Gym page has the new routine. Come back anytime to change it again.'
             : 'All good. Your routine stays the same. Come back anytime.',
-          note: history.length ? 'Heads up: redoing your check-in builds a fresh plan and replaces these edits.' : undefined,
         });
         setStep({ k: 'done' });
         return;
@@ -306,7 +305,7 @@ export default function EditRoutineScreen() {
         if (!isTraining(d)) {
           say({
             from: 'coach',
-            text: `${FULL[d.day]} is a rest day. Rest is when your muscles actually grow, so I’d keep it. Want to train more days? Redo your check-in. Which training day do you want to change?`,
+            text: `${FULL[d.day]} is a rest day. Rest is when your muscles actually grow, so I’d keep it. Want to train that day too? Add a workout to it from Your week on the Gym page. Which training day do you want to change?`,
           });
           setStep({ k: 'day' });
           return;

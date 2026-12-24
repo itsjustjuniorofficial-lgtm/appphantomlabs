@@ -475,7 +475,9 @@ export function buildSleep(a: Answers, age: number | null): NonNullable<Plan['sl
   const lateBy = current - (target < 12 ? target + 24 : target);
   const tips = [
     `To get ${need} hours before a ${clock(wake)} wake-up, be asleep by ${clock(target)}.`,
-    lateBy > 0.75
+    !bed
+      ? 'Keep the same bedtime every night, weekends included (within an hour).'
+      : lateBy > 0.75
       ? `You’re falling asleep around ${clock(current)}. This week, aim for ${clock(current - 0.25)}, then move 15 minutes earlier each week until you hit ${clock(target)}. Small steps stick.`
       : 'Your bedtime is already close. Now keep it the same every night, weekends included (within an hour).',
     'Phone on the charger across the room 30 minutes before bed.',
@@ -485,5 +487,6 @@ export function buildSleep(a: Answers, age: number | null): NonNullable<Plan['sl
   if (!restrictions(a).banned.has('kiwi')) {
     tips.push('Try 2 kiwis about an hour before bed. In a small study, people who did this every night for 4 weeks fell asleep faster and slept longer.');
   }
-  return { bedtime: clock(target), wake: clock(wake), tips };
+  // The wake-up time is a guess until they tell us.
+  return { bedtime: clock(target), wake: str(a, 'wakeTime') ? clock(wake) : undefined, tips };
 }

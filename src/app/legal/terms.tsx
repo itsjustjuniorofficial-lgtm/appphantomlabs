@@ -29,10 +29,6 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    title: 'The AI coach',
-    lines: ['AI can be wrong. Check anything important with a real person, and don’t use it for emergencies.'],
-  },
-  {
     title: 'XP, ranks and gear',
     lines: [
       'XP, ranks, badges and ghost gear are for fun. They have no cash value and can’t be sold or traded.',

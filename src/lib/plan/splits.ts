@@ -1,4 +1,5 @@
 import type { Plan, WorkoutDay } from '../types';
+import { sameWeek } from './custom';
 
 /**
  * Ready-made routines anyone can switch to from the Gym page. Switching
@@ -127,8 +128,9 @@ export function liftingDays(split: ReadySplit): number {
 
 /** Your plan with the split's week in place. Your own week is kept to switch back to. */
 export function applySplit(plan: Plan, split: ReadySplit): Plan {
-  // Already on a ready-made routine: keep the week from before that one.
-  const previous = plan.routine?.previous ?? { workout: plan.workout, workoutNotes: plan.workoutNotes };
+  // On an untouched ready-made week: the one worth keeping is from before it.
+  const untouched = plan.routine && READY_SPLITS.some((s) => sameWeek(s.days, plan.workout));
+  const previous = (untouched ? plan.routine?.previous : undefined) ?? { workout: plan.workout, workoutNotes: plan.workoutNotes };
   return {
     ...plan,
     workout: JSON.parse(JSON.stringify(split.days)) as WorkoutDay[],

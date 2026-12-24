@@ -67,22 +67,10 @@ const log = (...a) => console.log(...a);
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
   log('no pop-up during the check-in:', !(await has('Welcome to Phantom Labs')));
 
-  await tap('Type my own'); await type('Get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('push-ups');
-  await tap('6 months – 2 years'); await tap('At home');
-  await tap('Dumbbells'); await tap('Done');
-  await tap('Build muscle'); await tap('Rather not say'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('At home'); await tap('Dumbbells'); await tap('Done'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Running'); await tap('Done');
-  await tap('Pretty balanced'); await tap('Mostly home-cooked');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Sleep'); await tap('Done');
-  await tap('I lose motivation');
-  await type('Bench 135');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 7 taps:', await has(/Check-in complete/));
   log('no pop-up over the check-in summary:', !(await has('Welcome to Phantom Labs')));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(2500);
 

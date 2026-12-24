@@ -1,4 +1,5 @@
 import { buildPlan } from '../../../src/lib/plan/index';
+import { asSplit } from '../../../src/lib/plan/custom';
 import { applySplit, leaveSplit, liftingDays, PHANTOM_SPLIT } from '../../../src/lib/plan/splits';
 import { editableExercises, injuriesIn, isExtra, liftsInRoutine, swapChoices } from '../../../src/lib/plan/workout';
 import { musclesForDay, musclesForExercise } from '../../../src/lib/muscles';
@@ -44,8 +45,10 @@ ok('switch: week is the split', JSON.stringify(on.workout) === JSON.stringify(s.
 ok('switch: a copy, not the shared template', on.workout !== s.days && on.workout[0] !== s.days[0]);
 ok('switch: old week kept', on.routine?.id === 'phantom' && on.routine.previous.workout === plan.workout && on.routine.previous.workoutNotes === plan.workoutNotes);
 ok('switch: diet untouched', on.diet === plan.diet);
-const twice = applySplit({ ...on, workout: on.workout.slice(1) }, s);
-ok('switching again keeps the original old week', twice.routine?.previous.workout === plan.workout && twice.workout.length === 7);
+const twice = applySplit(on, asSplit(plan.workout));
+ok('untouched split → another week: the original old week is kept', twice.routine?.previous.workout === plan.workout && twice.routine?.id === 'suggested');
+const edited = { ...on, workout: on.workout.map((d, i) => (i ? d : { ...d, focus: 'Mine' })) };
+ok('edited split → another week: the edited one is kept', applySplit(edited, asSplit(plan.workout)).routine?.previous.workout === edited.workout);
 const back = leaveSplit(on);
 ok('switch back: old week + notes, no routine', back.workout === plan.workout && back.workoutNotes === plan.workoutNotes && !('routine' in back));
 ok('leave when not on one: same plan', leaveSplit(plan) === plan);

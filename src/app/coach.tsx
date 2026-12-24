@@ -4,33 +4,30 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RankIcon } from '../components/RankIcon';
-import { AiConsentCard, useCoachLive } from '../components/AiConsent';
 import { LockedScreen } from '../components/Locked';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
-import { SHOWS_PLANS } from '../lib/access';
-import { useAiConsent } from '../lib/aiConsent';
-import { askCoach, type CoachTurn } from '../lib/api';
 import { markAskedCoach } from '../lib/checklist';
-import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, wantsRoutineEdit, type CoachReply } from '../lib/coachTalk';
-import { ageOn, dayKey } from '../lib/dates';
+import { greeting, replyTo, safetyReply, STARTERS, wantsRoutineEdit, type CoachReply } from '../lib/coachTalk';
+import { ageOn } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
 import { takeProofPhoto } from '../lib/photos';
 import { daysToNextQuest, QUEST_TIPS, QUEST_XP, questState, timeLeft } from '../lib/quests';
 import { RANKS } from '../lib/ranks';
+import { weekIsEmpty } from '../lib/plan/custom';
 import { errorText, useStore } from '../lib/store';
 import { colors, gradients, radius, space, type } from '../lib/theme';
 
-type Msg = { from: 'me' | 'coach'; text: string; reply?: CoachReply; note?: string };
+type Msg = { from: 'me' | 'coach'; text: string; reply?: CoachReply };
 
 // Kept for the session so closing and reopening the coach keeps the chat.
-let saved: { userId?: string; msgs: Msg[]; left?: number } = { msgs: [] };
+let saved: { userId?: string; msgs: Msg[] } = { msgs: [] };
 const seen = new Set<string>();
 
 /** The Phantom Coach: "Just talk" for tips, or this week's Quest. */
 export default function CoachScreen() {
   const [mode, setMode] = useState<'talk' | 'quest'>('talk');
   const { can } = useStore();
-  if (!can('quests')) return <LockedScreen feature="coach_ai" eyebrow="Phantom Coach" title="Your coach" />;
+  if (!can('quests')) return <LockedScreen feature="quests" eyebrow="Phantom Coach" title="Your coach" />;
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
@@ -63,88 +60,41 @@ export default function CoachScreen() {
   );
 }
 
-/**
- * What the AI sees of the chat: plain text, the coach's tips included. Crisis
- * messages and the safety answer to them stay on the phone.
- */
-function toTurns(msgs: Msg[]): CoachTurn[] {
-  return msgs
-    .filter((m, i) => !m.reply?.urgent && !msgs[i + 1]?.reply?.urgent)
-    .map((m) => ({
-      role: m.from === 'me' ? 'user' : 'assistant',
-      text: [m.text, ...(m.reply?.secrets.map((s) => `• ${s.text}`) ?? [])].join('\n'),
-    }));
-}
-
 function Talk() {
-  const { user, plan, checkIn, habits, goals, totalXp, streak, can } = useStore();
-  const live = useCoachLive();
-  const [consent, setConsent] = useAiConsent(user?.id);
-  const canAi = can('coach_ai');
-  const ai = canAi && live && consent === 'yes';
-  const asking = canAi && live && consent === null;
+  const { user, plan } = useStore();
   const name = user?.name.split(' ')[0] ?? 'there';
   const fresh = saved.userId === user?.id;
   const [msgs, setMsgs] = useState<Msg[]>(fresh && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]);
-  const [left, setLeft] = useState<number | undefined>(fresh ? saved.left : undefined);
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const scroller = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
-    saved = { userId: user?.id, msgs, left };
+    saved = { userId: user?.id, msgs };
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
-  }, [msgs, typing, user?.id, left, asking]);
+  }, [msgs, typing, user?.id]);
 
-  async function send(input: string) {
+  function send(input: string) {
     const q = input.trim();
     if (!q || typing) return;
     setText('');
     if (user) markAskedCoach(user.id);
-    const mine: Msg = { from: 'me', text: q };
-    setMsgs((m) => [...m, mine]);
+    setMsgs((m) => [...m, { from: 'me', text: q }]);
     setTyping(true);
     const ctx = { name, plan, adult: user ? (ageOn(user.birthdate) ?? 0) >= 18 : false };
-    const local = (note?: string): Msg => {
-      const reply = replyTo(q, ctx, seen);
-      return { from: 'coach', text: reply.text, reply, note };
-    };
-
     let answer: Msg;
     const safe = safetyReply(q, ctx);
     if (safe) answer = { from: 'coach', text: safe.text, reply: safe };
     else if (wantsRoutineEdit(q)) {
-      answer = { from: 'coach', text: 'Let’s do it. Opening your workouts so we can change them together…' };
-      setTimeout(() => router.push('/edit-routine'), 900);
+      // Nothing to change yet: the Gym page is where you make one.
+      const none = !plan || weekIsEmpty(plan.workout);
+      answer = { from: 'coach', text: none ? 'Let’s make your first workout. Opening the Gym page…' : 'Let’s do it. Opening your workouts so we can change them together…' };
+      setTimeout(() => router.push(none ? '/gym' : '/edit-routine'), 900);
+    } else {
+      const reply = replyTo(q, ctx, seen);
+      answer = { from: 'coach', text: reply.text, reply };
     }
-    else if (isStarter(q)) answer = local();
-    else if (!canAi) answer = local(SHOWS_PLANS ? 'Real AI answers come with Plus. Here’s one from my notes:' : undefined);
-    else if (!ai) answer = local();
-    else {
-      const today = dayKey();
-      const res = await askCoach(
-        toTurns([...msgs, mine]),
-        coachContext({
-          checkIn,
-          plan,
-          habits,
-          goals,
-          totalXp,
-          today,
-          streak: streak.days,
-        })
-      );
-      if (res.kind === 'reply') {
-        answer = { from: 'coach', text: res.text, reply: res.urgent ? { text: res.text, secrets: [], urgent: true } : undefined };
-        if (res.remaining !== undefined) setLeft(res.remaining);
-      } else if (res.kind === 'limit') {
-        setLeft(0);
-        answer = local(`You’ve used all ${res.limit ?? 'of today’s'} AI messages for today (they reset at midnight UTC). Here’s one from my notes:`);
-      } else {
-        answer = local();
-      }
-    }
-    // A short pause feels more natural for the instant answers.
+    // A short pause feels more natural.
     setTimeout(() => {
       setMsgs((m) => [...m, answer]);
       setTyping(false);
@@ -156,7 +106,6 @@ function Talk() {
       <ScrollView ref={scroller} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled">
         {msgs.map((m, i) => (
           <View key={i} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs, m.reply?.urgent && styles.urgent]}>
-            {m.note ? <Text style={[type.small, { color: colors.gold }]}>{m.note}</Text> : null}
             <Text style={[type.body, { color: m.from === 'me' ? '#fff' : colors.text }]}>{m.text}</Text>
             {m.reply?.secrets.map((s, n) => (
               <View key={s.id} style={styles.secret}>
@@ -172,7 +121,6 @@ function Talk() {
             ) : null}
           </View>
         ))}
-        {asking ? <AiConsentCard onAnswer={setConsent} noLabel="No, use the coach’s notes" /> : null}
         {typing ? (
           <View style={[styles.bubble, styles.theirs]}>
             <ActivityIndicator color={colors.textMuted} size="small" />
@@ -207,17 +155,7 @@ function Talk() {
             <Ionicons name="arrow-up" size={20} color="#fff" />
           </Pressable>
         </View>
-        {!canAi && SHOWS_PLANS ? (
-          <Pressable onPress={() => router.push('/plans')} accessibilityRole="button">
-            <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
-              Answers come from the coach’s notes. <Text style={{ color: colors.accent, fontWeight: '700' }}>Get the AI coach with Plus ›</Text>
-            </Text>
-          </Pressable>
-        ) : ai && left !== undefined ? (
-          <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
-            {left > 0 ? `${left} AI message${left === 1 ? '' : 's'} left today · topic chips are always free` : 'AI messages are used up for today · topic chips still work'}
-          </Text>
-        ) : null}
+        <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>General tips, not medical advice.</Text>
       </View>
     </KeyboardAvoidingView>
   );

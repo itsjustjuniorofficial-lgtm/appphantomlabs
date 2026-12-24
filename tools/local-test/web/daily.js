@@ -13,8 +13,6 @@ const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@
   user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
-let aiMode = 'ok';
-const aiCalls = [];
 
 (async () => {
   const b = await chromium.launch();
@@ -39,13 +37,6 @@ const aiCalls = [];
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
     }
-    if (u.pathname === '/functions/v1/coach') {
-      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
-      aiCalls.push(JSON.parse(req.postData() || '{}'));
-      if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
-      if (aiMode === 'down') return json({ error: 'not found' }, 404);
-      return json({ text: 'Posture fix, Phantom:\n• Wall angels, 2 sets of 10 daily\n• Raise your screen to eye level\nWant a 5-minute routine?', remaining: 19, limit: 20 });
-    }
     if (u.pathname.startsWith('/storage/v1/object/sign/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/list/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/') && req.method() === 'POST') {
@@ -69,31 +60,10 @@ const aiCalls = [];
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
 
   const body = () => p.locator('body').innerText();
@@ -133,35 +103,19 @@ const aiCalls = [];
   await shot('53-rankup');
   await p.getByText('Let’s go', { exact: true }).click(); await p.waitForTimeout(800);
 
-  // AI coach.
+  // The coach answers from its own notes; nothing leaves the app.
   const fab = () => p.getByRole('button', { name: /^Phantom Coach/ }).locator('visible=true');
+  let sent = 0; p.on('request', (r) => { if (/functions\/v1\/coach|anthropic/.test(r.url())) sent++; });
   await fab().click(); await p.waitForTimeout(1200);
   const ask = async (q) => { await p.getByLabel('Message the coach').fill(q); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(1500); };
-  log('asked before anything is sent:', await has(/Turn on the AI coach\?/), await has(/Your first name, your age/), aiCalls.length === 0);
-  await shot('52-ai-consent');
-  await p.getByRole('button', { name: 'Yes, turn it on' }).click(); await p.waitForTimeout(500);
-  await ask('how do i fix my posture');
-  log('AI reply shown:', await has(/Posture fix, Phantom/));
-  log('messages left shown:', await has(/19 AI messages left today/));
-  const c = aiCalls[0];
-  log('sent turns:', JSON.stringify(c.messages.map((m) => m.role)), '| last:', c.messages.at(-1).text);
-  log('context has rank/habits/streak:', /Rank: Bronze/.test(c.context), /Habits done today:/.test(c.context), /streak: 1 day/.test(c.context));
-  log('context has no weight:', !/Weight/i.test(c.context));
-  log('context sample:\n' + c.context);
-  await shot('54-ai');
-  await p.getByText('Sleep hacks', { exact: true }).click(); await p.waitForTimeout(1200);
-  log('chip answered locally (no AI call):', aiCalls.length === 1, await has(/Morning light sets your body clock/));
-  await ask('i want to kill myself');
-  log('crisis local, no AI call:', aiCalls.length === 1, await has(/call or text 988/));
-  aiMode = 'limit';
-  await ask('what should i eat before the gym');
-  log('limit note + local answer:', await has(/You’ve used all 20 AI messages/), await has(/AI messages are used up for today/));
-  aiMode = 'down';
   await ask('how can i sleep better');
-  log('AI down -> local sleep answer:', aiCalls.length === 3, (await body()).split('Your target is asleep by').length > 2 || await has(/Here’s how to actually hit it/));
-  log('history sent includes earlier AI reply:', aiCalls[1].messages.some((m) => m.role === 'assistant' && /Posture fix/.test(m.text)));
-  log('urgent message not sent to AI:', !aiCalls[2].messages.some((m) => /kill myself|988/.test(m.text)));
-  await shot('55-ai-fallbacks');
+  log('sleep answer from the notes:', await has(/Your target is asleep by/));
+  await p.getByText('Gym secrets', { exact: true }).click(); await p.waitForTimeout(1200);
+  log('chip answered:', await has(/(What actually builds muscle|Some things most people get wrong):/));
+  await ask('i want to kill myself');
+  log('crisis gets 988:', await has(/call or text 988/));
+  log('nothing was sent to any AI, no AI words:', sent === 0, !(await has(/\bAI\b/)));
+  await shot('54-coach');
   await p.getByRole('tab', { name: 'Quest' }).click(); await p.waitForTimeout(800);
   await shot('56-quest');
   await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(1200);

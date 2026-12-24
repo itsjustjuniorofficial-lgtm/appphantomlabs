@@ -1,7 +1,8 @@
 // Run after `npx expo export --platform web`: adds what phones need to install
 // the website on the Home Screen (name, icon, full screen). iPhones only allow
-// notifications for websites that were added there. Safe to run twice.
-import { readFileSync, writeFileSync } from 'node:fs';
+// notifications for websites that were added there. Also adds the push-up
+// counter's files. Safe to run twice.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const file = new URL('../dist/index.html', import.meta.url);
 const base = (process.env.EXPO_BASE_URL || '').replace(/\/+$/, '');
@@ -23,4 +24,14 @@ if (!html.includes('manifest.webmanifest')) {
   writeFileSync(file, html);
 }
 if (!html.includes('viewport-fit=cover') || !html.includes('manifest.webmanifest')) throw new Error('dist/index.html looks different than expected');
+// The face finder that counts push-ups (src/components/RepCamera.web.tsx) runs in
+// the browser. Its files come from this site, so no other company is involved.
+const vision = new URL('../dist/vision/', import.meta.url);
+mkdirSync(vision, { recursive: true });
+for (const f of ['vision_bundle.mjs', 'wasm/vision_wasm_internal.js', 'wasm/vision_wasm_internal.wasm']) {
+  copyFileSync(new URL(`../node_modules/@mediapipe/tasks-vision/${f}`, import.meta.url), new URL(f.replace('wasm/', ''), vision));
+}
+// From version 1.0 on, this library reports how it's used to Google. The app says
+// nothing is sent anywhere, so stay on the pinned version and stop if that changes.
+if (/odml\.|\/v1\/log/.test(readFileSync(new URL('vision_bundle.mjs', vision), 'utf8'))) throw new Error('This @mediapipe/tasks-vision version sends usage data to Google. Use 0.10.21.');
 console.log(`Home Screen setup added (base "${base || '/'}")`);

@@ -52,22 +52,26 @@ type Rule = [test: RegExp, primary: Muscle[], secondary: Muscle[]];
 const RULES: Rule[] = [
   [/finisher|walk|cooldown|stretch|rest\b|practice|bike ride/i, [], []],
   [/calf/i, ['calves'], []],
-  [/hamstring (curl|walkout)|nordic/i, ['hamstrings'], ['glutes']],
+  [/hamstring (curl|walkout)|leg curl|nordic/i, ['hamstrings'], ['glutes']],
+  [/leg extension/i, ['quads'], []],
+  [/glute kickback|hip (ab|ad)duction/i, ['glutes'], []],
   [/hip thrust|glute bridge|side-lying leg/i, ['glutes'], ['hamstrings']],
   [/romanian|good morning|deadlift|swing/i, ['hamstrings', 'glutes'], ['lowerBack', 'forearms']],
   [/jump|sprint/i, ['quads', 'glutes'], ['calves', 'hamstrings']],
   [/squat|leg press|lunge|step-up/i, ['quads', 'glutes'], ['hamstrings', 'abs']],
-  [/face pull|rear-delt|y-raise/i, ['shoulders', 'upperBack'], []],
+  [/face pull|rear[- ]delt|y-raise|reverse (pec|fly)/i, ['shoulders', 'upperBack'], []],
   [/lateral raise/i, ['shoulders'], []],
-  [/overhead press|shoulder press|pike|landmine|handstand/i, ['shoulders'], ['triceps', 'upperBack']],
-  [/pushdown|extension|dips|kickback|close-grip|diamond/i, ['triceps'], ['chest', 'shoulders']],
+  [/shrug/i, ['upperBack'], ['forearms']],
+  [/overhead press|shoulder press|military|arnold|pike|landmine|handstand/i, ['shoulders'], ['triceps', 'upperBack']],
+  [/chest dip/i, ['chest'], ['triceps', 'shoulders']],
+  [/pushdown|extension|dips|kickback|close-grip|diamond|skull|tricep/i, ['triceps'], ['chest', 'shoulders']],
   [/curl|chin-up hold/i, ['biceps'], ['forearms']],
   [/pull-up|pulldown|chin-up|superman/i, ['lats'], ['biceps', 'upperBack', 'forearms']],
   [/row\b|rows\b/i, ['upperBack', 'lats'], ['biceps', 'forearms', 'shoulders']],
-  [/side plank/i, ['obliques'], ['abs']],
-  [/knee raise|leg raise|crunch|dead bug|plank/i, ['abs'], ['obliques']],
+  [/side plank|twist|side bend/i, ['obliques'], ['abs']],
+  [/knee raise|leg raise|crunch|dead bug|plank|sit-?up|\bab\b|\babs\b/i, ['abs'], ['obliques']],
   [/scap|push-up plus/i, ['chest', 'shoulders'], []],
-  [/bench|floor press|push-up|chest press|incline .*press|fly|chest throw/i, ['chest'], ['triceps', 'shoulders']],
+  [/bench|floor press|push-up|chest press|incline .*press|fly|pec deck|chest throw/i, ['chest'], ['triceps', 'shoulders']],
 ];
 
 export function musclesForExercise(line: string): { primary: Muscle[]; secondary: Muscle[] } {
@@ -85,6 +89,11 @@ export function musclesForDay(day: WorkoutDay): { primary: Muscle[]; secondary: 
     const m = musclesForExercise(line);
     m.primary.forEach((x) => primary.add(x));
     m.secondary.forEach((x) => secondary.add(x));
+  }
+  // Only cardio: it still works something.
+  if (!primary.size && day.exercises.length && day.exercises.every((l) => /^(cardio|sauna):/i.test(l.trim()))) {
+    const swim = day.exercises.some((l) => /swim/i.test(l));
+    (swim ? (['lats', 'shoulders'] as const) : (['quads', 'calves'] as const)).forEach((x) => primary.add(x));
   }
   // Exercises typed in by hand that we don't recognize: go by the day's name.
   if (!primary.size && day.warmup) {

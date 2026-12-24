@@ -12,10 +12,9 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { activeQuestions, type CoachQuestion } from '../lib/coach';
+import { activeQuestions, PART_TEXT, type CheckInPart, type CoachQuestion } from '../lib/coach';
 import type { Answers } from '../lib/plan/answers';
 import { colors, radius, space, type } from '../lib/theme';
-import type { CheckIn } from '../lib/types';
 import { Button, Chip } from './ui';
 
 type Entry = { key: string; display: string };
@@ -24,10 +23,25 @@ type Bubble = { from: 'coach' | 'me'; text: string };
 const MAX_TYPED = 300;
 
 /**
- * Chat-style check-in. The coach asks one question at a time; tap an answer
- * or type your own. "Back" undoes the last answer.
+ * Chat-style check-in, or one short part of it. The coach asks one question at
+ * a time; tap an answer or type your own. "Back" undoes the last answer.
  */
-export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c: CheckIn) => Promise<void>; onClose?: () => void }) {
+export function CoachChat({
+  name,
+  part = 'start',
+  current = null,
+  onDone,
+  onClose,
+}: {
+  name: string;
+  part?: CheckInPart;
+  /** Answers from last time. Only what's asked here changes. */
+  current?: Answers | null;
+  onDone: (answers: Answers) => Promise<void>;
+  onClose?: () => void;
+}) {
+  const words = PART_TEXT[part];
+  const hello = part === 'start' && current ? `Hey ${name}, let’s refresh your plan. ` : words.hello(name);
   const [answers, setAnswers] = useState<Answers>({});
   const [log, setLog] = useState<Entry[]>([]);
   const [typing, setTyping] = useState(false);
@@ -40,7 +54,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
   const scroller = useRef<ScrollViewInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const questions = useMemo(() => activeQuestions(answers), [answers]);
+  const questions = useMemo(() => activeQuestions({ ...current, ...answers }, part), [answers, current, part]);
   const answered = new Set(log.map((e) => e.key));
   const q: CoachQuestion | undefined = questions.find((x) => !answered.has(x.key));
   const finished = !q;
@@ -53,22 +67,15 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
     const asked = questions.find((x) => x.key === e.key);
     const prev = i > 0 ? log[i - 1] : null;
     const prevQ = prev ? questions.find((x) => x.key === prev.key) : undefined;
-    const lead = prev && prevQ?.react ? prevQ.react(prev.display, answers) : '';
+    const lead = !prev ? hello : prevQ?.react ? prevQ.react(prev.display, answers) : '';
     if (asked) bubbles.push({ from: 'coach', text: lead + asked.prompt(name, answers) });
     bubbles.push({ from: 'me', text: e.display });
   });
   if (!typing) {
     const last = log[log.length - 1];
     const lastQ = last ? questions.find((x) => x.key === last.key) : undefined;
-    const lead = last && lastQ?.react ? lastQ.react(last.display, answers) : '';
-    if (q) bubbles.push({ from: 'coach', text: lead + q.prompt(name, answers) });
-    else
-      bubbles.push({
-        from: 'coach',
-        text:
-          lead +
-          'That’s everything. I built your plan: a weekly workout with exact exercises, sets and reps, plus your cardio; your daily calories, protein, carbs and fat with a food list and meal ideas; food swaps; and a bedtime plan. After this, head to Track and set your own habits and goals. You choose them.',
-      });
+    const lead = !last ? hello : lastQ?.react ? lastQ.react(last.display, answers) : '';
+    bubbles.push({ from: 'coach', text: lead + (q ? q.prompt(name, answers) : words.done) });
   }
 
   useEffect(() => {
@@ -92,7 +99,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
     setInputError(null);
     setCustom(false);
     setTyping(true);
-    timer.current = setTimeout(() => setTyping(false), 650);
+    timer.current = setTimeout(() => setTyping(false), 450);
   }
 
   function back() {
@@ -132,9 +139,9 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
     setSaveError(null);
     // Keep only answers to questions that still apply.
     const keep: Answers = {};
-    for (const x of activeQuestions(answers)) if (answers[x.key] !== undefined) keep[x.key] = answers[x.key];
+    for (const x of questions) if (answers[x.key] !== undefined) keep[x.key] = answers[x.key];
     try {
-      await onDone({ ...keep, completedAt: new Date().toISOString() } as CheckIn);
+      await onDone(keep);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save. Check your connection and try again.');
       setSaving(false);
@@ -152,7 +159,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
         </View>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>Phantom Coach</Text>
-          <Text style={type.small}>{finished ? 'Check-in complete' : `Question ${done + 1} of ${total}`}</Text>
+          <Text style={type.small}>{finished ? `${words.title} complete` : `Question ${done + 1} of ${total}`}</Text>
         </View>
         {log.length > 0 && !saving ? (
           <Pressable onPress={back} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Change last answer">
@@ -189,7 +196,7 @@ export function CoachChat({ name, onDone, onClose }: { name: string; onDone: (c:
             typing ? null : (
               <View style={{ gap: space.sm }}>
                 {saveError ? <Text style={[type.small, { color: colors.danger }]}>{saveError}</Text> : null}
-                <Button label={saving ? 'Building your plan…' : 'See my plan'} disabled={saving} icon="arrow-forward" onPress={finish} />
+                <Button label={saving ? 'Building your plan…' : words.button} disabled={saving} icon="arrow-forward" onPress={finish} />
               </View>
             )
           ) : typing ? null : (

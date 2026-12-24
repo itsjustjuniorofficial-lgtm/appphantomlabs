@@ -3,7 +3,6 @@
 import { colorSeason } from '../../../src/lib/colors';
 import { glowUpPlan, looksProfile, PRODUCTS, sortedFor, tanTips, tipsFor } from '../../../src/lib/looks';
 import { SCENT_PROFILES, scentProfileFor } from '../../../src/lib/scents';
-import { activeQuestions } from '../../../src/lib/coach';
 
 let bad = 0;
 const ok = (name: string, cond: boolean, extra: unknown = '') => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FAIL ') + name, cond ? '' : extra); };
@@ -60,12 +59,5 @@ ok('Phantom picks listed first', sorted[0].product.pick === true, sorted[0].prod
 ok('new categories exist', ['whitening', 'tanning', 'eyedrops'].every((id) => PRODUCTS.some((c) => c.id === id)));
 ok('Manscaped in shaving', PRODUCTS.find((c) => c.id === 'shaving')!.products.some((p) => /Manscaped/.test(p.name) && p.pick));
 ok('no lightening products', !PRODUCTS.some((c) => c.products.some((p) => /lighten|bleach/i.test(p.name))));
-
-// ── Check-in questions ──
-const looksAnswers = { focusAreas: ['Looks'] } as never;
-const keys = activeQuestions(looksAnswers).map((q) => q.key);
-ok('looks questions asked', ['looksEffort', 'looksWilling', 'sunTan', 'sunReact', 'veins', 'hairColor', 'eyeColor', 'scent'].every((k) => keys.includes(k)), keys);
-const noLooks = activeQuestions({ focusAreas: ['Gym'] } as never).map((q) => q.key);
-ok('not asked without Looks', !noLooks.includes('veins') && !noLooks.includes('scent'));
 
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

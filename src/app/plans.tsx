@@ -6,7 +6,7 @@ import { hasPaidPlan, inTrial, LEVEL, levelOf, PLANS, SHOWS_PLANS, trialDaysLeft
 import { useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 
-/** The plans: Free, Basic $5, Plus $10, Pro $15. */
+/** The plans: Free, Basic $5, Plus $10. (Pro is hidden: see access.ts.) */
 export default function PlansScreen() {
   const { access } = useStore();
   const trial = inTrial(access);
@@ -37,7 +37,7 @@ export default function PlansScreen() {
       </View>
       <Text style={type.body}>{status}</Text>
 
-      {PLANS.map((p) => (
+      {PLANS.filter((p) => !p.hidden || p.key === current).map((p) => (
         <PlanCard
           key={p.key}
           plan={p}

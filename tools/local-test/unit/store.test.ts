@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { ageGroup } from '../../../src/lib/ageCheck';
 import { parseRecovery } from '../../../src/lib/recovery';
 
@@ -17,12 +17,8 @@ ok('reads the reset link', !!good && good !== 'expired' && good.access === 'a.b.
 ok('an old link says so', parseRecovery('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid') === 'expired');
 ok('other links are left alone', parseRecovery('') === null && parseRecovery('#top') === null && parseRecovery('#access_token=a&refresh_token=b&type=signup') === null);
 
-// What the AI consent and the privacy policy say must match what's sent (coachContext and the coach function).
-const root = process.cwd() + '/../../';
-const read = (f: string) => readFileSync(root + f, 'utf8');
-const consent = read('src/components/AiConsent.tsx');
-const privacy = read('src/app/legal/privacy.tsx');
-for (const word of ['first name', 'age', 'goals', 'training', 'injuries', 'diet', 'skin and hair answers', 'sleep', 'habits', 'rank', 'streak', 'Anthropic'])
-  ok(`consent and policy both mention: ${word}`, consent.includes(word) && privacy.includes(word));
-ok('the coach is never sent before a yes', /const ai = canAi && live && consent === 'yes'/.test(read('src/app/coach.tsx')) && /consent !== 'yes'\) return/.test(read('src/app/looks/face-check.tsx')));
+// The app has no AI (the owner's call, 2026-12-24): nothing in the app may say it does, or call one.
+const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+const said = walk(process.cwd() + '/../../src').filter((f) => /ChatGPT|Claude|Anthropic|OpenAI|functions\/v1\/(coach|mcp)|invoke\('coach'/.test(readFileSync(f, 'utf8')));
+ok('no AI company or function in the app', said.length === 0, said);
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

@@ -40,7 +40,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Phantom Labs uses your photos so you can choose a profile picture and add progress photos.",
-          "cameraPermission": "Phantom Labs uses the camera so you can snap a photo to prove a habit or workout and take progress photos.",
+          "cameraPermission": "Phantom Labs uses the camera so you can snap a photo to prove a habit or quest and take progress photos.",
           "microphonePermission": false
         }
       ],

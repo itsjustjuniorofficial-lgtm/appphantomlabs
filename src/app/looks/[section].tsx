@@ -3,7 +3,8 @@ import { LockedScreen } from '../../components/Locked';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SourceList, TipCard, sourceNumbers } from '../../components/LooksBits';
-import { BackHeader, Card, Screen, SectionLabel, type IconName } from '../../components/ui';
+import { BackHeader, Button, Card, Screen, SectionLabel, type IconName } from '../../components/ui';
+import { partIsNew } from '../../lib/coach';
 import { ageOn } from '../../lib/dates';
 import { looksProfile, productCategory, SECTIONS, skinRoutine, tipsFor, type RoutineStep } from '../../lib/looks';
 import { useStore } from '../../lib/store';
@@ -42,7 +43,7 @@ function LooksSectionScreenUnlocked() {
         </>
       ) : null}
 
-      {s.id === 'sleep' && plan?.sleep ? (
+      {s.id === 'sleep' && plan?.sleep && !partIsNew(checkIn, 'sleep') ? (
         <Card style={{ flexDirection: 'row', gap: space.xl }}>
           <View>
             <Text style={type.small}>Asleep by</Text>
@@ -57,6 +58,13 @@ function LooksSectionScreenUnlocked() {
         </Card>
       ) : null}
 
+      {s.id === 'sleep' && partIsNew(checkIn, 'sleep') ? (
+        <Card style={{ gap: space.sm }}>
+          <Text style={type.body}>Tell me when you sleep and wake up, and I’ll set a bedtime that fits.</Text>
+          <Button label="Set my sleep times" icon="moon-outline" onPress={() => router.push({ pathname: '/check-in', params: { part: 'sleep' } })} />
+        </Card>
+      ) : null}
+
       <SectionLabel>{routine ? 'Why it works' : 'What to do'}</SectionLabel>
       <Card style={{ gap: space.lg }}>
         {tips.map((t) => (
@@ -66,7 +74,7 @@ function LooksSectionScreenUnlocked() {
 
       {s.id === 'sleep' && plan?.sleep?.tips.length ? (
         <>
-          <SectionLabel>From your check-in</SectionLabel>
+          <SectionLabel>{partIsNew(checkIn, 'sleep') ? 'Good habits' : 'From your sleep times'}</SectionLabel>
           <Card style={{ gap: space.sm }}>
             {plan.sleep.tips.map((t) => (
               <Text key={t} style={[type.body, { color: colors.textMuted }]}>

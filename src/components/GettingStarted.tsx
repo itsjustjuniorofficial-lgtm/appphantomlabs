@@ -10,7 +10,7 @@ import { Card, ProgressBar } from './ui';
 
 /** Track tab: the first few things to do in the app. Gone once they're all done. */
 export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
-  const { user, habits, workouts, can } = useStore();
+  const { user, checkIn, habits, workouts, can } = useStore();
   const [hidden, setHidden] = useState<boolean | null>(null);
   const [friends, setFriends] = useState(0);
   const [posted, setPosted] = useState(false);
@@ -39,6 +39,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   const list = checklistFor(can, {
     habits: habits.length,
     checkOffs: habits.reduce((n, h) => n + h.completions.length, 0),
+    dietDone: checkIn?.weight !== undefined,
     workouts: workouts.length,
     friends,
     posted,

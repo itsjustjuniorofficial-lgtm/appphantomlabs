@@ -36,8 +36,6 @@ const wl = await amy.from('workout_logs').select('day, focus, primary_muscles, s
 check('workout_logs readable', !wl.error && wl.data.length === 0, wl.error?.message);
 const wlIns = await amy.from('workout_logs').insert({ day: today, focus: 'x', primary_muscles: ['chest'] });
 check('workout_logs direct insert denied', !!wlIns.error, wlIns.error?.message);
-const wlNoPhoto = await amy.rpc('log_workout', { p_day: today, p_focus: 'Push', p_primary: ['chest'], p_secondary: [], p_proof_path: null });
-check('log_workout needs a photo', wlNoPhoto.data === 'needs-photo', JSON.stringify(wlNoPhoto));
 
 // check-in + starter habits + goal
 must(await amy.from('check_ins').insert({ answers: { sleep: '5–6' }, plan: { workout: [] } }), 'saveCheckIn');
@@ -110,5 +108,9 @@ check("eve can't read amy's birthday", evePriv.data?.length === 0);
 must(await eve.rpc('delete_my_account'), 'delete account');
 const gone = await amy.from('profiles').select('id').eq('username', 'eve.lifts');
 check('deleted account gone', gone.data?.length === 0);
+
+// Last, because it adds 35 XP.
+const wlDone = await amy.rpc('log_workout', { p_day: today, p_focus: 'Push', p_primary: ['chest'], p_secondary: [], p_proof_path: null });
+check('log_workout works without a photo', wlDone.data === 'done', JSON.stringify(wlDone));
 
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

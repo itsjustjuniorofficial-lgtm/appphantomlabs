@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCoachLive } from '../../components/AiConsent';
 import { LockedScreen } from '../../components/Locked';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +13,6 @@ import { colors, radius, space, type } from '../../lib/theme';
 /** Looks: your skin & hair profile, today's routine, sections and top products. */
 function LooksScreenUnlocked() {
   const { checkIn } = useStore();
-  const live = useCoachLive();
   const profile = looksProfile(checkIn);
   const routine = skinRoutine(profile);
   const avoidRefs = sourceNumbers(AVOID);
@@ -53,20 +51,6 @@ function LooksScreenUnlocked() {
           </Pressable>
         ))}
       </Card>
-
-      {/* ── Face check (hidden until the AI coach is set up on the server) ── */}
-      {live ? (
-        <Pressable onPress={() => router.push('/looks/face-check')} accessibilityRole="button" accessibilityLabel="Face check">
-          <Card style={[styles.row, { gap: space.md, borderColor: colors.accent + '55' }]}>
-            <Ionicons name="scan-outline" size={28} color={colors.accent} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.heading}>Face check</Text>
-              <Text style={[type.small, { fontSize: 12 }]}>Send a selfie, get what’s working and what to work on. No score, ever.</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-          </Card>
-        </Pressable>
-      ) : null}
 
       {/* ── Colors and scent ── */}
       <View style={styles.grid}>

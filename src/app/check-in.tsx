@@ -1,17 +1,26 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CoachChat } from '../components/CoachChat';
+import { PART_TEXT, type CheckInPart } from '../lib/coach';
 import { useStore } from '../lib/store';
 
-/** Retake the check-in: refreshes your answers and your workout/diet plan. */
+/**
+ * Redo the check-in, or answer one short part of it: /check-in?part=gym, diet
+ * or sleep. Answers from the other parts stay as they were.
+ */
 export default function CheckInAgain() {
-  const { user, completeCheckIn } = useStore();
+  const { user, checkIn, completeCheckIn } = useStore();
+  const params = useLocalSearchParams<{ part?: string }>();
+  const part: CheckInPart = params.part && params.part in PART_TEXT ? (params.part as CheckInPart) : 'start';
+  const leave = () => (router.canGoBack() ? router.back() : router.navigate('/plan'));
   return (
     <CoachChat
       name={user?.name ?? 'there'}
-      onClose={() => router.back()}
-      onDone={async (c) => {
-        await completeCheckIn(c);
-        router.back();
+      part={part}
+      current={checkIn}
+      onClose={leave}
+      onDone={async (answers) => {
+        await completeCheckIn(answers);
+        leave();
       }}
     />
   );

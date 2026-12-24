@@ -9,6 +9,7 @@ import { Button } from '../components/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNotificationRouting } from '../lib/notifications';
 import { openedRecovery } from '../lib/recovery';
+import { WakeLock } from '../components/WakeLock';
 import { StoreProvider, useStore } from '../lib/store';
 import { colors } from '../lib/theme';
 
@@ -52,8 +53,6 @@ function RootNavigator() {
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        {/* Open in every state: it has its own log-in, so the AI app's request isn't lost. */}
-        <Stack.Screen name="oauth/consent" />
         {/* Open signed in or out. In a folder: a top-level route could become the screen a signed-out visitor lands on. */}
         <Stack.Screen name="legal/privacy" />
         <Stack.Screen name="legal/terms" />
@@ -75,12 +74,12 @@ function RootNavigator() {
           <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="user/[username]" />
           <Stack.Screen name="gym" />
+          <Stack.Screen name="workout" />
           <Stack.Screen name="diet" />
           <Stack.Screen name="looks/index" />
           <Stack.Screen name="looks/[section]" />
           <Stack.Screen name="looks/colors" />
           <Stack.Screen name="looks/scent" />
-          <Stack.Screen name="looks/face-check" />
           <Stack.Screen name="products/[category]" />
           <Stack.Screen name="coach" options={{ presentation: 'modal' }} />
           <Stack.Screen name="friends" />
@@ -88,7 +87,6 @@ function RootNavigator() {
           <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plans" options={{ presentation: 'modal' }} />
           <Stack.Screen name="edit-routine" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="connected-apps" />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="change-password" />
           <Stack.Screen name="moderate" />
@@ -96,11 +94,13 @@ function RootNavigator() {
           <Stack.Screen name="challenges" />
           <Stack.Screen name="ghost" />
           <Stack.Screen name="reminders" />
+          <Stack.Screen name="push-ups" />
           <Stack.Screen name="stats" />
         </Stack.Protected>
       </Stack>
       {ready && checkIn ? <CoachButton /> : null}
       {ready && checkIn ? <Tour /> : null}
+      {ready && checkIn ? <WakeLock /> : null}
       {ready && checkIn ? <Celebrations /> : null}
     </View>
   );

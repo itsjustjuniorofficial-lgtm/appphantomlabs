@@ -8,14 +8,14 @@ import { colors } from '../lib/theme';
 import { RankIcon } from './RankIcon';
 
 const TAB_PATHS = ['/', '/plan', '/ranks', '/profile'];
-const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile', '/plans', '/recap', '/edit-routine', '/oauth/consent', '/crew-chat', '/community', '/change-password'];
+const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile', '/plans', '/recap', '/edit-routine', '/workout', '/push-ups', '/crew-chat', '/community', '/change-password'];
 
 /** The Phantom Coach, one tap away (not on Community, where it covered messages and XP). A dot means this week's quest is waiting. */
 export function CoachButton() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { quest, can } = useStore();
-  // Free has no coach (no AI, no quests).
+  // Free has no coach or quests.
   if (HIDDEN.includes(pathname) || pathname.startsWith('/invite/') || pathname.startsWith('/legal/') || !can('quests')) return null;
 
   const onTabs = TAB_PATHS.includes(pathname);

@@ -2,13 +2,16 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { canUse, NO_ACCESS_INFO, type Access, type Feature } from './access';
 import * as api from './api';
-import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
+import { mergeAnswers, STRETCH_HABITS, suggestProof } from './coach';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
 import type { Outfit, Slot } from './gear';
 import { rememberGhost } from './ghosts';
 import type { WorkoutLog } from './muscles';
+import { rebuildPlan } from './plan';
+import type { Answers } from './plan/answers';
 import { applySplit, leaveSplit, type ReadySplit } from './plan/splits';
 import { turnOffPush } from './push';
+import { loadWakeUp, saveWakeUp, saveWakeUpDay, WAKE_OFF, type WakeUp } from './pushups';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, WorkoutDay, XpEvent } from './types';
 
@@ -41,6 +44,8 @@ type State = {
   friends: api.Friend[];
   /** Your plan and free trial. */
   access: Access;
+  /** The morning push-up lock: your settings, and the last day it was done or skipped. */
+  wake: { set: WakeUp; doneDay: string | null };
 };
 
 const EMPTY: State = {
@@ -60,6 +65,7 @@ const EMPTY: State = {
   badges: [],
   friends: [],
   access: NO_ACCESS_INFO,
+  wake: { set: WAKE_OFF, doneDay: null },
 };
 
 /** 'signed-out' → 'needs-profile' → 'ready' */
@@ -93,7 +99,8 @@ type Store = State & {
   createProfile: (username: string, name: string, birthdate: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (p: { avatarUri?: string | null; bio?: string }) => Promise<void>;
-  completeCheckIn: (c: CheckIn) => Promise<void>;
+  /** Saves new answers on top of your old ones and rebuilds the plan. */
+  completeCheckIn: (answers: Answers) => Promise<void>;
   toggleHabit: (id: string, photoUri?: string) => Promise<api.ToggleResult>;
   /** Finish today's mission: +15 XP. False if it was already done. */
   completeMission: (id: string) => Promise<boolean>;
@@ -104,8 +111,13 @@ type Store = State & {
   editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
   /** Finish today's plan workout with a photo: +35 XP and muscle points. */
-  logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri: string) => Promise<api.WorkoutResult>;
-  /** Save your edited week of workouts (from the Edit chat on the Gym page). */
+  logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri?: string) => Promise<api.WorkoutResult>;
+  setWakeUp: (w: WakeUp) => Promise<void>;
+  /** Can't do push-ups this morning: the app opens anyway. */
+  skipWakeUp: () => void;
+  /** Push-ups done. True if it paid XP, false if today's already did, null if that SQL isn't run. */
+  finishPushups: (reps: number) => Promise<boolean | null>;
+  /** Save your week of workouts (the workout maker, or the edit chat). */
   saveWorkoutDays: (days: WorkoutDay[]) => Promise<void>;
   /** Switch to a ready-made routine, or back to your own week (null). */
   switchRoutine: (split: ReadySplit | null) => Promise<void>;
@@ -156,14 +168,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Badges and friends are extras: if they fail (or the social SQL isn't
     // run yet) the app still works without them.
-    const [data, badges, friends, access, ghost] = await Promise.all([
+    const [data, badges, friends, access, ghost, wake] = await Promise.all([
       api.loadMyData(s.user.id),
       api.badgesOf(s.user.id),
       api.friendsOverview().catch(() => [] as api.Friend[]),
       api.loadAccess(s.user.id),
       api.myGhost().catch(() => null),
+      loadWakeUp(s.user.id),
     ]);
-    setState({ ...me, ...data, badges, friends, access, ghost });
+    setState({ ...me, ...data, badges, friends, access, ghost, wake });
     if (ghost) rememberGhost(s.user.id, ghost.outfit);
     setStage('ready');
   }, []);
@@ -252,11 +265,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await refresh();
     },
 
-    async completeCheckIn(c) {
+    async completeCheckIn(answers) {
       requireUser();
-      // Habits and goals are left for you to set yourself.
+      // Habits are left for you to set yourself.
+      const c = { ...mergeAnswers(state.checkIn, answers), completedAt: new Date().toISOString() } as CheckIn;
       const age = state.user ? ageOn(state.user.birthdate) : null;
-      await api.saveCheckIn(c, buildPlan(c, age));
+      await api.saveCheckIn(c, rebuildPlan(c, age, state.plan));
       await refresh();
     },
 
@@ -374,6 +388,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const result = await api.logWorkout(requireUser(), { ...w, day: dayKey() }, photoUri);
       await refresh();
       return result;
+    },
+
+    async setWakeUp(set) {
+      const id = requireUser();
+      setState((s) => ({ ...s, wake: { ...s.wake, set } }));
+      await saveWakeUp(id, set);
+    },
+
+    skipWakeUp() {
+      const day = dayKey();
+      setState((s) => ({ ...s, wake: { ...s.wake, doneDay: day } }));
+      saveWakeUpDay(requireUser(), day);
+    },
+
+    async finishPushups(reps) {
+      const day = dayKey();
+      // Unlock first: a bad connection shouldn't keep anyone locked out.
+      setState((s) => ({ ...s, wake: { ...s.wake, doneDay: day } }));
+      await saveWakeUpDay(requireUser(), day);
+      const paid = await api.logPushups(day, reps);
+      if (paid) await refresh();
+      return paid;
     },
 
     async saveWorkoutDays(days) {

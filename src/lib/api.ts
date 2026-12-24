@@ -4,7 +4,7 @@ import { File } from 'expo-file-system';
 import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
-import { supabase, SUPABASE_URL } from './supabase';
+import { supabase } from './supabase';
 import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
 import type { WorkoutLog } from './muscles';
 import { uid } from './uid';
@@ -414,9 +414,10 @@ export type WorkoutResult = 'done' | 'already' | 'needs-photo';
 export async function logWorkout(
   userId: string,
   w: { day: string; focus: string; primary: string[]; secondary: string[] },
-  photoUri: string
+  photoUri?: string
 ): Promise<WorkoutResult> {
-  const proofPath = await upload('proofs', userId, photoUri);
+  // Only until the no-photo SQL is run: until then the server asks for one ('needs-photo').
+  const proofPath = photoUri ? await upload('proofs', userId, photoUri) : null;
   const { data, error } = await supabase.rpc('log_workout', {
     p_day: w.day,
     p_focus: w.focus,
@@ -425,7 +426,7 @@ export async function logWorkout(
     p_proof_path: proofPath,
   });
   if (error && /log_workout|schema cache/i.test(error.message)) {
-    throw new ApiError('Workout logging isn’t switched on yet. Run the workouts SQL file in Supabase (see the README).');
+    throw new ApiError('Workout logging isn’t switched on yet. Run the workouts SQL files in Supabase (see the README).');
   }
   fail(error);
   return data as WorkoutResult;
@@ -490,26 +491,13 @@ export async function leaderboard(period: Period): Promise<{ list: BoardEntry[];
 
 // ─────────────────────────────── Community ───────────────────────────────
 
-const BASE_MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
-// "via" (posted through Claude / ChatGPT) comes with the connector SQL; until
-// it's run, messages load without it.
-let messageColumns = `${BASE_MESSAGE_COLUMNS}, via`;
-
-async function withMessageColumns<T extends { error: { message: string } | null }>(query: (columns: string) => PromiseLike<T>): Promise<T> {
-  const res = await query(messageColumns);
-  if (res.error && /\bvia\b/.test(res.error.message) && messageColumns !== BASE_MESSAGE_COLUMNS) {
-    messageColumns = BASE_MESSAGE_COLUMNS;
-    return query(messageColumns);
-  }
-  return res;
-}
+const MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
 
 type MessageRow = {
   id: number;
   body: string;
   created_at: string;
   user_id: string;
-  via?: string | null;
   author: { username: string; avatar_url: string | null; total_xp: number } | null;
 };
 
@@ -523,7 +511,6 @@ function toMessage(r: MessageRow, me: string): ChatMessage {
     text: r.body,
     ts: r.created_at,
     mine: r.user_id === me,
-    viaAi: !!r.via,
   };
 }
 
@@ -545,25 +532,21 @@ async function inRoom<T extends { error: { message: string } | null }>(crewId: s
 
 /** The latest 100 messages in a room: the public chat, or a crew's chat. */
 export async function loadMessages(me: string, crewId: string | null = null): Promise<ChatMessage[]> {
-  const { data, error } = await inRoom(crewId, (useCrew) =>
-    withMessageColumns((columns) => {
-      let q = supabase.from('messages').select(columns);
-      if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
-      return q.order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>();
-    })
-  );
+  const { data, error } = await inRoom(crewId, (useCrew) => {
+    let q = supabase.from('messages').select(MESSAGE_COLUMNS);
+    if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
+    return q.order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>();
+  });
   fail(error);
   return (data ?? []).reverse().map((r) => toMessage(r, me));
 }
 
 export async function loadMessage(id: number, me: string, crewId: string | null = null): Promise<ChatMessage | null> {
-  const { data } = await inRoom(crewId, (useCrew) =>
-    withMessageColumns((columns) => {
-      let q = supabase.from('messages').select(columns).eq('id', id);
-      if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
-      return q.maybeSingle<MessageRow>();
-    })
-  );
+  const { data } = await inRoom(crewId, (useCrew) => {
+    let q = supabase.from('messages').select(MESSAGE_COLUMNS).eq('id', id);
+    if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
+    return q.maybeSingle<MessageRow>();
+  });
   return data ? toMessage(data, me) : null;
 }
 
@@ -571,7 +554,7 @@ export async function postMessage(body: string, me: string, crewId: string | nul
   const { data, error } = await supabase
     .from('messages')
     .insert(crewId ? { body, crew_id: crewId } : { body })
-    .select(BASE_MESSAGE_COLUMNS)
+    .select(MESSAGE_COLUMNS)
     .single<MessageRow>();
   if (crewId) gamesMissing(error);
   fail(error);
@@ -602,93 +585,6 @@ export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void,
   return () => {
     supabase.removeChannel(channel);
   };
-}
-
-// ──────────────────────────────── Coach AI ────────────────────────────────
-
-export type CoachTurn = { role: 'user' | 'assistant'; text: string };
-export type CoachAnswer =
-  | { kind: 'reply'; text: string; urgent?: boolean; remaining?: number; limit?: number }
-  | { kind: 'limit'; limit?: number }
-  /** The AI isn't set up or is down: the app answers from its own tips instead. */
-  | { kind: 'offline' };
-
-let coachUp: Promise<boolean> | null = null;
-/** Is the AI coach set up on Supabase? Asked once; a missing function answers 404. */
-export function coachLive(): Promise<boolean> {
-  coachUp ??= fetch(`${SUPABASE_URL}/functions/v1/coach`)
-    .then((r) => r.status !== 404)
-    .catch(() => {
-      coachUp = null;
-      return false;
-    });
-  return coachUp;
-}
-
-/** Ask the real AI coach (the "coach" Supabase Edge Function). Never throws. */
-export async function askCoach(turns: CoachTurn[], context: string): Promise<CoachAnswer> {
-  try {
-    const { data, error } = await supabase.functions.invoke('coach', { body: { messages: turns, context } });
-    if (error) {
-      const res = (error as { context?: unknown }).context;
-      if (res instanceof Response && res.status === 429) {
-        const body = await res.json().catch(() => ({}));
-        return { kind: 'limit', limit: body.limit };
-      }
-      return { kind: 'offline' };
-    }
-    if (!data || typeof data.text !== 'string') return { kind: 'offline' };
-    return { kind: 'reply', text: data.text, urgent: !!data.urgent, remaining: data.remaining, limit: data.limit };
-  } catch {
-    return { kind: 'offline' };
-  }
-}
-
-export type FaceTip = { area: string; what: string; how: string };
-export type FaceCheck =
-  | { kind: 'tips'; isFace: boolean; note: string; strengths: string[]; workOn: FaceTip[]; colorsNote: string; remaining?: number; limit?: number }
-  | { kind: 'limit'; limit?: number }
-  | { kind: 'too-big' }
-  /** The AI coach function isn't set up on Supabase yet. */
-  | { kind: 'off' }
-  | { kind: 'offline' };
-
-/**
- * Face check: sends one face photo to the coach function, which answers with
- * what's working and what to work on. Never a score. The photo isn't stored.
- * Never throws.
- */
-export async function faceCheck(image: string, mediaType: string): Promise<FaceCheck> {
-  try {
-    const { data, error } = await supabase.functions.invoke('coach', { body: { mode: 'face', image, mediaType } });
-    if (error) {
-      const res = (error as { context?: unknown }).context;
-      if (res instanceof Response && res.status === 429) {
-        const body = await res.json().catch(() => ({}));
-        return { kind: 'limit', limit: body.limit };
-      }
-      if (res instanceof Response && res.status === 413) return { kind: 'too-big' };
-      if (res instanceof Response && res.status === 404) return { kind: 'off' };
-      if (res instanceof Response && res.status === 503) {
-        const body = await res.json().catch(() => ({}));
-        if (body.error === 'not-configured') return { kind: 'off' };
-      }
-      return { kind: 'offline' };
-    }
-    if (!data || typeof data.is_face !== 'boolean') return { kind: 'offline' };
-    return {
-      kind: 'tips',
-      isFace: data.is_face,
-      note: String(data.note ?? ''),
-      strengths: Array.isArray(data.strengths) ? data.strengths.map(String) : [],
-      workOn: Array.isArray(data.work_on) ? data.work_on : [],
-      colorsNote: String(data.colors_note ?? ''),
-      remaining: data.remaining,
-      limit: data.limit,
-    };
-  } catch {
-    return { kind: 'offline' };
-  }
 }
 
 // ─────────────────────── Friends, badges, progress photos ───────────────────────
@@ -1369,6 +1265,14 @@ function dailyMissing(error: { message: string } | null) {
 export async function completeMission(day: string, id: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('complete_mission', { p_day: day, p_mission: id });
   dailyMissing(error);
+  fail(error);
+  return !!data;
+}
+
+/** True if it paid XP, false if today's already did, null until the push-ups SQL is run. */
+export async function logPushups(day: string, reps: number): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc('log_pushups', { p_day: day, p_reps: reps });
+  if (error && /log_pushups|schema cache/i.test(error.message)) return null;
   fail(error);
   return !!data;
 }

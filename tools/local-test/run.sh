@@ -3,7 +3,7 @@
 #   ./run.sh unit                 TypeScript unit tests (plan builder, streaks, lifts, coach talk, moderation)
 #   ./run.sh db                   SQL tests against a fresh database each (read the output: every line says what to expect)
 #   ./run.sh api                  supabase-js calls through PostgREST, as the app makes them
-#   ./run.sh web <name>           Playwright drive of the real web build (daily social coach looks quest plans lifts tour friends invite split games boss everyday store)
+#   ./run.sh web <name>           Playwright drive of the real web build (daily social coach looks quest plans lifts tour friends invite split games boss everyday store maker pushups)
 #   ./run.sh web-all [names]      every web script, six at a time, each with its own database (results in out/web-<name>.txt)
 #   ./run.sh migrations-twice     every migration file must be safe to run again
 #   ./run.sh stop                 stop PostgREST and the web server
@@ -18,7 +18,17 @@ case "$1" in
       echo "== $t"; npx --yes -p esbuild@0.25.0 node unit/build.mjs "$t" "out/$(basename "$t" .ts).cjs" && node "out/$(basename "$t" .ts).cjs" | grep -E "FAIL|PASSED|[Pp]assed|[0-9]+ failed|=====|→" | tail -40
     done ;;
   db)
-    for t in db/test*.sql; do echo "== $t"; bash db/reset.sh >/dev/null 2>&1; sql < "$t" 2>&1 | grep -v "^NOTICE\|^CONTEXT\|^HINT\|^WARNING"; done ;;
+    # Each file gets its own database, four at a time.
+    mkdir -p out/db
+    one() {
+      n=$(basename "$1" .sql); d="phantom_db_${n//-/_}"
+      bash db/reset.sh "$d" >/dev/null 2>&1 || echo "FAIL: the database didn't build"
+      su postgres -c "psql -q -d $d" < "$1" 2>&1 | grep -v "^NOTICE\|^CONTEXT\|^HINT\|^WARNING"
+      su postgres -c "dropdb $d"
+    }
+    export -f one
+    ls db/test*.sql | xargs -P 4 -I{} bash -c 'one {} > "out/db/$(basename {} .sql).txt"'
+    for t in db/test*.sql; do echo "== $t"; cat "out/db/$(basename "$t" .sql).txt"; done ;;
   migrations-twice)
     bash db/reset.sh >/dev/null 2>&1
     # init.sql is the base schema and is only ever run once, so it's skipped here.
@@ -28,7 +38,7 @@ case "$1" in
     echo "insert into auth.users(id,email) values ('11111111-1111-1111-1111-111111111111','a@t.test'),('33333333-3333-3333-3333-333333333333','c@t.test')" | sql
     start_api; node api/api.test.mjs | grep -E "FAIL|ALL PASSED" ;;
   web)
-    [ -n "$2" ] || { echo "usage: ./run.sh web <daily|social|coach|looks|quest|plans|lifts|tour|friends|invite|split|games|boss|everyday|store>"; exit 1; }
+    [ -n "$2" ] || { echo "usage: ./run.sh web <daily|social|coach|looks|quest|plans|lifts|tour|friends|invite|split|games|boss|everyday|store|maker|pushups>"; exit 1; }
     [ -d "$ROOT/dist" ] || { echo "Build first: (cd $ROOT && CI=1 npx expo export --platform web)"; exit 1; }
     bash db/reset.sh >/dev/null 2>&1
     echo "insert into auth.users(id,email) values ('55555555-5555-5555-5555-555555555555','ui@x.test')" | sql
@@ -36,7 +46,7 @@ case "$1" in
     pgrep -f "web/spa.py" >/dev/null || (python3 web/spa.py "$ROOT/dist" > out/spa.log 2>&1 &); sleep 1
     node "web/$2.js" ;;
   web-all)
-    shift; NAMES=("$@"); [ $# -gt 0 ] || NAMES=(looks games friends social boss everyday store daily plans lifts split tour quest invite coach)
+    shift; NAMES=("$@"); [ $# -gt 0 ] || NAMES=(looks games friends social boss everyday store daily plans lifts split tour quest invite coach maker pushups)
     [ -d "$ROOT/dist" ] || { echo "Build first: (cd $ROOT && CI=1 npx expo export --platform web)"; exit 1; }
     bash db/reset.sh >/dev/null 2>&1
     echo "insert into auth.users(id,email) values ('55555555-5555-5555-5555-555555555555','ui@x.test')" | sql

@@ -164,14 +164,12 @@ Community safety: messages go through a filter before they post. Tap any message
 
 Account deletion: You tab → Settings → Delete account.
 
-AI coach: off until the person agrees. The first time, a card names the AI company (Anthropic) and lists what is sent. It can be turned off in You → Settings.
+The Phantom Coach is not AI: it answers from notes built into the app.
 
 No purchases: everything in this version is free.
 
 The app gives no looks scores or ratings.
 ```
-
-Leave out the "AI coach" paragraph while the coach isn't set up (README step 17).
 
 ## 7. Submit
 
@@ -189,7 +187,6 @@ Leave out the "AI coach" paragraph while the coach isn't set up (README step 17)
   them.
 - **Reports**: the terms say reports are looked at within about 24 hours. Someone
   really has to check You → Community reports every day.
-- **Nothing half-done**: Apple rejects "coming soon" pages. The face check hides
-  itself until the AI coach is set up.
+- **Nothing half-done**: Apple rejects "coming soon" pages.
 - **Supabase's free plan** pauses projects nobody uses for a week and has size
   limits. Look at the paid plan before a real launch.

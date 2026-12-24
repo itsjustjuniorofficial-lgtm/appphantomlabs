@@ -18,6 +18,16 @@ const MACRO_ROWS: { key: keyof Macros['why']; label: string; unit: string; color
 
 const SHORT: Record<string, string> = { Protein: 'Protein', Carbs: 'Carbs', 'Healthy fats': 'Fats', Fruit: 'Fruit', Veggies: 'Veg' };
 
+const toNumbers = () => router.push({ pathname: '/check-in', params: { part: 'diet' } });
+
+function NumbersLink({ label }: { label: string }) {
+  return (
+    <Text onPress={toNumbers} style={[type.small, { color: colors.accent, fontWeight: '600' }]} accessibilityRole="button">
+      {label} ›
+    </Text>
+  );
+}
+
 /** Diet: daily calories and macros, a food list and meal ideas. */
 function DietScreenUnlocked() {
   const { plan, checkIn } = useStore();
@@ -57,14 +67,17 @@ function DietScreenUnlocked() {
               ))}
             </View>
             <Text style={[type.small, { color: colors.textMuted }]}>Every day. Training days and rest days are the same, so it’s easy to follow.</Text>
+            <NumbersLink label="Weight changed? Update your numbers" />
           </>
+        ) : checkIn?.weight !== undefined ? (
+          <NumbersLink label="Want exact calories and macros? Add your weight" />
         ) : (
           <View style={styles.getNumbers}>
             <Text style={type.heading}>Get your exact numbers</Text>
             <Text style={[type.body, { color: colors.textMuted }]}>
-              Redo your check-in and type in your weight. You’ll get your exact daily calories, protein, carbs and fat, worked out for your goal.
+              A minute of questions, and you get your daily calories, protein, carbs and fat, worked out for your goal.
             </Text>
-            <Button label="Redo my check-in" icon="refresh" onPress={() => router.push('/check-in')} />
+            <Button label="Get my numbers" icon="calculator-outline" onPress={toNumbers} />
           </View>
         )}
         {!macros && diet.proteinTarget ? <Target icon="barbell-outline" label="Protein" value={diet.proteinTarget} /> : null}

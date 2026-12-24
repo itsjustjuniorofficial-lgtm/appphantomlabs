@@ -10,15 +10,14 @@ session** so the next one can pick up where you left off.
 ## What this is
 
 Phantom Labs is a self-improvement and looksmaxxing app for teens and young
-adults (13+). An onboarding "coach" check-in builds a personal plan (gym, diet,
-looks, sleep). You earn XP for habits, goals, workouts and weekly quests; climb
-10 ranks; compete on leaderboards; chat with the community; and talk to the
-Phantom Coach (AI on paid plans). See `README.md` for the full feature list and
+adults (13+). A short check-in builds a personal plan (diet, looks, sleep, and
+suggested workouts); people make their own workout week. You earn XP for habits, goals, workouts and weekly quests; climb
+10 ranks; compete on leaderboards; chat with the community; and ask the
+Phantom Coach (scripted answers, **no AI**). See `README.md` for the full feature list and
 the owner's Supabase setup steps.
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
-  Backend: Supabase (Postgres + RLS, Storage, Edge Functions: `coach`, `mcp` and
-  `push`).
+  Backend: Supabase (Postgres + RLS, Storage, one Edge Function: `push`).
 - Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
   iPhone: `eas.json` is set up, `docs/IPHONE.md` has the TestFlight steps and
@@ -34,8 +33,6 @@ the owner's Supabase setup steps.
 **Secrets**
 - Only the **publishable** Supabase key goes in the app (`src/lib/supabase.ts`).
 - Never ask for, accept or store the `service_role` key or any API key.
-  - The AI key lives only in Supabase secrets (`ANTHROPIC_API_KEY`), and it's
-    used only by `supabase/functions/coach`.
   - If the owner starts pasting a key into chat, stop them.
 
 **Privacy**
@@ -52,15 +49,14 @@ the owner's Supabase setup steps.
 - Never force-push or rewrite history without explicit permission.
 - End commit messages with the attribution lines your session's instructions
   give you.
-- Don't put AI model names in commits or code comments. The coach function's
-  `COACH_MODEL` default and the README's cost notes are deliberate config.
+- Don't put AI model names in commits or code comments.
 
 **Content safety (13+ audience)**
 - No harmful looksmaxxing: no mewing-as-surgery claims, bone smashing,
   extreme dieting, steroids or SARMs. `README.md` and `src/lib/looks.ts` keep
   a "skip these" list.
 - Crisis and self-harm messages get the 988 Suicide & Crisis Lifeline
-  (`safetyReply` in `src/lib/coachTalk.ts`; the Edge Function has the same rules).
+  (`safetyReply` in `src/lib/coachTalk.ts`).
 - Body/physique photos are 18+ only, and the database enforces it.
 - Under-18s never get a looks score or number.
 - The minimum age is 13, enforced in `create_profile`.
@@ -72,22 +68,26 @@ the owner's Supabase setup steps.
 - `src/lib/api.ts`: every Supabase call. Each feature has a `xxxMissing(error)`
   helper that turns "table doesn't exist" into "run the X SQL file (see the
   README)", so the app keeps working before the owner runs new SQL.
+- **No AI in the app** (owner's call, 2026-12-24: "remove all of it"). No AI company
+  gets anything; `unit/store.test.ts` checks the code for it.
 - `src/lib/plan/`: rule-based plan builder; `workout.ts` holds the exercise
-  `LIBRARY` and the helpers for swaps, lifts and edits.
-- `src/lib/coach.ts` + `coachTalk.ts`: the scripted check-in and the offline
-  coach replies. `supabase/functions/coach/index.ts` is the real AI.
+  `LIBRARY` and the helpers for swaps, lifts and edits. `custom.ts` is for the
+  workouts people make (`/workout`). **`plan.workout` is the person's own week:
+  nothing may overwrite it** (`rebuildPlan` keeps it); the built week is only a
+  suggestion, worked out when the Gym page opens (`suggestedWeek`).
+- `src/lib/pushups.ts` (counting and the morning lock's hours), `RepCamera.web.tsx`
+  (camera + face finder), `WakeLock.tsx`: wake-up push-ups. **Keep
+  `@mediapipe/tasks-vision` at 0.10.21**: from 1.0 on it reports usage to Google,
+  and the app promises nothing is sent (`tools/pwa.mjs` stops the build if it does).
+- `src/lib/coach.ts` + `coachTalk.ts`: the scripted check-in (6 questions, plus
+  gym, diet and sleep parts asked on their own pages) and the coach's answers.
 - `src/lib/access.ts`: plans and features. `FEATURE_PLAN` **must match**
-  `feature_level()` (latest in `supabase/migrations/20261222000000_connector.sql`)
-  and `FEATURE_LEVEL` in `supabase/functions/mcp/index.ts`.
-- `supabase/functions/mcp/index.ts`: the Claude / ChatGPT connector (MCP).
-  It calls the database as the signed-in person, never with the service key.
+  `feature_level()` (latest in `supabase/migrations/20261222000000_connector.sql`).
 - `supabase/functions/push/index.ts`: phone reminders for the website. Who gets
   one and when is decided in SQL (`push_claim()`); the function only words and
   sends them. `src/lib/push.ts` and `public/sw.js` are the browser side.
 - App Store rules the code already follows, keep them: no prices or plan names on
-  phones (`SHOWS_PLANS` in `src/lib/access.ts`), nothing goes to the AI before a
-  yes (`src/lib/aiConsent.ts`, `AiConsent.tsx`; if what's sent changes, change that
-  text and the privacy policy too), no "coming soon" screens, delete account,
+  phones (`SHOWS_PLANS` in `src/lib/access.ts`), no "coming soon" screens, delete account,
   report and block. `.github/workflows/iphone-check.yml` builds the real iPhone
   app and starts it in a simulator when the native setup changes.
 - `src/lib/gear.ts` must match `gear_items` in the daily SQL file, and `BOSSES`

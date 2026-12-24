@@ -322,10 +322,15 @@ function exerciseCount(minutes: number): number {
   return 7;
 }
 
+/** Brand new to working out ("Never" is from the older check-in). */
+function neverTrained(a: Answers): boolean {
+  return str(a, 'workouts') === 'Never' || /just starting|never/i.test(str(a, 'experience'));
+}
+
 function trainingDays(a: Answers): number {
   const n = firstNumber(str(a, 'trainingDays')) ?? 3;
   let days = Math.max(2, Math.min(6, Math.round(n)));
-  if (str(a, 'workouts') === 'Never') days = Math.min(days, 3);
+  if (neverTrained(a)) days = Math.min(days, 3);
   return days;
 }
 
@@ -368,7 +373,7 @@ export function sportMentioned(a: Answers): boolean {
 export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[]; basedOn: string[] } {
   const goal = goalOf(a);
   const experience = str(a, 'experience');
-  const beginner = str(a, 'workouts') === 'Never' || /under 6|never|new|beginner/i.test(experience);
+  const beginner = neverTrained(a) || /under 6|new|beginner/i.test(experience);
   const eq = equipmentFor(a);
   const { set: injuries, other: otherInjury } = injuriesFor(a);
   const minutes = minutesFor(a);
@@ -441,7 +446,7 @@ export function buildWorkout(a: Answers): { days: WorkoutDay[]; notes: string[];
       : 'Progress: when you hit the top of the rep range on every set, add a little weight next time (2.5–5 lb on dumbbells, 5–10 lb on a barbell).'
   );
   notes.push('Write down what you lift each session (notes app is fine). Beating last week’s numbers is the whole game.');
-  if (str(a, 'workouts') === 'Never' && (firstNumber(str(a, 'trainingDays')) ?? 0) > 3) {
+  if (neverTrained(a) && (firstNumber(str(a, 'trainingDays')) ?? 0) > 3) {
     notes.push('You said you could do more days. Start with 3 for the first month so it sticks, then redo your check-in to add more.');
   }
   if (injuries.size) {
@@ -676,6 +681,14 @@ const GROUP_PATTERNS: Record<MuscleGroup, Pattern[]> = {
   Calves: ['calves'],
 };
 
+/** Every exercise for a muscle group: the ones that fit someone's gear and injuries, then the rest. */
+export function groupLibrary(group: MuscleGroup, a: Answers): { fits: string[]; others: string[] } {
+  const eq = equipmentFor(a);
+  const { set: injuries } = injuriesFor(a);
+  const all = GROUP_PATTERNS[group].flatMap((p) => LIBRARY[p]);
+  return { fits: all.filter((ex) => fits(ex, eq, injuries)).map(([n]) => n), others: all.filter((ex) => !fits(ex, eq, injuries)).map(([n]) => n) };
+}
+
 /** Exercises to add for a muscle group that fit you and aren't on that day yet. */
 export function addChoices(group: MuscleGroup, a: Answers, day: WorkoutDay): string[] {
   const eq = equipmentFor(a);
@@ -692,7 +705,7 @@ export function addChoices(group: MuscleGroup, a: Answers, day: WorkoutDay): str
 
 /** Sets, reps and rest for an exercise at a position in the day, matching how the plan was built. */
 export function doseFor(a: Answers, index: number, name: string): string {
-  const beginner = str(a, 'workouts') === 'Never' || /under 6|never|new|beginner/i.test(str(a, 'experience'));
+  const beginner = neverTrained(a) || /under 6|new|beginner/i.test(str(a, 'experience'));
   return dose(goalOf(a), index, beginner, name);
 }
 

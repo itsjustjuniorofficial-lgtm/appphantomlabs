@@ -11,7 +11,7 @@ if [ ! -x .bin/postgrest ]; then
   tar -xJf .bin/pg.tar.xz -C .bin && rm .bin/pg.tar.xz
 fi
 .bin/postgrest --version
-# Deno is only needed for the AI coach Edge Function test (coach-fn/).
+# Deno is only needed for the reminders Edge Function test (push-fn/).
 if [ "$1" = "--deno" ] && [ ! -x .bin/deno ]; then
   curl -sSL -o .bin/deno.zip https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
   (cd .bin && python3 -c "import zipfile; zipfile.ZipFile('deno.zip').extractall('.')" && chmod +x deno && rm deno.zip)

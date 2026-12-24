@@ -66,38 +66,21 @@ const log = (...a) => console.log(...a);
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
   log('coach opened:', await p.getByText(/I’m your Phantom Coach/).count() > 0);
 
-  // Coach, mixing taps, typed answers, follow-ups and Back
-  await tap('Type my own'); await shot('01-type-my-own');
-  await type('Get recruited for basketball');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  log('follow-up "what are your workouts" asked:', await p.getByText(/What are your workouts right now/).count() > 0);
-  await type('bench, curls and some treadmill');
-  await tap('6 months – 2 years'); await tap('At home');
-  log('equipment follow-up asked:', await p.getByText(/What equipment do you have there/).count() > 0);
+  // The first check-in: taps, typed answers, follow-ups and Back
+  const has = async (re) => (await p.getByText(re).count()) > 0;
+  log('starts at question 1 of 6:', await has(/^Question 1 of 6$/));
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('At home');
+  log('equipment follow-up asked, now 7 questions:', await has(/What do you have to train with/), await has(/^Question 4 of 7$/));
   await tap('Dumbbells'); await tap('Pull-up bar'); await tap('Add my own'); await type('Bench');
   await shot('02-multi-with-own'); await tap('Done');
-  await tap('Build muscle');
-  await type('a lot');
-  log('bad weight is caught:', await p.getByText(/Type your weight as a number/).count() > 0);
-  await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Type my own'); await shot('01-type-my-own'); await type('4 days');
   await tap('Lower back'); await tap('Done');
   await p.getByRole('button', { name: 'Change last answer' }).click(); await p.waitForTimeout(500);
-  log('back re-asks injuries:', await p.getByText(/Any injuries or pain/).count() > 0);
+  log('back re-asks injuries:', await has(/Any injuries or pain/));
   await tap('Shoulders'); await tap('Done');
-  log('no gym question at home:', await p.getByText(/Does your gym have/).count() === 0);
-  await tap('Swimming'); await tap('Done');
-  await tap('Lots of fast food');
-  await type('skip breakfast, takis and soda after school, pizza for dinner');
-  await tap('No pork'); await tap('Done');
-  await tap('Eggs');
-  await tap('A mix');
-  log('budget follow-up asked:', await p.getByText(/spend on food a week/).count() > 0);
-  await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Sleep'); await tap('Screen time'); await tap('Done');
-  await tap('I lose motivation');
-  await type('Put 20 lbs on my bench and sleep by 11');
-  const q = await p.getByText(/Check-in complete/).count();
-  log('check-in finished:', q > 0);
+  await tap('No pork'); await tap('No eggs'); await tap('Done');
+  log('check-in finished, no weight or sleep questions:', await has(/Check-in complete/), !(await has(/How much do you weigh|fall asleep/)));
+  log('first time: nothing about replacing a week:', !(await has(/This builds you a new gym week/)));
   await shot('03-coach-done');
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
 
@@ -131,7 +114,40 @@ const log = (...a) => console.log(...a);
   await p.getByRole('tab', { name: 'My Plan' }).click(); await p.waitForTimeout(1200);
   await shot('08-plan-top');
   log('plan tags:', (await p.locator('body').innerText()).match(/Build muscle[^\n]*/)?.[0]);
+  // Gym details, asked on the Gym page
+  const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
+  const col = (c) => sql(`select ${c} from public.check_ins order by created_at desc limit 1`);
+  await p.getByRole('button', { name: 'Open Gym' }).click(); await p.waitForTimeout(1500);
+  log('new people start with an empty week and a suggestion:', await has(/What are you training today\?/), /"warmup"/.test(col(`plan->'workout'`)) === false);
+  await p.getByRole('button', { name: 'Suggested workouts', exact: true }).click(); await p.waitForTimeout(600);
+  await p.getByRole('button', { name: 'Add your workout length and cardio' }).click(); await p.waitForTimeout(1200);
+  log('gym details: 2 questions at home:', await has(/^Question 1 of 2$/), await has(/How long can each workout be/));
+  await shot('06-gym-details');
+  await tap('60 min');
+  log('no gym-extras question at home:', !(await has(/Does your gym have/)));
+  await tap('Biking'); await tap('Done');
+  log('says their own workouts stay:', await has(/The workouts you made stay as they are/));
+  await p.getByText('Update my plan', { exact: true }).click(); await p.waitForTimeout(3000);
+  log('back on Gym, link gone, nothing saved to their week:', p.url().endsWith('/gym'), await p.getByRole('button', { name: 'Add your workout length and cardio' }).count() === 0, !/"warmup"/.test(col(`plan->'workout'`)));
+  await p.getByRole('button', { name: /Use this week$/ }).click(); await p.waitForTimeout(2500);
+  log('took the suggested week, with biking:', await has(/^This is your week ✓$/), /Cardio: bike/.test(col(`plan->'workout'`)));
+  log('first answers kept:', col(`answers->>'trainingSpot'`) === 'At home', col(`answers->>'injuries'`).includes('Shoulders'));
+  await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
+
+  // Diet numbers, asked on the Diet page. The gym week stays, even edited by hand.
+  sql(`update public.check_ins set plan = jsonb_set(plan, '{workout,0,exercises,0}', '"My own lift · 3 × 5 · rest 2 min"') where id = (select id from public.check_ins order by created_at desc limit 1)`);
+  await p.reload(); await p.waitForTimeout(3000);
   await p.getByRole('button', { name: 'Open Diet' }).click(); await p.waitForTimeout(1500);
+  log('no numbers yet, one button:', await has(/^Get your exact numbers$/), await has(/^Protein$/));
+  await shot('07-diet-before');
+  await p.getByRole('button', { name: 'Get my numbers' }).click(); await p.waitForTimeout(1200);
+  await type('a lot');
+  log('bad weight is caught:', await has(/Type your weight as a number/));
+  await type('165'); await type("5'10"); await tap('Not sure'); await tap('None'); await tap('A mix');
+  log('budget follow-up asked:', await has(/spend on food a week/));
+  await tap('$40–80');
+  await p.getByText('Update my plan', { exact: true }).click(); await p.waitForTimeout(3000);
+  log('back on Diet, hand-edited gym week kept:', p.url().endsWith('/diet'), /My own lift/.test(col(`plan->'workout'`)), /60 min/.test(col(`plan->'basedOn'`)));
   const planText = await p.locator('body').innerText();
   log('no eggs in meals:', !/scrambled eggs|hard-boiled eggs|Egg fried rice|omelette|breakfast burrito/i.test(planText));
   log('macro tiles:', /Calories/.test(planText) && /Protein/.test(planText) && /Carbs/.test(planText) && /Fat/.test(planText), 'no shopping list:', !/Shopping list/.test(planText));
@@ -151,7 +167,20 @@ const log = (...a) => console.log(...a);
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1000);
   await p.getByRole('button', { name: 'Your check-in', exact: true }).click(); await p.waitForTimeout(500);
   const prof = await p.locator('body').innerText();
-  log('profile shows answers:', /Current workouts/.test(prof) && /bench, curls and some treadmill/.test(prof));
+  log('profile shows answers:', /Fitness goal/.test(prof) && /Dumbbells, Pull-up bar, Bench/.test(prof) && /5'10/.test(prof));
+
+  // Sleep times, from the You tab
+  await p.getByRole('button', { name: 'Sleep times' }).click(); await p.waitForTimeout(1200);
+  await tap('12–1am'); await tap('6–7am');
+  await p.getByText('Update my plan', { exact: true }).click(); await p.waitForTimeout(3000);
+  log('sleep plan set, numbers and week kept:', col(`plan->'sleep'->>'wake'`) === '6:30am', col(`plan->'diet'->'macros'->>'protein'`) === '165', /My own lift/.test(col(`plan->'workout'`)));
+
+  // Redo at a gym: equipment is dropped, everything else stays
+  await p.goto('http://localhost:8765/check-in'); await p.waitForTimeout(2500);
+  log('redo greets differently:', await has(/let’s refresh your plan/));
+  await tap('Get stronger'); await tap('Just starting'); await tap('Gym'); await tap('5'); await tap('None'); await tap('Done'); await tap('I eat everything'); await tap('Done');
+  await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(3000);
+  log('redo: own week kept, 3 days suggested for a beginner, equipment gone, weight kept:', /My own lift/.test(col(`plan->'workout'`)), /3 days a week/.test(col(`plan->'basedOn'`)), col(`answers ? 'equipment'`) === 'f', col(`answers->>'weight'`) === '165');
 
   log('badge pop-ups closed:', badgePopups.join(', ') || 'none');
   log('ERRORS:\n' + (errs.join('\n') || 'none'));

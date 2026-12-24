@@ -13,8 +13,6 @@ const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@
   user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
-let aiMode = 'ok';
-const aiCalls = [];
 
 (async () => {
   const b = await chromium.launch();
@@ -39,13 +37,6 @@ const aiCalls = [];
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
     }
-    if (u.pathname === '/functions/v1/coach') {
-      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
-      aiCalls.push(JSON.parse(req.postData() || '{}'));
-      if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
-      if (aiMode === 'down') return json({ error: 'not found' }, 404);
-      return json({ text: 'Posture fix:\n• Wall angels, 2 sets of 10 daily\n• Raise your screen to eye level\nWant a 5-minute routine?', remaining: 19, limit: 20 });
-    }
     if (u.pathname.startsWith('/storage/v1/object/sign/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/list/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/') && req.method() === 'POST') {
@@ -69,32 +60,17 @@ const aiCalls = [];
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
+  const part = async (name, answers) => { await p.goto('http://localhost:8765/check-in?part=' + name); await p.waitForTimeout(2500); await answers(); await p.getByText('Update my plan', { exact: true }).click(); await p.waitForTimeout(2500); };
+  const gymPart = () => part('gym', async () => { await tap('60 min'); await tap('Pool'); await tap('Sauna'); await tap('Done'); await tap('StairMaster'); await tap('Running'); await tap('Done'); });
+  const dietPart = () => part('diet', async () => { await type('165'); await type("5'10"); await tap('Not sure'); await tap('None'); await tap('A mix'); await tap('$40–80'); });
+  const useWeek = async () => { await p.goto('http://localhost:8765/gym'); await p.waitForTimeout(2800); await p.getByRole('button', { name: 'Suggested workouts', exact: true }).click(); await p.waitForTimeout(600); await p.getByRole('button', { name: /Use this week$/ }).click(); await p.waitForTimeout(2500); };
+  await gymPart(); await dietPart(); await useWeek();
+  await p.goto('http://localhost:8765/'); await p.waitForTimeout(2500);
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
   const go = async (path) => {
     await p.goto('http://localhost:8765' + path); await p.waitForTimeout(2800);
@@ -110,7 +86,6 @@ const aiCalls = [];
   // ── Gym page: no lift tracker, tips or science ──
   await go('/gym');
   log('removed sections gone:', !(await has(/^Lift tracker$/)), !(await has(/^How to run it$/)), !(await has(/^The science$/)), await p.getByRole('button', { name: 'Your week', exact: true }).count() === 1);
-  log('edit button:', await p.getByRole('button', { name: 'Edit your workout routine' }).count() === 1);
   const week = sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`);
   log('plan has StairMaster, running (their 2 picks), 3 saunas:', /Cardio: StairMaster/.test(week), /Cardio: easy run/.test(week), !/Cardio: swim/.test(week), (week.match(/Sauna:/g) ?? []).length === 3);
   const dietJson = sql(`select plan->'diet'->'macros' from public.check_ins order by created_at desc limit 1`);
@@ -119,11 +94,10 @@ const aiCalls = [];
   await go('/lifts');
   log('old lift tracker page gone:', !(await has(/What are you starting at\?/)));
 
-  // ── Edit routine from the Gym page ──
-  await go('/gym');
+  // ── The edit chat (opened from the coach) ──
+  await go('/edit-routine');
   const before = mon();
   log('Mon before:', before.focus, '|', before.exercises.map((e) => e.split(' · ')[0]).join(', '));
-  await p.getByRole('button', { name: 'Edit your workout routine' }).click(); await p.waitForTimeout(1500);
   log('edit chat opened:', await has(/Which day do you want to change\?/), await has(/Editing your workouts/));
   await say('sunday');
   log('rest day answer:', await has(/Sunday is a rest day/));
@@ -159,7 +133,7 @@ const aiCalls = [];
   await say('i dunno lol');
   log('unknown → hint:', await has(/Tap an option below/));
   await click('I’m done');
-  log('done msg:', await has(/Saved\. Your Gym page has the new routine/), await has(/redoing your check-in builds a fresh plan/));
+  log('done msg:', await has(/Saved\. Your Gym page has the new routine/));
   await shot('84-edit-done');
   await click('Back to my plan');
   await go('/gym');
@@ -168,7 +142,7 @@ const aiCalls = [];
   // ── From the coach chat ──
   await go('/coach');
   await p.getByLabel('Message the coach').fill('I want to change my work routine'); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(2500);
-  log('coach → edit routine:', p.url().endsWith('/edit-routine'), await has(/Which day do you want to change\?/), aiCalls.length === 0);
+  log('coach → edit routine:', p.url().endsWith('/edit-routine'), await has(/Which day do you want to change\?/));
   await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(1200);
   log('close → back in coach chat:', p.url().endsWith('/coach'), await has(/Opening your workouts/));
 
@@ -177,8 +151,7 @@ const aiCalls = [];
   await go('/gym');
   if (await has(/Your free trial is over/)) { await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(800); }
   await go('/gym');
-  log('free: edit button:', await p.getByRole('button', { name: 'Edit your workout routine' }).count() === 1);
-  await p.getByRole('button', { name: 'Edit your workout routine' }).click(); await p.waitForTimeout(1500);
+  await go('/edit-routine');
   await click('Mon · Upper body'); await click('Dumbbell floor press'); await click('Keep it');
   log('free: edit chat works:', await has(/Keeping it/));
 

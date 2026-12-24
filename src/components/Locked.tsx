@@ -9,7 +9,6 @@ import { colors, gradients, radius, soft, space, type } from '../lib/theme';
 import { BackHeader, GradientCard, Header, Screen } from './ui';
 
 const WHY: Record<Feature, string> = {
-  connector: 'Check off habits, plan your week and see your stats by talking to Claude or ChatGPT.',
   ranks: 'See where you place today, this week and this month, and race your friends.',
   community: 'Chat, hype up wins and team up in a crew with people working on themselves.',
   quests: 'A real-world challenge every week for big XP.',
@@ -17,7 +16,6 @@ const WHY: Record<Feature, string> = {
   recap: 'A good-looking card of your week to share.',
   diet: 'Your daily calories and macros, a food list and meal ideas built around you.',
   looks: 'Your glow-up plan: skin, hair, teeth, tan, colors and scent, with the products that work.',
-  coach_ai: 'Ask anything and get answers built around your plan.',
   products: 'The best products for your skin and hair, and what to avoid.',
 };
 
@@ -81,7 +79,7 @@ export function PlanBanner() {
       <Text style={[type.small, { flex: 1, color: colors.text }]}>
         {trial
           ? `Free trial: ${days} ${days === 1 ? 'day' : 'days'} left. Everything’s unlocked.`
-          : 'You’re on Free. Unlock ranks, community and the AI coach.'}
+          : 'You’re on Free. Unlock ranks, community and quests.'}
       </Text>
       <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>Plans ›</Text>
     </Pressable>

@@ -64,10 +64,6 @@ Sign-up confirmation emails link to the website, so update the address:
 2. **Site URL**: `https://your-domain` (for example `https://phantomlabs.app`).
 3. **Redirect URLs**: add `https://your-domain/**`. Keep the old github.io
    one for now too.
-4. **Authentication** → **OAuth Server** (the Claude/ChatGPT connector): change
-   the **authorization path / consent page** to `https://your-domain/oauth/consent`.
-   Old links still work because GitHub forwards them, but this keeps the login
-   page on your domain.
 
 ## 5. Tell people who use reminders
 
@@ -81,5 +77,3 @@ do that.
 - Open `https://your-domain`: the app loads.
 - Open `https://your-domain/gym` directly: it loads too (deep links work).
 - Sign up with a test email: the confirmation link lands on the new domain.
-- In Claude, disconnect and reconnect Phantom Labs: the login page opens on
-  the new domain.

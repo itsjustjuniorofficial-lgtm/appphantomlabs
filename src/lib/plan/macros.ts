@@ -111,8 +111,7 @@ const PROTEIN_PER_LB: Record<FitnessGoal, number> = {
  * Exact daily calories, protein, carbs and fat, with the reason for each.
  * Needs a weight; height and body fat make it more accurate for bigger
  * bodies. Under-18s never get a calorie deficit: they're still growing.
- * The reasons never repeat the weight itself (plans can be shared with the
- * AI connector, and weight stays private).
+ * The reasons never repeat the weight itself: it stays private.
  */
 export function buildMacros(a: Answers, age: number | null): Macros | null {
   const weight = parseWeightLb(str(a, 'weight'));

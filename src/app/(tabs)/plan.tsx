@@ -5,6 +5,7 @@ import { Button, Header, Screen, type IconName } from '../../components/ui';
 import { dayKey } from '../../lib/dates';
 import { looksProfile } from '../../lib/looks';
 import { todayName } from '../../lib/muscles';
+import { weekIsEmpty } from '../../lib/plan/custom';
 import { useStore } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
 
@@ -24,7 +25,7 @@ export default function PlanScreen() {
       title: 'Gym',
       icon: 'barbell',
       color: colors.gym,
-      line: doneToday ? 'Today’s workout: done ✓' : todayPlan?.warmup ? `Today: ${todayPlan.focus}` : `Today: ${todayPlan?.focus ?? 'Rest'}`,
+      line: doneToday ? 'Today’s workout: done ✓' : weekIsEmpty(plan.workout) ? 'Make your first workout' : `Today: ${todayPlan?.focus ?? 'Rest'}`,
       sub: `Muscle ranks · ${workouts.length} workout${workouts.length === 1 ? '' : 's'} logged`,
     },
     {
@@ -46,7 +47,7 @@ export default function PlanScreen() {
       icon: 'sparkles',
       color: colors.looks,
       line: looks.skinType ? `${looks.skinType} skin${looks.hairType ? ` · ${looks.hairType} hair` : ''}` : 'Set up your skin & hair',
-      sub: 'Glow-up plan · colors · scent · face check',
+      sub: 'Glow-up plan · colors · scent',
       locked: !can('looks'),
     },
   ];
@@ -57,11 +58,8 @@ export default function PlanScreen() {
 
       {plan.basedOn?.length ? (
         <View style={styles.tags}>
-          {(plan.routine
-            ? // The workout chips describe their old week; a ready-made routine replaces those.
-              [plan.routine.name.replace(/^The /, ''), ...plan.basedOn.filter((t) => !/days a week|min sessions|^safe for|cardio/i.test(t))]
-            : plan.basedOn
-          ).map((t) => (
+          {/* The workout chips describe the suggested week, not the one they made. */}
+          {plan.basedOn.filter((t) => !/days a week|min sessions|^safe for|cardio/i.test(t)).map((t) => (
             <Text key={t} style={styles.tag}>
               {t}
             </Text>

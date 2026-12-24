@@ -169,7 +169,6 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
                   </Text>
                   <MiniGhost userId={item.userId} xp={item.xp} size={24} />
                   <Text style={styles.rank}>{rankFor(item.xp).name}</Text>
-                  {item.viaAi ? <Text style={styles.via}>via AI</Text> : null}
                   <Text style={styles.time}>{timeAgo(item.ts)}</Text>
                 </View>
                 <Text style={type.body}>{item.text}</Text>
@@ -275,7 +274,6 @@ const styles = StyleSheet.create({
   msgHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   author: { color: colors.text, fontWeight: '700', fontSize: 13 },
   rank: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
-  via: { color: colors.accent, fontSize: 11, fontWeight: '600' },
   time: { color: colors.textFaint, fontSize: 11, marginLeft: 'auto' },
   reactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   reactChip: {

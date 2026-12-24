@@ -17,8 +17,6 @@ const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@
   user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
-let aiMode = 'ok';
-const aiCalls = [];
 
 (async () => {
   const b = await chromium.launch();
@@ -42,13 +40,6 @@ const aiCalls = [];
       delete headers.apikey; delete headers.host;
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
-    }
-    if (u.pathname === '/functions/v1/coach') {
-      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
-      aiCalls.push(JSON.parse(req.postData() || '{}'));
-      if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
-      if (aiMode === 'down') return json({ error: 'not found' }, 404);
-      return json({ text: 'Posture fix, Phantom:\n• Wall angels, 2 sets of 10 daily\n• Raise your screen to eye level\nWant a 5-minute routine?', remaining: 19, limit: 20 });
     }
     if (u.pathname.startsWith('/storage/v1/object/sign/') && req.method() === 'GET') {
       const blue = u.pathname.includes('blue') || photoColor.get(u.pathname.split('/').pop()) === 'blue';
@@ -93,31 +84,11 @@ const aiCalls = [];
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));  await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
+  await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
   const body = () => p.locator('body').innerText();
 
   // Track: the invite card.

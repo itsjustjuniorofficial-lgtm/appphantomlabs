@@ -13,8 +13,6 @@ const user = { id: SUB, aud: 'authenticated', role: 'authenticated', email: 'ui@
   user_metadata: { display_name: 'Phantom', username: 'ui.tester', birthdate: '2005-01-10' }, app_metadata: {}, created_at: new Date().toISOString() };
 const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'local', user };
 const log = (...a) => console.log(...a);
-let aiMode = 'ok';
-const aiCalls = [];
 
 (async () => {
   const b = await chromium.launch();
@@ -39,13 +37,6 @@ const aiCalls = [];
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
     }
-    if (u.pathname === '/functions/v1/coach') {
-      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
-      aiCalls.push(JSON.parse(req.postData() || '{}'));
-      if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
-      if (aiMode === 'down') return json({ error: 'not found' }, 404);
-      return json({ text: 'Posture fix:\n• Wall angels, 2 sets of 10 daily\n• Raise your screen to eye level\nWant a 5-minute routine?', remaining: 19, limit: 20 });
-    }
     if (u.pathname.startsWith('/storage/v1/object/sign/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/list/')) return json([]);
     if (u.pathname.startsWith('/storage/v1/object/') && req.method() === 'POST') {
@@ -69,31 +60,10 @@ const aiCalls = [];
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('Knees'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
   const go = async (path) => {
@@ -111,51 +81,60 @@ const aiCalls = [];
   const section = async (name) => { await p.getByRole('button', { name, exact: true }).click(); await p.waitForTimeout(500); };
   const planText = () => sql(`select plan::text from public.check_ins order by created_at desc limit 1`);
 
-  // ── The Phantom split on the Gym page ──
+  // ── The Phantom split, one of the suggestions on the Gym page ──
+  const ideas = async (which) => { await section('Suggested workouts'); if (which) { await p.getByRole('button', { name: which, exact: true }).click(); await p.waitForTimeout(400); } };
+  const useIt = async () => { await p.getByRole('button', { name: /Use this week$/ }).click(); await p.waitForTimeout(2500); };
+  let asked = '';
+  p.removeAllListeners('dialog');
+  p.on('dialog', (d) => { asked = d.message(); d.accept(); });
+  await go('/gym');
+  await ideas();
+  await useIt();
+  log('empty week: suggestion used without asking:', asked === '', await has(/It’s your week now/), await has(/^This is your week ✓$/));
   await go('/gym');
   const before = sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`);
-  log('split drop-down (closed):', await p.getByRole('button', { name: 'The Phantom split', exact: true }).count() === 1, await has(/^4 lifting days, 2 cardio, Sunday off$/));
-  await section('The Phantom split');
+  await ideas('The Phantom split');
   log('split shows tagline, needs, knees heads-up:', await has(/The week the Phantom Labs founder runs/), await has(/Made for a gym/), await has(/You told us about your knees/));
   await p.getByRole('button', { name: /^Tue\s*Legs & abs/ }).click(); await p.waitForTimeout(500);
   log('preview a day:', await has(/^Hex bar squat$/), await has(/^4 × 6–8 · rest 2–3 min$/), await has(/^Hamstring curl$/));
   await full('90-split-preview');
   log('nothing saved yet:', sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`) === before);
-  let asked = '';
-  p.removeAllListeners('dialog');
-  p.on('dialog', (d) => { asked = d.message(); d.accept(); });
-  await p.getByRole('button', { name: /Switch to the Phantom split$/ }).click(); await p.waitForTimeout(2500);
-  log('confirm asked (with knees note):', /Switch to the Phantom split\?/.test(asked), /knees/.test(asked));
-  log('switched msg:', await has(/You’re on the Phantom split/));
+  await useIt();
+  log('confirm asked (with knees note):', /Use this week\?/.test(asked), /knees/.test(asked));
   const week = JSON.parse(sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`));
   log('db week = split:', week.map((d) => d.focus).join(' | '));
   log('db: Mon starts with pull-ups, Sat has sprints, Sun rest:', week[0].exercises[0].startsWith('Pull-ups · 4 × 6–8'), week[5].exercises.some((e) => /^Sprints: 20 min/.test(e)), week[6].focus === 'Rest');
   log('db: old week kept, routine set:', sql(`select plan->'routine'->>'id' from public.check_ins order by created_at desc limit 1`) === 'phantom', JSON.stringify(JSON.parse(sql(`select plan->'routine'->'previous'->'workout' from public.check_ins order by created_at desc limit 1`))) === JSON.stringify(JSON.parse(before)));
-  log('week summary + on it:', await has(/^Phantom split · 4 training days$/), await has(/^You’re on it ✓$/));
+  log('week summary + on it:', await has(/^Phantom split · 4 training days$/), await has(/^This is your week ✓$/));
   await full('91-split-on');
 
+  // Diet numbers don't touch the split.
+  await p.goto('http://localhost:8765/check-in?part=diet'); await p.waitForTimeout(2500);
+  await tap('Rather not say'); await tap('None'); await tap('My family cooks');
+  await p.getByText('Update my plan', { exact: true }).click(); await p.waitForTimeout(2500);
+  log('diet part keeps the split and the old week behind it:', sql(`select plan->'routine'->>'id' from public.check_ins order by created_at desc limit 1`) === 'phantom', JSON.parse(sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`))[0].exercises[0].startsWith('Pull-ups'));
   // Muscle ranks follow the new week (lift tracker and tips are gone).
   await go('/gym');
   log('no lift tracker or tips on the split:', !(await has(/^Lift tracker$/)), !(await has(/^How to run it$/)));
 
   // My Plan chips.
   await p.goto('http://localhost:8765/plan'); await p.waitForTimeout(2500);
-  log('plan chips: Phantom split, no old workout chips:', await has(/^Phantom split$/), !(await has(/days a week$/)), !(await has(/^Safe for/)));
+  log('plan chips: no workout chips:', !(await has(/days a week$/)), !(await has(/^Safe for/)));
 
   // Switch back.
   await go('/gym');
-  await section('The Phantom split');
-  await p.getByRole('button', { name: /Switch back to my old routine$/ }).click(); await p.waitForTimeout(2500);
-  log('switch back:', /Switch back to your old routine\?/.test(asked), await has(/Back on your old routine/));
+  await ideas('The Phantom split');
+  await p.getByRole('button', { name: /Switch back to my old week$/ }).click(); await p.waitForTimeout(2500);
+  log('switch back:', /Switch back to your old week\?/.test(asked), await has(/Your old week is back/));
   log('db: old week back, no routine:', JSON.stringify(JSON.parse(sql(`select plan->'workout' from public.check_ins order by created_at desc limit 1`))) === JSON.stringify(JSON.parse(before)), sql(`select plan ? 'routine' from public.check_ins order by created_at desc limit 1`) === 'f');
 
   // Free plan: the routine is part of the free gym features.
   sql(`update public.private_profiles set trial_ends_at = now() - interval '1 minute'`);
   await go('/gym');
   if (await has(/Your free trial is over/)) { await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(800); await go('/gym'); }
-  await section('The Phantom split');
-  await p.getByRole('button', { name: /Switch to the Phantom split$/ }).click(); await p.waitForTimeout(2500);
-  log('free: can switch:', await has(/You’re on the Phantom split/), sql(`select plan->'routine'->>'id' from public.check_ins order by created_at desc limit 1`) === 'phantom');
+  await ideas('The Phantom split');
+  await useIt();
+  log('free: can switch:', await has(/It’s your week now/), sql(`select plan->'routine'->>'id' from public.check_ins order by created_at desc limit 1`) === 'phantom');
 
   log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   await b.close();

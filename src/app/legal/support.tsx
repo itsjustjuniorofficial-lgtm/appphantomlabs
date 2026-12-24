@@ -21,7 +21,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     title: 'My plan doesn’t fit me',
-    lines: ['Go to You → Your check-in → Redo check-in. Your habits and XP stay.'],
+    lines: ['Workouts: My Plan → Gym → Your week. Tap a day to make it your own.', 'Food, sleep and looks: You → Your check-in → Redo check-in. Your workouts, habits and XP stay.'],
   },
   {
     title: 'How do I delete my account?',

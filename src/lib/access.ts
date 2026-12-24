@@ -2,17 +2,17 @@ import { Platform } from 'react-native';
 
 /**
  * Plans and what each one unlocks. The database enforces the same rules
- * (public.feature_level, last set in supabase/migrations/20261222000000_connector.sql,
- * and FEATURE_LEVEL in supabase/functions/mcp/index.ts): change all three together.
+ * (public.feature_level, last set in supabase/migrations/20261222000000_connector.sql;
+ * its 'connector' and 'coach_ai' rows are left over from the removed AI features):
+ * change both together.
  */
 export type PlanKey = 'free' | 'basic' | 'plus' | 'pro';
 export const LEVEL: Record<PlanKey, number> = { free: 0, basic: 1, plus: 2, pro: 3 };
 
-export type Feature = 'connector' | 'ranks' | 'community' | 'quests' | 'progress' | 'recap' | 'diet' | 'looks' | 'coach_ai' | 'products';
+export type Feature = 'ranks' | 'community' | 'quests' | 'progress' | 'recap' | 'diet' | 'looks' | 'products';
 
 /** The cheapest plan that includes each feature. */
 export const FEATURE_PLAN: Record<Feature, PlanKey> = {
-  connector: 'free',
   ranks: 'basic',
   community: 'basic',
   quests: 'basic',
@@ -20,12 +20,10 @@ export const FEATURE_PLAN: Record<Feature, PlanKey> = {
   recap: 'basic',
   diet: 'basic',
   looks: 'basic',
-  coach_ai: 'plus',
   products: 'plus',
 };
 
 export const FEATURE_NAME: Record<Feature, string> = {
-  connector: 'Claude & ChatGPT connector',
   ranks: 'Ranks & friends',
   community: 'Community',
   quests: 'Weekly quests',
@@ -33,11 +31,10 @@ export const FEATURE_NAME: Record<Feature, string> = {
   recap: 'Weekly recap card',
   diet: 'Your diet plan',
   looks: 'The Looks guide',
-  coach_ai: 'The AI coach',
   products: 'Product picks',
 };
 
-export type Plan = { key: PlanKey; name: string; price: number; blurb: string; perks: string[] };
+export type Plan = { key: PlanKey; name: string; price: number; blurb: string; perks: string[]; hidden?: boolean };
 
 export const PLANS: Plan[] = [
   {
@@ -51,22 +48,24 @@ export const PLANS: Plan[] = [
     key: 'basic',
     name: 'Basic',
     price: 5,
-    blurb: 'The full app, minus the AI.',
+    blurb: 'Almost everything.',
     perks: ['Everything in Free', 'Ranks, friends and friend challenges', 'Community chat, wins and crews', 'Diet plan and Looks guide', 'Weekly quests', 'Progress photos and weekly recap'],
   },
   {
     key: 'plus',
     name: 'Plus',
     price: 10,
-    blurb: 'Your own AI coach.',
-    perks: ['Everything in Basic', 'AI coach: 20 messages a day', 'Product picks for skin, hair and more'],
+    blurb: 'Everything.',
+    perks: ['Everything in Basic', 'Product picks for skin, hair and more'],
   },
   {
     key: 'pro',
     name: 'Pro',
     price: 15,
     blurb: 'Everything, first.',
-    perks: ['Everything in Plus', 'AI photo feedback (coming soon)', 'New features before anyone else'],
+    perks: ['Everything in Plus'],
+    // Its extras were the AI features, which are gone. Hidden until the owner decides what the paid plans are.
+    hidden: true,
   },
 ];
 

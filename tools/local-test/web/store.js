@@ -1,4 +1,4 @@
-// What the App Store needs: terms at sign-up, help, a working password reset, changing the password, and asking before any AI.
+// What the App Store needs: terms at sign-up, help, a working password reset, and changing the password.
 const { chromium } = require('playwright');
 const crypto = require('crypto');
 const { execSync } = require('child_process');
@@ -19,7 +19,7 @@ const session = { access_token: JWT, token_type: 'bearer', expires_in: 3600, exp
 const log = (...a) => console.log(...a);
 
 let pushLive = false; const pushCalls = [];
-let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
+const authCalls = [];
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -62,13 +62,6 @@ let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
       if (!pushLive) return json({ code: 'NOT_FOUND' }, 404);
       return json(action === 'key' ? { key: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM' } : { sent: 1 });
     }
-    if (u.pathname === '/functions/v1/coach') {
-      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
-      aiCalls.push(JSON.parse(req.postData() || '{}'));
-      if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
-      if (aiMode === 'down') return json({ error: 'not found' }, 404);
-      return json({ text: 'Posture fix, Phantom:\n• Wall angels, 2 sets of 10 daily\n• Raise your screen to eye level\nWant a 5-minute routine?', remaining: 19, limit: 20 });
-    }
     if (u.pathname.startsWith('/storage/v1/object/sign/') && req.method() === 'GET') {
       const blue = u.pathname.includes('blue') || photoColor.get(u.pathname.split('/').pop()) === 'blue';
       return route.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(fixtures + (blue ? 'blue.png' : 'red.png')) });
@@ -97,7 +90,7 @@ let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(2500);
   log('sign-up says what you agree to:', await has(/By creating an account you agree to the Terms of use/));
   await shot('150-sign-up');
-  for (const [name, title, words] of [['Terms of use', 'terms', /no tolerance for objectionable content/], ['Privacy policy', 'privacy', /The AI coach is off until you turn it on/], ['Help', 'support', /I forgot my password/]]) {
+  for (const [name, title, words] of [['Terms of use', 'terms', /no tolerance for objectionable content/], ['Privacy policy', 'privacy', /We don’t send it to any AI company/], ['Help', 'support', /I forgot my password/]]) {
     await p.getByRole('link', { name, exact: true }).last().click(); await p.waitForTimeout(700);
     log(name + ' opens signed out:', p.url().endsWith('/legal/' + title), await has(words));
     await shot('151-' + title);
@@ -118,31 +111,10 @@ let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
 
-  await tap('Type my own'); await type('Look better and get stronger');
-  await tap('12–1am'); await tap('6–7am'); await tap('3–4x a week');
-  await type('bench and curls');
-  await tap('6 months – 2 years'); await tap('Gym');
-  await tap('Build muscle'); await type('165'); await type("5'10"); await tap('Not sure'); await tap('Type my own'); await type('4 days'); await tap('60 min');
+  await tap('Build muscle'); await tap('6 months – 2 years'); await tap('Gym'); await tap('4');
   await tap('None'); await tap('Done');
-  await tap('Pool'); await tap('Sauna'); await tap('Done');
-  await tap('StairMaster'); await tap('Running'); await tap('Done');
-  await tap('Lots of fast food'); await type('cereal, school lunch, pasta');
   await tap('I eat everything'); await tap('Done');
-  await tap('None');
-  await tap('A mix'); await tap('$40–80'); await tap('1–3 glasses');
-  await tap('Looks'); await tap('Sleep'); await tap('Done');
-  log('skin type asked:', await has(/What’s your skin like by midday/));
-  await tap('Oily');
-  await tap('Acne / breakouts'); await tap('Dark marks'); await tap('Done');
-  await tap('Curly');
-  await tap('Dandruff'); await tap('Done');
-  await tap('Patchy');
-  await tap('Pretty serious'); await tap('Whiten my teeth'); await tap('Get a tan'); await tap('Done');
-  await tap('Pale, want a tan'); await tap('Burns a little, then tans'); await tap('Green or olive');
-  await tap('Dark brown'); await tap('Light brown / hazel'); await tap('Bourbon & whiskey');
-  await tap('I lose motivation');
-  await type('Clear skin and a 225 bench');
-  log('check-in finished:', await has(/Check-in complete/));
+  log('check-in finished after 6 taps:', await has(/Check-in complete/));
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(4000);
 
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
@@ -172,7 +144,7 @@ let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
   await go('/profile');
   await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(600);
   log('settings: help, password, terms, delete:', await btn('Help & support').count() === 1, await btn('Change password').count() === 1, await p.getByRole('link', { name: 'Terms' }).count() === 1, await has(/^Delete account$/));
-  log('no AI switch before being asked:', !(await has(/^AI coach$/)));
+  log('nothing about AI in Settings:', !(await has(/\bAI\b|Claude|ChatGPT/)));
   await full('153-settings');
   await btn('Change password').click(); await p.waitForTimeout(1000);
   await p.getByLabel('Current password').fill('wrong-one'); await p.getByLabel('New password').fill('another-good-one');
@@ -181,25 +153,10 @@ let aiMode = 'missing'; const aiCalls = []; const authCalls = [];
   await p.getByLabel('Current password').fill('a-better-one'); await btn('Save password').click(); await p.waitForTimeout(1200);
   log('changed:', await has(/^Password changed\.$/), JSON.stringify(authCalls.pop()) === JSON.stringify(['new password', 'another-good-one']));
 
-  // AI: not set up on the server → no question, no face check. Set up → asks first.
-  const ask = async (q) => { await p.getByLabel('Message the coach').fill(q); await btn('Send to coach').click(); await p.waitForTimeout(1500); };
-  await go('/looks');
-  log('coach not set up: no face check:', !(await has(/^Face check$/)), await has(/^Your colors$/));
-  await go('/coach'); await ask('how do i fix my posture');
-  log('coach not set up: answers from notes, no question:', aiCalls.length === 0, !(await has(/Turn on the AI coach/)));
-  aiMode = 'ok';
-  await go('/looks'); log('set up: face check shows:', await has(/^Face check$/));
-  await go('/coach'); await ask('how do i fix my posture');
-  log('not answered yet: nothing sent:', aiCalls.length === 0, await has(/Turn on the AI coach/));
-  await btn('No, use the coach’s notes').click(); await p.waitForTimeout(400); await ask('how do i fix my posture');
-  log('said no: nothing sent, not asked again:', aiCalls.length === 0, !(await has(/Turn on the AI coach/)));
-  await go('/profile'); await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(600);
-  await p.getByLabel('AI coach').click(); await p.waitForTimeout(400);
-  log('switched on in Settings:', await has(/^On\. Your coach messages go to Anthropic/));
-  await go('/coach'); await ask('how do i fix my posture');
-  log('now the AI answers:', aiCalls.length === 1, await has(/Posture fix/));
+  // The AI pages are gone.
+  for (const old of ['/connected-apps', '/oauth/consent', '/looks/face-check']) { await go(old); log(old + ' is gone:', !(await has(/Claude|ChatGPT|Anthropic|Choose a photo/))); }
 
-  // Expected: the wrong password (400), the coach not set up (404) and the "is it set up?" check (405).
+  // Expected: the wrong password (400).
   console.log('ERRORS:', errs.length ? errs : 'none');
   await b.close();
 })();

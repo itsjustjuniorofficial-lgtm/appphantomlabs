@@ -23,8 +23,8 @@ function ColorsScreenUnlocked() {
 
       {!result ? (
         <>
-          <Text style={[type.body, { color: colors.gold }]}>Answer the sun, veins, hair and eye color questions below to get your colors.</Text>
-          <LooksProfileCard profile={profile} startEditing />
+          <Text style={[type.body, { color: colors.gold }]}>Four quick taps and you get your colors.</Text>
+          <LooksProfileCard profile={profile} colorsOnly />
         </>
       ) : (
         <>

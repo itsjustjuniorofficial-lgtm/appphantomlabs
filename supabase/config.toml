@@ -1,11 +1,6 @@
 # Only what differs from Supabase's defaults. Used by the Supabase CLI
 # (`supabase functions deploy`); dashboard deploys set the same thing by hand.
 
-# The connector checks every login itself, and AI apps must reach it before
-# they have one (to find out how to log in), so Supabase mustn't block them.
-[functions.mcp]
-verify_jwt = false
-
 # Reminders: the database's clock calls this with its own secret, and the app
 # asks for the public key. The function checks who's asking for the rest.
 # On the live project this one is called rapid-task (see README step 16), so

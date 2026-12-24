@@ -27,16 +27,6 @@ export function firstNumber(text: string): number | null {
   return m ? Number(m[0]) : null;
 }
 
-/** Answers from before the long check-in (sleep hours etc.) still read sensibly. */
-export const LEGACY_LABELS: Record<string, string> = {
-  sleep: 'Sleep (hours)',
-  eating: 'Eating',
-  workouts: 'Workouts',
-  trainingSpot: 'Trains at',
-  focusAreas: 'Working on',
-  bigGoal: '90-day goal',
-};
-
 /**
  * The fitness goal, in more detail than the workout needs. "Build muscle &
  * stay lean" is a lean bulk; "Get lean & vascular" is a cut (a slow one, or
