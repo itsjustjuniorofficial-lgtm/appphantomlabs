@@ -69,8 +69,10 @@ where it says "no SQL". The owner has to run each file by hand (README →
   covered messages and XP.
 - The owner asked to clear the public chat (2026-12-24) and was given SQL that hides
   every message (`hidden_at = now()` where `crew_id is null`), so it can be undone.
-- **iPhone check: result not in yet** when this was written (the first try got no Mac;
-  it now uses Intel ones). Look at Actions → iPhone check.
+- **iPhone check passed** (2026-12-24, run 51668449451, commit `21fb401`, before the coach chat
+  was removed; nothing native has changed since). The app built, opened in a simulated iPhone
+  and was still running about 30 seconds later. Nobody has looked at its two screenshots yet (a coding
+  session can't download them: run page → Artifacts → `iphone`). It takes about 70 minutes.
 - Tests: `unit/store.test.ts`, web `store.js`. New: `./run.sh web-all` runs every web
   script side by side; `./run.sh web shots` makes store screenshots.
 
@@ -443,7 +445,7 @@ Its SQL stays (harmless, and later files build on it). Restore from git if it's 
   the iOS settings are ready. `docs/IPHONE.md` is the step-by-step for the
   owner and a parent (Apple Developer account → `npx testflight` → TestFlight
   link for friends).
-  - Not done yet: a native build has never been run. Check the first
+  - Not done yet: a signed build on a real iPhone (only the simulator one above). Check the first
     TestFlight build carefully.
   - After the first `npx testflight`, `app.json` gets an EAS project ID. Make
     sure it's committed.

@@ -22,7 +22,7 @@ the owner's Supabase setup steps.
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
   iPhone: `eas.json` is set up, `docs/IPHONE.md` has the TestFlight steps and
   `docs/APPSTORE.md` the App Store ones (`node tools/release-check.mjs` lists what's missing),
-  but no native build has been made yet. Four of the owner's friends use the
+  but only a simulator build has been made (it opens fine), none on a real iPhone. Four of the owner's friends use the
   live app, so treat live data with care.
 - The owner isn't a programmer. Explain things in plain words, give exact
   click-by-click steps for anything they do in the Supabase dashboard, and
