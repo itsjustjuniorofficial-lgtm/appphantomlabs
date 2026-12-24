@@ -1,4 +1,4 @@
-import { bossAt } from './path';
+import { bossAt, type Boss } from './path';
 import { badgeFor } from './badges';
 import type { IconName } from '../components/ui';
 import { RANKS } from './ranks';
@@ -17,6 +17,20 @@ export const CREW_MAX = 8;
 export const CREW_MIN = 3;
 /** Weekly crew goal: this much XP per member. Must match settle_crew() in the SQL. */
 export const CREW_XP_PER_MEMBER = 300;
+
+/** The giant boss your whole crew fights this week. A new one every Monday. Bad habits only, like the solo bosses. */
+export const CREW_BOSSES: Boss[] = [
+  { name: 'The Couch King', color: '#F2708E', line: 'Sit down. All of you.', shape: 'horns' },
+  { name: 'Lord of Later', color: '#5FA8FF', line: 'You have all week, don’t you?', shape: 'spike' },
+  { name: 'The Algorithm', color: '#38D6C4', line: 'Keep scrolling, little ghosts.', shape: 'blob' },
+  { name: 'Snooze Dragon', color: '#A98BFF', line: 'Nobody gets up early here.', shape: 'spike' },
+  { name: 'The Great Excuse', color: '#FFB547', line: 'I have a thousand reasons.', shape: 'horns' },
+];
+/** The crew boss for the week starting on this Monday, at 00:00 UTC. */
+export function crewBoss(weekEnds: string): Boss {
+  const week = Math.round(new Date(weekEnds).getTime() / (7 * 86400000));
+  return CREW_BOSSES[week % CREW_BOSSES.length];
+}
 
 export type ChallengeKind = 'xp' | 'workouts' | 'days';
 export const CHALLENGE_KINDS: { kind: ChallengeKind; title: string; short: string; how: string; unit: (n: number) => string; icon: IconName }[] = [
@@ -55,7 +69,7 @@ export function winText(kind: string, key: string): { text: string; icon: IconNa
     case 'challenge':
       return { text: `won a 7-day ${challengeKind(key).short} challenge`, icon: 'flash', color: colors.flame, emoji: '⚔️' };
     case 'crew_goal':
-      return { text: `led ${key || 'their crew'} to its weekly goal`, icon: 'people', color: colors.sleep, emoji: '👥' };
+      return { text: `led ${key || 'their crew'} to beat the crew boss`, icon: 'people', color: colors.sleep, emoji: '👥' };
     case 'boss': {
       const boss = bossAt((Number(key) || 1) - 1);
       return { text: `beat ${boss.name}`, icon: 'skull-outline', color: boss.color, emoji: '💀' };

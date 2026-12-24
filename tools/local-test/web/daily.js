@@ -165,7 +165,7 @@ const aiCalls = [];
   await shot('57-plan');
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1500);
   await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(500);
-  log('daily reminder row:', await has('Daily reminder'));
+  log('reminders row:', await p.getByRole('button', { name: 'Reminders' }).count() === 1);
   await full('58-profile');
   await p.getByRole('tab', { name: 'Ranks' }).click(); await p.waitForTimeout(1500);
   await shot('59-ranks');

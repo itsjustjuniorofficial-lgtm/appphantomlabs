@@ -5,3 +5,8 @@
 # they have one (to find out how to log in), so Supabase mustn't block them.
 [functions.mcp]
 verify_jwt = false
+
+# Reminders: the database's clock calls this with its own secret, and the app
+# asks for the public key. The function checks who's asking for the rest.
+[functions.push]
+verify_jwt = false

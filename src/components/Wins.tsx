@@ -8,6 +8,7 @@ import { COMMUNITY_XP, communityText, fraction, timeLeft, winText } from '../lib
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 import { timeAgo } from './ChatRoom';
+import { MiniGhost } from './PathArt';
 import { Avatar, ProgressBar } from './ui';
 
 /** This week's shared goal for everyone: a progress bar and what you added. */
@@ -163,6 +164,7 @@ export function WinsFeed() {
                 </Text>
                 <Text style={[type.small, { fontSize: 11 }]}>{timeAgo(item.ts)}</Text>
               </View>
+              <MiniGhost userId={item.userId} xp={item.totalXp} size={34} />
               <View style={[styles.winIcon, { backgroundColor: soft(w.color, 0.18) }]}>
                 <Ionicons name={w.icon} size={18} color={w.color} />
               </View>

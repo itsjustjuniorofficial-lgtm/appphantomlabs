@@ -1,3 +1,4 @@
+import type { GearCounts, Outfit, Slot } from './gear';
 import { sinceMidnight, type Adventure } from './path';
 import { File } from 'expo-file-system';
 import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
@@ -211,13 +212,15 @@ export type MyData = {
   weeklyReviews: WeeklyReview[];
   workouts: WorkoutLog[];
   quest: Quest | null;
+  /** Daily missions you did, or null until the daily SQL file is run. */
+  missions: { day: string; id: string }[] | null;
 };
 
 const HISTORY_DAYS = 120;
 
 export async function loadMyData(userId: string): Promise<MyData> {
   const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
-  const [checkIns, habits, completions, goals, xp, reviews, workouts, quests] = await Promise.all([
+  const [checkIns, habits, completions, goals, xp, reviews, workouts, quests, missions] = await Promise.all([
     supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
     supabase.from('habits').select('id, title, icon, difficulty, proof_prompt, created_at').is('archived_at', null).order('created_at'),
     supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
@@ -231,6 +234,7 @@ export async function loadMyData(userId: string): Promise<MyData> {
     // All of them: muscle ranks add up every workout ever logged (one per day at most).
     supabase.from('workout_logs').select('day, focus, primary_muscles, secondary_muscles').order('day'),
     supabase.from('quests').select(QUEST_COLUMNS).order('week_key', { ascending: false }).limit(1),
+    supabase.from('mission_log').select('day, mission').gte('day', since).order('day'),
   ]);
   for (const r of [checkIns, habits, completions, goals, xp, reviews]) fail(r.error);
 
@@ -290,6 +294,7 @@ export async function loadMyData(userId: string): Promise<MyData> {
       : (workouts.data ?? []).map((w) => ({ day: w.day, focus: w.focus, primary: w.primary_muscles, secondary: w.secondary_muscles })),
     // Same for quests: no table yet means no quests.
     quest: quests.error || !quests.data?.[0] ? null : toQuest(quests.data[0]),
+    missions: missions.error ? null : (missions.data ?? []).map((m) => ({ day: m.day, id: m.mission })),
   };
 }
 
@@ -1315,4 +1320,106 @@ export async function myAdventure(): Promise<Adventure> {
     beaten: Number(r.beaten),
     justWon: !!r.just_won,
   };
+}
+
+// ─────────────── Every day: missions, ghost gear, reminders, numbers ───────────────
+// supabase/migrations/20261226000000_daily.sql and the `push` Edge Function.
+
+function dailyMissing(error: { message: string } | null) {
+  if (error && /schema cache|does not exist|could not find/i.test(error.message)) {
+    throw new ApiError('This isn’t switched on yet. Run the daily SQL file in Supabase (see the README).');
+  }
+}
+
+/** True if it counted, false if today's was already done. */
+export async function completeMission(day: string, id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('complete_mission', { p_day: day, p_mission: id });
+  dailyMissing(error);
+  fail(error);
+  return !!data;
+}
+
+export type MyGhost = { counts: GearCounts; outfit: Outfit };
+
+/** Your gear, or null until the SQL is run. */
+export async function myGhost(): Promise<MyGhost | null> {
+  const { data, error } = await supabase.rpc('my_ghost');
+  const r = error ? null : ((data ?? []) as (GearCounts & Outfit)[])[0];
+  if (!r) return null;
+  return {
+    counts: { perfect: Number(r.perfect), bosses: Number(r.bosses), crew: Number(r.crew), missions: Number(r.missions) },
+    outfit: { hat: r.hat, face: r.face, cape: r.cape, aura: r.aura, trail: r.trail },
+  };
+}
+
+export async function setGhost(slot: Slot, item: string | null) {
+  const { error } = await supabase.rpc('set_ghost', { p_slot: slot, p_item: item });
+  dailyMissing(error);
+  fail(error);
+}
+
+export async function ghostsOf(ids: string[]): Promise<Record<string, Outfit>> {
+  const { data, error } = await supabase.from('ghosts').select('user_id, hat, face, cape, aura, trail').in('user_id', ids);
+  fail(error);
+  return Object.fromEntries((data ?? []).map(({ user_id, ...outfit }) => [user_id, outfit as Outfit]));
+}
+
+/** The reminder function's public key, or null if it isn't set up yet. */
+export async function pushKey(): Promise<string | null> {
+  const { data, error } = await supabase.functions.invoke('push', { body: { action: 'key' } });
+  return !error && typeof data?.key === 'string' ? data.key : null;
+}
+
+/** Sends one reminder to your own phone. */
+export async function pushTest(): Promise<'sent' | 'none' | 'wait' | 'failed'> {
+  const { data, error } = await supabase.functions.invoke('push', { body: { action: 'test' } });
+  const res = (error as { context?: unknown } | null)?.context;
+  if (res instanceof Response && res.status === 429) return 'wait';
+  if (error) return 'failed';
+  return data?.sent > 0 ? 'sent' : 'none';
+}
+
+export async function pushOn(endpoint: string, p256dh: string, auth: string, tz: string) {
+  const { error } = await supabase.rpc('push_on', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_tz: tz });
+  dailyMissing(error);
+  fail(error);
+}
+
+export async function pushOff(endpoint: string) {
+  const { error } = await supabase.rpc('push_off', { p_endpoint: endpoint });
+  fail(error);
+}
+
+export type PushPrefs = { hour: number; daily: boolean; friends: boolean };
+
+export async function pushPrefs(): Promise<PushPrefs> {
+  const { data, error } = await supabase.from('push_prefs').select('hour, daily, friends').maybeSingle();
+  dailyMissing(error);
+  fail(error);
+  return data ?? { hour: 18, daily: true, friends: true };
+}
+
+export async function setPushPrefs(p: PushPrefs) {
+  const { error } = await supabase.rpc('push_set', { p_hour: p.hour, p_daily: p.daily, p_friends: p.friends });
+  dailyMissing(error);
+  fail(error);
+}
+
+export type AppStats = {
+  people: number;
+  today: number;
+  week: number;
+  /** % of people active on a day who were back the next day. Null if there's no data yet. */
+  back: number | null;
+  devices: number;
+  last_tick: string | null;
+  days: { day: string; active: number; joined: number }[];
+};
+
+/** Moderators only: totals, no names. */
+export async function appStats(): Promise<AppStats> {
+  const { data, error } = await supabase.rpc('app_stats');
+  dailyMissing(error);
+  fail(error);
+  return data as AppStats;
 }

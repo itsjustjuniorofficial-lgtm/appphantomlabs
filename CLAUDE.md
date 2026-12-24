@@ -17,7 +17,8 @@ Phantom Coach (AI on paid plans). See `README.md` for the full feature list and
 the owner's Supabase setup steps.
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
-  Backend: Supabase (Postgres + RLS, Storage, Edge Functions: `coach` and `mcp`).
+  Backend: Supabase (Postgres + RLS, Storage, Edge Functions: `coach`, `mcp` and
+  `push`).
 - Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
   iPhone: `eas.json` is set up and `docs/IPHONE.md` has the TestFlight steps,
@@ -79,6 +80,11 @@ the owner's Supabase setup steps.
   and `FEATURE_LEVEL` in `supabase/functions/mcp/index.ts`.
 - `supabase/functions/mcp/index.ts`: the Claude / ChatGPT connector (MCP).
   It calls the database as the signed-in person, never with the service key.
+- `supabase/functions/push/index.ts`: phone reminders for the website. Who gets
+  one and when is decided in SQL (`push_claim()`); the function only words and
+  sends them. `src/lib/push.ts` and `public/sw.js` are the browser side.
+- `src/lib/gear.ts` must match `gear_items` in the daily SQL file, and `BOSSES`
+  in `push/index.ts` must match `src/lib/path.ts` (a unit test checks both).
 - Screens behind a plan use the pattern
   `can(f) ? <XUnlocked/> : <LockedScreen feature=… />` (see `src/components/Locked.tsx`).
 - Badges are computed by `badges_of()` in SQL and listed in `src/lib/badges.ts`.
@@ -107,6 +113,7 @@ the owner's Supabase setup steps.
 npx tsc --noEmit
 CI=1 EXPO_OFFLINE=1 npx expo lint
 CI=1 EXPO_OFFLINE=1 npx expo export --platform web   # the website build must succeed
+node tools/pwa.mjs                                   # adds the Home Screen tags, like the website workflow does
 ```
 
 Then test the change locally with `tools/local-test` (see its README). There

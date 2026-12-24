@@ -141,7 +141,7 @@ const log = (...a) => console.log(...a);
   sql(`select award_xp('${B}', 120, 'test', 'test:b1')`);
   await p.reload(); await p.waitForTimeout(3500);
   log('2 members, bravo 120 XP:', await has(/2\/8 members/), await has(/^@bravo 👑?$|^@bravo/), await has(/^120 XP$/));
-  log('goal 600:', await has(/\/ 600 XP/));
+  log('goal 600:', await has(/\/ 600 HP/));
   log('leaderboard has us:', await has(/^Crew leaderboard$/), await has(/^Iron Wolves \(you\)$/));
   await full('93-my-crew');
 

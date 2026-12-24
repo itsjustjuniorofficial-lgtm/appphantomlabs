@@ -3,10 +3,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from '../lib/api';
-import { challengeKind, fraction, timeLeft, weekEndsAt } from '../lib/games';
+import { challengeKind, crewBoss, fraction, timeLeft, weekEndsAt } from '../lib/games';
 import { useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 import { Scoreboard } from './Scoreboard';
+import { BossArt } from './PathArt';
 import { ProgressBar, SectionLabel } from './ui';
 import { CommunityGoalCard } from './Wins';
 
@@ -50,6 +51,7 @@ export function ThisWeek() {
   );
 
   if (!ready || (!community && !ranks)) return null;
+  const boss = crewBoss(weekEndsAt());
   const incoming = challenges.filter((c) => c.status === 'pending' && !c.mineSent);
   const live = challenges.filter((c) => c.status === 'active');
   const justWon = challenges.find((c) => c.status === 'finished' && c.won && c.endsAt && loadedAt - new Date(c.endsAt).getTime() < 2 * 86400000);
@@ -104,12 +106,15 @@ export function ThisWeek() {
                 {crew.name}
               </Text>
               <Text style={[type.small, { fontSize: 12 }]}>
-                #{crew.place} this week · {crew.goalHit ? 'goal hit 🎉' : `${(crew.goal - crew.weekXp).toLocaleString()} XP to the crew goal`}
+                {crew.weekXp >= crew.goal ? `beat ${boss.name} 🎉` : `vs ${boss.name} · ${(crew.goal - crew.weekXp).toLocaleString()} HP left`}
               </Text>
+            </View>
+            <View>
+              <BossArt boss={boss} size={40} awake={crew.weekXp < crew.goal} />
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
           </View>
-          <ProgressBar value={fraction(crew.weekXp, crew.goal)} color={crew.goalHit ? colors.success : colors.sleep} />
+          <ProgressBar value={1 - fraction(crew.weekXp, crew.goal)} color={colors.danger} />
         </Pressable>
       ) : null}
 

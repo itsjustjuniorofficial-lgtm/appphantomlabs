@@ -69,6 +69,13 @@ Sign-up confirmation emails link to the website, so update the address:
    Old links still work because GitHub forwards them, but this keeps the login
    page on your domain.
 
+## 5. Tell people who use reminders
+
+Phones tie the Home Screen app and its reminders to the web address. After a
+domain change, everyone has to add the new address to their Home Screen and turn
+reminders on again. So it's best to pick the domain **before** lots of people
+do that.
+
 ## Check it
 
 - Open `https://your-domain`: the app loads.

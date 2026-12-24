@@ -13,7 +13,9 @@ import {
 } from '../../components/ui';
 import { HabitEditor } from '../../components/EditSheets';
 import { FriendsToday, NudgeBanner } from '../../components/FriendsToday';
+import { MissionRow } from '../../components/MissionRow';
 import { PhantomPath } from '../../components/PhantomPath';
+import { RemindersCard } from '../../components/Reminders';
 import { ThisWeek } from '../../components/ThisWeek';
 import { XpRing } from '../../components/XpRing';
 import { GettingStarted } from '../../components/GettingStarted';
@@ -35,7 +37,7 @@ import { reviewIsDue } from '../../lib/weekly';
 
 /** Your XP, your path to the next boss and your habits: the screen people open every day. */
 export default function Track() {
-  const { user, habits, totalXp, xpLog, weeklyReviews, workouts, quest, streak: myStreak } = useStore();
+  const { user, habits, totalXp, xpLog, weeklyReviews, workouts, quest, missions, streak: myStreak } = useStore();
   const [toast, setToast] = useState<Toast | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -47,7 +49,7 @@ export default function Track() {
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const streak = myStreak.days;
-  const activeToday = activeDays({ habits, workouts, quest }).includes(today);
+  const activeToday = activeDays({ habits, workouts, quest, missions }).includes(today);
   // A freeze covered yesterday (or the day before, if today isn't done yet).
   const savedBy = myStreak.frozen.find((d) => d >= dayKey(addDays(new Date(), -2)));
 
@@ -127,6 +129,8 @@ export default function Track() {
         <PhantomPath />
         <HabitList habits={habits} setToast={setToast} adding={adding} setAdding={setAdding} />
 
+        <RemindersCard />
+
         <GettingStarted onAddHabit={() => setAdding(true)} />
 
         <FriendsToday />
@@ -158,7 +162,7 @@ function HabitList({
   adding: boolean;
   setAdding: (on: boolean) => void;
 }) {
-  const { toggleHabit, addHabit } = useStore();
+  const { toggleHabit, addHabit, missions } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [title, setTitle] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -166,6 +170,8 @@ function HabitList({
   const [proofFor, setProofFor] = useState<Habit | null>(null);
   const [busy, setBusy] = useState(false);
   const today = dayKey();
+
+  const allDone = habits.length > 0 && habits.every((h) => h.completions.includes(today)) && (!missions || missions.some((m) => m.day === today));
 
   const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
 
@@ -213,6 +219,7 @@ function HabitList({
 
   return (
     <View style={{ gap: space.sm }}>
+      <MissionRow onResult={setToast} />
       {habits.length === 0 && !adding ? (
         <Card style={{ gap: space.md }}>
           <Text style={type.heading}>Build your own routine</Text>
@@ -312,7 +319,9 @@ function HabitList({
       ) : (
         <Button label="Add habit" variant="ghost" icon="add" onPress={() => setAdding(true)} />
       )}
-      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap to complete · hold to edit or delete · finish all for +25 bonus</Text>
+      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }, allDone && { color: colors.success, fontSize: 13, fontWeight: '700' }]}>
+        {allDone ? 'Everything done today 🏆 See you tomorrow.' : 'Tap to complete · hold to edit or delete · finish all for +25 bonus'}
+      </Text>
 
       {editing ? <HabitEditor habit={editing} onClose={() => setEditing(null)} /> : null}
 

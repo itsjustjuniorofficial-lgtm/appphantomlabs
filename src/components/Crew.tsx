@@ -5,11 +5,12 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import * as api from '../lib/api';
 import { confirmAsk } from '../lib/confirm';
 import { bigWinFeel, tapFeel, winFeel } from '../lib/feel';
-import { CREW_EMOJIS, CREW_MAX, CREW_MIN, CREW_XP_PER_MEMBER, fraction, timeLeft, tidyCrewCode, tidyCrewName, weekEndsAt } from '../lib/games';
+import { crewBoss, CREW_EMOJIS, CREW_MAX, CREW_MIN, CREW_XP_PER_MEMBER, fraction, timeLeft, tidyCrewCode, tidyCrewName, weekEndsAt } from '../lib/games';
 import { shareText } from '../lib/invite';
 import { rankFor } from '../lib/ranks';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
+import { BossArt, MiniGhost } from './PathArt';
 import { Avatar, Button, Card, Chip, ProgressBar, SectionLabel } from './ui';
 
 /** Community → Crew: your crew, or ways to start or join one, and the crew leaderboard. */
@@ -66,8 +67,12 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  const pct = fraction(crew.weekXp, crew.goal);
   const top = crew.members[0];
+  const ends = weekEndsAt();
+  const boss = crewBoss(ends);
+  // The boss's health is the weekly goal: every XP anyone earns is a hit.
+  const left = Math.max(0, crew.goal - crew.weekXp);
+  const down = left === 0;
 
   async function share() {
     tapFeel();
@@ -96,26 +101,31 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
             </Text>
           </View>
         </View>
-        <View style={{ gap: 6 }}>
+        <View style={[styles.boss, { borderColor: soft(down ? colors.success : boss.color, 0.5) }]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[type.label, { color: crew.goalHit ? colors.success : colors.sleep }]}>{crew.goalHit ? 'Weekly goal hit 🎉' : 'Weekly crew goal'}</Text>
-            <Text style={[type.small, { fontSize: 12 }]}>{timeLeft(weekEndsAt())}</Text>
+            <Text style={[type.label, { color: down ? colors.success : boss.color }]}>{down ? 'Crew boss beaten' : 'This week’s crew boss'}</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>{down ? `next one: ${timeLeft(ends).replace(' left', '')}` : timeLeft(ends)}</Text>
           </View>
-          <ProgressBar value={pct} color={crew.goalHit ? colors.success : colors.sleep} height={10} />
-          <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>
-            {crew.weekXp.toLocaleString()} / {crew.goal.toLocaleString()} XP
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <BossArt boss={boss} size={140} awake={!down} />
+            <Text style={type.title}>{boss.name}</Text>
+            <Text style={[type.small, { fontStyle: 'italic' }]}>{down ? 'You won this one. 🎉' : `“${boss.line}”`}</Text>
+          </View>
+          <ProgressBar value={1 - fraction(crew.weekXp, crew.goal)} color={colors.danger} height={12} />
+          <Text style={[type.small, { textAlign: 'center', fontVariant: ['tabular-nums'] }]}>
+            {left.toLocaleString()} / {crew.goal.toLocaleString()} HP
             {crew.goalHit
               ? ' · everyone got +50 XP'
               : crew.members.length < CREW_MIN
-                ? ` · get to ${CREW_MIN} people to unlock the +50 XP bonus`
-                : ` · ${(crew.goal - crew.weekXp).toLocaleString()} to go for +50 XP each`}
+                ? ` · get to ${CREW_MIN} people to win +50 XP each`
+                : ' · beat it for +50 XP each'}
           </Text>
         </View>
         <Button label="Crew chat" icon="chatbubbles" onPress={() => router.push('/crew-chat')} />
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>This week</SectionLabel>
+        <SectionLabel>Damage this week</SectionLabel>
         {crew.members.map((m, i) => (
           <Pressable key={m.id} onPress={() => (m.id === me ? router.navigate('/profile') : router.push(`/user/${m.username}`))} style={[styles.row, m.id === me && styles.rowMe]}>
             <Text style={styles.place}>{i + 1}</Text>
@@ -128,6 +138,7 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
               </Text>
               <Text style={[type.small, { fontSize: 12 }]}>{rankFor(m.totalXp).name}</Text>
             </View>
+            <MiniGhost userId={m.id} xp={m.totalXp} size={32} />
             <Text style={styles.xp}>{m.weekXp.toLocaleString()} XP</Text>
             {crew.isLeader && m.id !== me ? (
               <Pressable
@@ -142,7 +153,7 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
           </Pressable>
         ))}
         <Text style={[type.small, { fontSize: 12, textAlign: 'center' }]}>
-          The goal is {CREW_XP_PER_MEMBER} XP per member. XP counts from when someone joins.
+          Every XP is one hit. The boss has {CREW_XP_PER_MEMBER} HP per member. XP counts from when someone joins.
         </Text>
       </View>
 
@@ -225,8 +236,8 @@ function NoCrew({ board, reload }: { board: api.CrewRow[]; reload: () => Promise
         <Text style={{ fontSize: 40 }}>👥</Text>
         <Text style={type.title}>Find your crew</Text>
         <Text style={type.small}>
-          Team up in a crew of {CREW_MIN} to {CREW_MAX}. Your XP counts toward a weekly crew goal, you get your own crew chat, and crews race each other on
-          the crew leaderboard. Hit the goal and everyone gets +50 XP.
+          Team up in a crew of {CREW_MIN} to {CREW_MAX}. Fight a giant boss together every week: every XP you earn is a hit. Beat it and everyone gets
+          +50 XP. You also get your own crew chat and a spot on the crew leaderboard.
         </Text>
       </View>
 
@@ -410,6 +421,7 @@ function CrewBoard({ board }: { board: api.CrewRow[] }) {
 }
 
 const styles = StyleSheet.create({
+  boss: { gap: space.sm, padding: space.md, borderRadius: radius.md, borderWidth: 1, backgroundColor: colors.bg },
   hero: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

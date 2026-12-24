@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linkified } from '../../components/Linkified';
 import { BadgeGrid } from '../../components/Badges';
+import { MiniGhost } from '../../components/PathArt';
 import { Avatar, Button, Card, ProgressBar, RankBadge, Stat } from '../../components/ui';
 import { badgesOf, blockUser, friendStatus, getProfileByUsername, myBlocks, unblockUser, type FriendStatus } from '../../lib/api';
 import { confirmAsk } from '../../lib/confirm';
@@ -74,7 +75,10 @@ export default function PublicProfileScreen() {
       {profile ? (
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.hero}>
-            <Avatar uri={profile.avatarUri} name={profile.username} size={96} ringColor={rankFor(profile.xp).color} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Avatar uri={profile.avatarUri} name={profile.username} size={96} ringColor={rankFor(profile.xp).color} />
+              <MiniGhost userId={profile.id} xp={profile.xp} size={92} />
+            </View>
             <Text style={type.title}>@{profile.username}</Text>
             <RankBadge xp={profile.xp} />
             {profile.bio ? <Linkified text={profile.bio} style={[type.body, styles.bio]} /> : null}

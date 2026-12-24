@@ -9,6 +9,7 @@ import { InviteButton } from '../../components/Invite';
 import { ShareWinsToggle } from '../../components/Wins';
 import { Dropdown } from '../../components/Dropdown';
 import { Linkified } from '../../components/Linkified';
+import { Ghost } from '../../components/PathArt';
 import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type IconName } from '../../components/ui';
 import { isModerator } from '../../lib/api';
@@ -37,6 +38,7 @@ export default function Profile() {
     weeklyReminder,
     setWeeklyReminder,
     badges,
+    ghost,
     friends,
     streak,
     refreshSocial,
@@ -124,9 +126,19 @@ export default function Profile() {
   return (
     <Screen>
       <View style={styles.hero}>
-        <Pressable onPress={() => router.push('/edit-profile')} accessibilityLabel="Edit profile picture">
-          <Avatar uri={user?.avatarUri} name={user?.name ?? '?'} size={96} ringColor={current.color} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <Pressable onPress={() => router.push('/edit-profile')} accessibilityLabel="Edit profile picture">
+            <Avatar uri={user?.avatarUri} name={user?.name ?? '?'} size={96} ringColor={current.color} />
+          </Pressable>
+          {ghost ? (
+            <Pressable onPress={() => router.push('/ghost')} style={{ alignItems: 'center' }} accessibilityRole="button" accessibilityLabel="Dress your ghost">
+              <View>
+                <Ghost size={92} color={current.color} outfit={ghost.outfit} />
+              </View>
+              <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 12 }}>Gear ›</Text>
+            </Pressable>
+          ) : null}
+        </View>
         <Text style={[type.display, { marginTop: space.sm }]}>{user?.name}</Text>
         <Text style={type.small}>@{user?.username}</Text>
         <RankBadge xp={totalXp} />
@@ -279,41 +291,45 @@ export default function Profile() {
       </Dropdown>
 
       <Dropdown title="Settings" icon="settings" color={colors.textMuted} summary="Reminders, apps, privacy, account" open={open === 'Settings'} onToggle={() => toggle('Settings')}>
-        <View style={styles.rankRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={type.body}>Sunday reminder</Text>
-            <Text style={[type.small, { fontSize: 12 }]}>
-              {Platform.OS === 'web' ? 'Available in the phone app' : 'Every Sunday at 6pm'}
-            </Text>
-          </View>
-          <Switch
-            value={weeklyReminder}
-            onValueChange={toggleReminder}
-            disabled={Platform.OS === 'web'}
-            trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
-          />
-        </View>
-        <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={type.body}>Daily reminder</Text>
-            <Text style={[type.small, { fontSize: 12 }]}>
-              {Platform.OS === 'web' ? 'Available in the phone app' : nudge === null ? 'Off' : `Every day at ${hourLabel(nudge)}`}
-            </Text>
-          </View>
-          <Switch
-            value={nudge !== null}
-            onValueChange={(on) => setDaily(on ? 19 : null)}
-            disabled={Platform.OS === 'web'}
-            trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
-          />
-        </View>
-        {nudge !== null ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {NUDGE_HOURS.map((h) => (
-              <Chip key={h} label={hourLabel(h)} selected={nudge === h} onPress={() => setDaily(h)} />
-            ))}
-          </View>
-        ) : null}
+        {Platform.OS === 'web' ? (
+          <Button label="Reminders" variant="ghost" icon="notifications-outline" onPress={() => router.push('/reminders')} />
+        ) : (
+          <>
+            <View style={styles.rankRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.body}>Sunday reminder</Text>
+                <Text style={[type.small, { fontSize: 12 }]}>
+                  Every Sunday at 6pm
+                </Text>
+              </View>
+              <Switch
+                value={weeklyReminder}
+                onValueChange={toggleReminder}
+                trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+              />
+            </View>
+            <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.body}>Daily reminder</Text>
+                <Text style={[type.small, { fontSize: 12 }]}>
+                  {nudge === null ? 'Off' : `Every day at ${hourLabel(nudge)}`}
+                </Text>
+              </View>
+              <Switch
+                value={nudge !== null}
+                onValueChange={(on) => setDaily(on ? 19 : null)}
+                trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+              />
+            </View>
+            {nudge !== null ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {NUDGE_HOURS.map((h) => (
+                  <Chip key={h} label={hourLabel(h)} selected={nudge === h} onPress={() => setDaily(h)} />
+                ))}
+              </View>
+            ) : null}
+          </>
+        )}
         <ShareWinsToggle />
         <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
         <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
@@ -330,7 +346,12 @@ export default function Profile() {
           </Pressable>
         </View>
       </Dropdown>
-      {mod ? <Button label="Community reports" variant="ghost" icon="shield-checkmark-outline" onPress={() => router.push('/moderate')} /> : null}
+      {mod ? (
+        <>
+          <Button label="Community reports" variant="ghost" icon="shield-checkmark-outline" onPress={() => router.push('/moderate')} />
+          <Button label="App numbers" variant="ghost" icon="stats-chart-outline" onPress={() => router.push('/stats')} />
+        </>
+      ) : null}
     </Screen>
   );
 }

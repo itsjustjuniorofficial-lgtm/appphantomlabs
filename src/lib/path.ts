@@ -1,8 +1,8 @@
 import { startOfDay } from './dates';
 
 /**
- * The Phantom's path on Track: every habit or workout moves your ghost one
- * step. At the end a boss wakes up the next day; earn its HP in XP in one day
+ * The Phantom's path on Track: every habit, workout or daily mission moves
+ * your ghost one step. At the end a boss wakes up the next day; earn its HP in XP in one day
  * to beat it. The server keeps score (my_adventure() in the community games
  * SQL file); this file is the look and the words.
  */
@@ -60,7 +60,7 @@ export function pathText(a: Adventure, steps: number): { title: string; sub: str
   }
   return {
     title: `${left} step${left === 1 ? '' : 's'} to ${boss.name}`,
-    sub: steps === 0 ? 'Every habit or workout moves you one step.' : 'Keep moving. One habit = one step.',
+    sub: steps === 0 ? 'Every habit, workout or mission moves you one step.' : 'Keep moving. One habit = one step.',
   };
 }
 

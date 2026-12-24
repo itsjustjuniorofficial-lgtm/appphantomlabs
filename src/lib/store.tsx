@@ -4,8 +4,11 @@ import { canUse, NO_ACCESS_INFO, type Access, type Feature } from './access';
 import * as api from './api';
 import { buildPlan, STRETCH_HABITS, suggestProof } from './coach';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
+import type { Outfit, Slot } from './gear';
+import { rememberGhost } from './ghosts';
 import type { WorkoutLog } from './muscles';
 import { applySplit, leaveSplit, type ReadySplit } from './plan/splits';
+import { turnOffPush } from './push';
 import { supabase } from './supabase';
 import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, WorkoutDay, XpEvent } from './types';
 
@@ -28,6 +31,10 @@ type State = {
   workouts: WorkoutLog[];
   /** The latest quest (this week's, or an older one). */
   quest: api.Quest | null;
+  /** Daily missions you did, or null until the daily SQL file is run. */
+  missions: { day: string; id: string }[] | null;
+  /** Your ghost's gear, or null until that SQL is run. */
+  ghost: api.MyGhost | null;
   /** Badge keys you've earned (see lib/badges). */
   badges: string[];
   /** You, your friends and pending requests. */
@@ -48,6 +55,8 @@ const EMPTY: State = {
   weeklyReviews: [],
   workouts: [],
   quest: null,
+  missions: null,
+  ghost: null,
   badges: [],
   friends: [],
   access: NO_ACCESS_INFO,
@@ -86,6 +95,10 @@ type Store = State & {
   updateProfile: (p: { avatarUri?: string | null; bio?: string }) => Promise<void>;
   completeCheckIn: (c: CheckIn) => Promise<void>;
   toggleHabit: (id: string, photoUri?: string) => Promise<api.ToggleResult>;
+  /** Finish today's mission: +15 XP. False if it was already done. */
+  completeMission: (id: string) => Promise<boolean>;
+  /** Put gear on your ghost, or take a slot off (null). */
+  wear: (slot: Slot, item: string | null) => Promise<void>;
   addHabit: (title: string, difficulty: Difficulty, proofPrompt?: string) => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
   editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
@@ -143,13 +156,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Badges and friends are extras: if they fail (or the social SQL isn't
     // run yet) the app still works without them.
-    const [data, badges, friends, access] = await Promise.all([
+    const [data, badges, friends, access, ghost] = await Promise.all([
       api.loadMyData(s.user.id),
       api.badgesOf(s.user.id),
       api.friendsOverview().catch(() => [] as api.Friend[]),
       api.loadAccess(s.user.id),
+      api.myGhost().catch(() => null),
     ]);
-    setState({ ...me, ...data, badges, friends, access });
+    setState({ ...me, ...data, badges, friends, access, ghost });
+    if (ghost) rememberGhost(s.user.id, ghost.outfit);
     setStage('ready');
   }, []);
 
@@ -213,7 +228,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     signUp: api.signUp,
     signIn: api.signIn,
-    signOut: api.signOut,
+    async signOut() {
+      // Stop reminders on this phone first (it needs you signed in), but never wait long for it.
+      if (session) await Promise.race([turnOffPush(session.user.id).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      await api.signOut();
+    },
 
     async createProfile(username, name, birthdate) {
       await api.createProfile(username, name, birthdate);
@@ -239,6 +258,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const age = state.user ? ageOn(state.user.birthdate) : null;
       await api.saveCheckIn(c, buildPlan(c, age));
       await refresh();
+    },
+
+    async completeMission(id) {
+      requireUser();
+      const day = dayKey();
+      const before = state.missions;
+      if (before?.some((m) => m.day === day)) return false;
+      // Show it right away, like habits.
+      setState((s) => ({ ...s, missions: [...(s.missions ?? []), { day, id }] }));
+      try {
+        const counted = await api.completeMission(day, id);
+        refresh().catch(() => {});
+        return counted;
+      } catch (e) {
+        setState((s) => ({ ...s, missions: before }));
+        throw e;
+      }
+    },
+
+    async wear(slot, item) {
+      const me = requireUser();
+      const before = state.ghost;
+      if (!before) return;
+      const show = (outfit: Outfit) => {
+        setState((s) => (s.ghost ? { ...s, ghost: { ...s.ghost, outfit } } : s));
+        rememberGhost(me, outfit);
+      };
+      show({ ...before.outfit, [slot]: item });
+      try {
+        await api.setGhost(slot, item);
+      } catch (e) {
+        show(before.outfit);
+        throw e;
+      }
     },
 
     async toggleHabit(id, photoUri) {
@@ -389,8 +442,8 @@ export function useStore(): Store {
 }
 
 /** Days with any activity: a habit, a workout or a finished quest. */
-export function activeDays(s: Pick<State, 'habits' | 'workouts' | 'quest'>): string[] {
-  const days = [...s.habits.flatMap((h) => h.completions), ...s.workouts.map((w) => w.day)];
+export function activeDays(s: Pick<State, 'habits' | 'workouts' | 'quest' | 'missions'>): string[] {
+  const days = [...s.habits.flatMap((h) => h.completions), ...s.workouts.map((w) => w.day), ...(s.missions ?? []).map((m) => m.day)];
   if (s.quest?.completedAt) days.push(dayKey(new Date(s.quest.completedAt)));
   return days;
 }

@@ -14,7 +14,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     lines: [
       'Your account: email, password (stored scrambled, we can’t see it), username, name and birthday. Your birthday is used to check you’re 13 or older and to keep teen safety rules on.',
       'Your check-in answers: goals, training, diet, and body details like height, weight and body fat if you choose to give them. They’re used to build your plan.',
-      'What you track: habits, goals, workouts, lifts, weekly check-ins and the XP you earn.',
+      'What you track: habits, goals, workouts, lifts, daily missions, weekly check-ins and the XP you earn.',
       'Photos you take in the app: proof photos and progress photos. They’re private to you.',
       'Community: the messages you post, the reactions you add, the people you report or block, your friends list, your crew and your friend challenges.',
     ],
@@ -24,6 +24,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     lines: [
       'Everyone in the app can see your username, name, profile picture, bio, rank, XP and badges, and your Community messages.',
       'Your wins (new ranks, badges, finished goals, beaten bosses and won challenges) are posted in Community without goal names. Turn that off on the You tab.',
+      'Everyone can see the gear your ghost is wearing.',
       'People in your age group can see which crew you’re in. Only your crew can read its chat, except messages someone reports, which moderators can see.',
       'Your friends also see your streak and this week’s XP, and whether you did something today.',
       'Your check-in answers, body details, photos, habits and goals are only yours.',
@@ -34,7 +35,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     title: 'Where it’s stored',
     lines: [
       'Your data is stored with Supabase, a database company that hosts the app’s server. The website is hosted on GitHub Pages.',
-      'Reminders are set on your own phone; they don’t go through a server.',
+      'If you turn on reminders on the website, we save your phone’s notification address and time zone, and send them through Apple, Google, Microsoft or Mozilla, locked so only your phone can read them. Turning reminders off deletes the address.',
     ],
   },
   {

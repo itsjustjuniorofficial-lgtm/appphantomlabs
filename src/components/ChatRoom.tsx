@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MiniGhost } from './PathArt';
 import { Avatar } from './ui';
 import { checkMessage } from '../lib/moderation';
 import { rankFor } from '../lib/ranks';
@@ -166,6 +167,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
                   <Text onPress={openProfile} style={[styles.author, item.mine && { color: colors.accent }]}>
                     {item.mine ? 'You' : item.author}
                   </Text>
+                  <MiniGhost userId={item.userId} xp={item.xp} size={24} />
                   <Text style={styles.rank}>{rankFor(item.xp).name}</Text>
                   {item.viaAi ? <Text style={styles.via}>via AI</Text> : null}
                   <Text style={styles.time}>{timeAgo(item.ts)}</Text>

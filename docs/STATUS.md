@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24 (Phantom's path, Track redesign). Update this file at the end of every session:
+_Last updated: 2026-12-24 (missions, ghost gear, reminders, crew boss). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -9,17 +9,51 @@ Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
+**Reasons to come back every day** (`20261226000000_daily.sql`, README steps 15 and 16; owner asked 2026-12-24)
+- **The owner has to** (1) run the SQL file (step 15) and (2) deploy the new
+  `push` Edge Function with Verify JWT off (step 16). Until then missions and
+  gear are hidden, and reminders say "coming soon".
+- Owner's words: missions must be things like "drink water, do pushups", **never
+  "text someone"**. Keep it that way, and nothing about eating less, weight or
+  looks (`lib/missions.ts`, 18 of them; a unit test checks the wording).
+- Mission: one a day, +15 XP, on trust. Counts as an active day (streak, SQL
+  `active_days`) and a path step (`my_adventure`, now defined in this file).
+  Not part of the perfect-day bonus.
+- Ghost gear (`lib/gear.ts`, `/ghost`, art in `PathArt.tsx`): fixed unlocks from
+  counts of xp_events refs (`perfect:`, `boss:`, `crewgoal:`, `mission:`).
+  **No random or paid boxes** (on purpose: 13+ audience, and it can count as
+  gambling). `MiniGhost` shows next to names only for people wearing gear;
+  `lib/ghosts.ts` loads them in batches.
+- Phone reminders (web push). `push_claim()` picks who and marks it as sent:
+  max 2 a day, 2 h apart, 8am–9pm local, after 10 quiet days only Sundays, no guilt
+  wording. pg_cron calls the function every 10 min with a secret from
+  `push_keys`; the function makes its own VAPID keys. Signing out removes the
+  phone. The phone app still uses local notifications.
+- The website can now be added to the Home Screen (`public/`, `tools/pwa.mjs`,
+  run by the workflow). `sw.js` caches nothing, so there are no stale versions.
+- Crew boss: the weekly crew goal (300 XP a member, +50 XP each at 3+ people)
+  is now a giant boss with HP (`CREW_BOSSES` in `lib/games.ts`). Same rules, no
+  SQL change.
+- App numbers (`/stats`, moderators): active today / 7 days, came back the next
+  day, 14 days, whether the reminder clock runs. Look here to see if a change
+  helped.
+- **Not tested:** a real push arriving on a phone, and pg_cron/pg_net (not in the
+  test kit). The first check is "Send me a test" on the live site, then App
+  numbers → "The clock last ran".
+- Ideas that were left out on purpose: punishing missed days, paid mystery boxes.
+- Tests: `db/test14-daily.sql`, `unit/daily.test.ts`, web `everyday.js`,
+  `push-fn/run.sh`.
+
 **The Phantom's path, new Track, less clutter** (same SQL file as community games; owner asked 2026-12-24)
-- **SQL is in `20261225000000_community_games.sql`** (README step 14, not
-  run yet when this was added), so the owner still has one file to run. Until
-  then the path is hidden and the rest of Track works.
+- **SQL is in `20261225000000_community_games.sql`** (README step 14). The
+  owner has run it (checked 2026-12-24: its functions exist on the live project).
 - Track order: name + XP today + habits done, with the streak, rank and **XP
   circle** (`XpRing.tsx`) on the right; banners; the path; habits; Getting
   started; Friends today; This week. **Keep the path right above the habits**:
   you have to see the ghost move when you tap one.
 - `lib/path.ts` (bosses, words, positions), `components/PhantomPath.tsx`
   (animated scene), `PathArt.tsx` (ghost, bosses; original art). Rules in SQL
-  `my_adventure(p_since)`: 12 steps (habits + workouts), the boss wakes up
+  `my_adventure(p_since)`: 12 steps (habits + workouts + missions), the boss wakes up
   the next day, 100 XP that day beats it (+100 XP, win post, badges Boss
   Slayer / Final Form), 10 HP weaker each day down to 50 so nobody gets
   stuck. A win yesterday that nobody opened the app for still counts.
@@ -45,9 +79,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - Tests: `db/test13-boss.sql`, `unit/path.test.ts`, web `boss.js`.
 
 **Community games** (`20261225000000_community_games.sql`, README step 14; owner asked 2026-12-24)
-- **The owner has to run the SQL file** (step 14, after step 13) and
-  redeploy `mcp` (it now leaves crew chats out of `read_community`). Until
-  then Wins and Crew say "run the SQL" and Track's This week card stays hidden.
+- **SQL run by the owner** (checked 2026-12-24). Not confirmed: redeploying
+  `mcp` (it now leaves crew chats out of `read_community`).
 - The owner picked all four: crews, wins feed, friend challenges, community
   challenge. They want the app "worth $29.99": treated as a quality bar. **No
   price was changed**; that needs its own decision.
@@ -247,7 +280,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
     AI coach has always used the offline replies, and the face check shows
     "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
     safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
-    `coach` (README step 15). The owner is under 18, so a parent has to
+    `coach` (README step 17). The owner is under 18, so a parent has to
     open the Anthropic Console account and paste the key into Supabase.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).

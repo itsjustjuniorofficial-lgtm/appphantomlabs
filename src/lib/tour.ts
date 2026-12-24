@@ -36,7 +36,7 @@ export const TOUR_STEPS: TourStep[] = [
       `Tap a habit when you’ve done it to earn XP (${easy} to ${hard} XP, by how hard it is).`,
       'Some habits, like the gym, need a quick photo as proof.',
       `Finish every habit in a day for a +${XP_PERFECT_DAY} bonus and to keep your streak alive.`,
-      `Every habit or workout moves your ghost one step down the path. At the end there’s a boss: have a big XP day to beat it for +${BOSS_REWARD} XP.`,
+      `Today’s mission is one small thing, like 10 push-ups. Missions, habits and workouts each move your ghost one step down the path. At the end there’s a boss: have a big XP day to beat it for +${BOSS_REWARD} XP.`,
     ],
   },
   {

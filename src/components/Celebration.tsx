@@ -3,19 +3,21 @@ import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, u
 import { badgeFor, type Badge } from '../lib/badges';
 import { dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
+import { needText, unlockedGear, type GearItem } from '../lib/gear';
 import { rankFor, type Rank } from '../lib/ranks';
 import { useStore } from '../lib/store';
 import { colors, gradients, radius, space, type } from '../lib/theme';
 import { XP_PERFECT_DAY } from '../lib/types';
 import { BOSS_REWARD, bossAt, onBossBeaten } from '../lib/path';
-import { BossArt } from './PathArt';
+import { BossArt, Ghost } from './PathArt';
 import { RankIcon } from './RankIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, GradientCard } from './ui';
 
-type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge } | { kind: 'boss'; beaten: number }) & {
-  /** Badges unlocked at the same moment, shown on the same card. */
+type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge } | { kind: 'boss'; beaten: number } | { kind: 'gear'; gear: GearItem }) & {
+  /** Badges and gear unlocked at the same moment, shown on the same card. */
   also?: Badge[];
+  gearToo?: GearItem[];
 };
 
 /**
@@ -25,7 +27,7 @@ type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } |
  * app never replays an old celebration.
  */
 export function Celebrations() {
-  const { habits, totalXp, streak, badges, user } = useStore();
+  const { habits, totalXp, streak, badges, user, ghost, wear } = useStore();
   const [queue, setQueue] = useState<Win[]>([]);
   const win = queue[0] ?? null;
   const close = () => setQueue((q) => q.slice(1));
@@ -34,13 +36,15 @@ export function Celebrations() {
   const allDone = habits.length > 0 && doneToday === habits.length;
   const rank = rankFor(totalXp);
   const badgeKey = badges.join(',');
+  // Null until gear has loaded, so loading it is never mistaken for unlocking it.
+  const gearKey = ghost ? unlockedGear(ghost.counts).map((g) => g.id).join(',') : null;
 
   // What we saw last render. Compared during render (not in an effect) so a
   // change is noticed exactly once.
-  type Seen = { user?: string; allDone: boolean; rankTier: number; badges: string };
+  type Seen = { user?: string; allDone: boolean; rankTier: number; badges: string; gear: string | null };
   const [seen, setSeen] = useState<Seen | null>(null);
-  const now: Seen = { user: user?.id, allDone, rankTier: rank.tier, badges: badgeKey };
-  if (!seen || seen.user !== now.user || seen.allDone !== allDone || seen.rankTier !== rank.tier || seen.badges !== badgeKey) {
+  const now: Seen = { user: user?.id, allDone, rankTier: rank.tier, badges: badgeKey, gear: gearKey };
+  if (!seen || seen.user !== now.user || seen.allDone !== allDone || seen.rankTier !== rank.tier || seen.badges !== badgeKey || seen.gear !== gearKey) {
     setSeen(now);
     // First load or new account: just remember.
     if (seen && seen.user === now.user) {
@@ -56,6 +60,13 @@ export function Celebrations() {
         else if (queue.length) setQueue((q) => q.map((w, i) => (i === q.length - 1 ? { ...w, also: [...(w.also ?? []), ...fresh] } : w)));
         else wins.push({ kind: 'badge', badge: fresh[0], also: fresh.slice(1) });
       }
+      const hadGear = seen.gear?.split(',');
+      const freshGear = ghost && hadGear ? unlockedGear(ghost.counts).filter((g) => !hadGear.includes(g.id)) : [];
+      if (freshGear.length) {
+        if (wins.length) wins[wins.length - 1].gearToo = freshGear;
+        else if (queue.length) setQueue((q) => q.map((w, i) => (i === q.length - 1 ? { ...w, gearToo: [...(w.gearToo ?? []), ...freshGear] } : w)));
+        else wins.push({ kind: 'gear', gear: freshGear[0], gearToo: freshGear.slice(1) });
+      }
       if (wins.length) setQueue((q) => [...q, ...wins]);
     }
   }
@@ -68,6 +79,7 @@ export function Celebrations() {
   }, [win]);
 
   if (!win) return null;
+  const newGear = win.kind === 'gear' ? win.gear : win.gearToo?.[0];
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close celebration">
@@ -92,6 +104,15 @@ export function Celebrations() {
                 <Text style={styles.kicker}>Boss beaten · +{BOSS_REWARD} XP</Text>
                 <Text style={styles.big}>You beat {bossAt(win.beaten - 1).name}!</Text>
                 <Text style={styles.body}>A new path is open. Next up: {bossAt(win.beaten).name}.</Text>
+              </>
+            ) : win.kind === 'gear' ? (
+              <>
+                <View>
+                  <Ghost size={130} color={rank.color} outfit={{ ...ghost?.outfit, [win.gear.slot]: win.gear.id }} />
+                </View>
+                <Text style={styles.kicker}>Gear unlocked</Text>
+                <Text style={styles.big}>{win.gear.name}</Text>
+                <Text style={styles.body}>{needText(win.gear)}: done. Your ghost earned it.</Text>
               </>
             ) : win.kind === 'badge' ? (
               <>
@@ -124,8 +145,36 @@ export function Celebrations() {
                 ))}
               </View>
             ) : null}
-            <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
-              <Button label="Let’s go" onPress={close} />
+            {win.gearToo?.length ? (
+              <View style={styles.also}>
+                {win.gearToo.map((g) => (
+                  <View key={g.id} style={styles.alsoRow}>
+                    <View>
+                      <Ghost size={34} color={rank.color} outfit={{ [g.slot]: g.id }} />
+                    </View>
+                    <Text style={styles.alsoText}>Gear unlocked: {g.name}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={{ alignSelf: 'stretch', marginTop: space.sm, gap: space.sm }}>
+              {newGear ? (
+                <Button
+                  label={`Wear the ${newGear.name.toLowerCase()}`}
+                  icon="shirt"
+                  onPress={() => {
+                    wear(newGear.slot, newGear.id).catch(() => {});
+                    close();
+                  }}
+                />
+              ) : null}
+              {newGear ? (
+                <Pressable onPress={close} style={styles.later} accessibilityRole="button" accessibilityLabel="Let’s go">
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Let’s go</Text>
+                </Pressable>
+              ) : (
+                <Button label="Let’s go" onPress={close} />
+              )}
             </View>
           </GradientCard>
         </Pressable>
@@ -204,6 +253,7 @@ const styles = StyleSheet.create({
   kicker: { ...type.label, color: 'rgba(255,255,255,0.85)', marginTop: space.sm },
   big: { ...type.display, color: '#fff', textAlign: 'center' },
   body: { ...type.body, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
+  later: { alignItems: 'center', paddingVertical: 10 },
   also: { alignSelf: 'stretch', gap: 6, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: radius.md, padding: space.sm },
   alsoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   alsoIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

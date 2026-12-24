@@ -19,7 +19,7 @@ export function CoachButton() {
   if (HIDDEN.includes(pathname) || pathname.startsWith('/invite/') || !can('quests')) return null;
 
   const onTabs = TAB_PATHS.includes(pathname);
-  const tabBar = onTabs ? (Platform.OS === 'web' ? 62 : 49 + insets.bottom) : insets.bottom;
+  const tabBar = onTabs ? ((Platform.OS === 'web' ? 62 : 49) + insets.bottom) : insets.bottom;
   // Sit above the chat box on Community.
   const bottom = tabBar + (pathname === '/community' ? 96 : 16);
   const state = questState(quest);

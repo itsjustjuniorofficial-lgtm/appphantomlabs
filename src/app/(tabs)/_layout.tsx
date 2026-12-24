@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/tabs';
 import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../../components/ui';
 import { colors } from '../../lib/theme';
 
@@ -13,6 +14,7 @@ const TABS: { name: string; title: string; icon: IconName; iconActive: IconName 
 ];
 
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -23,8 +25,9 @@ export default function TabsLayout() {
           backgroundColor: colors.bg,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          // The browser preview has no safe-area inset, so give labels room there.
-          ...(Platform.OS === 'web' ? { height: 62, paddingBottom: 8 } : null),
+          // On the web: room for the labels, plus the iPhone's home bar when the
+          // website runs full screen from the Home Screen.
+          ...(Platform.OS === 'web' ? { height: 62 + bottom, paddingBottom: 8 + bottom } : null),
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.bg },

@@ -1,9 +1,11 @@
-import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import * as api from '../lib/api';
 import { dayKey } from '../lib/dates';
+import { needText, nextGear, type GearCounts, type Outfit } from '../lib/gear';
 import { bossAt, bossBeaten, pathPoint, pathText, PATH_STEPS, shownSteps, type Adventure } from '../lib/path';
 import { rankFor } from '../lib/ranks';
 import { useStore } from '../lib/store';
@@ -13,7 +15,7 @@ import { ProgressBar } from './ui';
 
 const W = 320;
 const H = 132;
-const GHOST = 42;
+const GHOST = 52;
 const BOSS = 72;
 const native = Platform.OS !== 'web';
 const POINTS = Array.from({ length: PATH_STEPS + 1 }, (_, i) => pathPoint(i));
@@ -33,12 +35,12 @@ const FULL_TRAIL = trail(PATH_STEPS);
 const STARS = [[18, 20, 1.2], [52, 38, 0.9], [88, 14, 1.4], [121, 34, 1], [156, 18, 1.1], [188, 42, 0.8], [214, 12, 1.3], [246, 30, 1], [302, 16, 1.2]];
 
 /**
- * Track: your ghost walks a path. Every habit or workout is one step, and at
- * the end there's a boss to beat with a big XP day. Hidden until its SQL has
+ * Track: your ghost walks a path. Every habit, workout or mission is one
+ * step, and at the end there's a boss to beat with a big XP day. Hidden until its SQL has
  * been run.
  */
 export function PhantomPath() {
-  const { user, habits, workouts, totalXp, refresh } = useStore();
+  const { user, habits, workouts, missions, ghost, totalXp, refresh } = useStore();
   const [adv, setAdv] = useState<Adventure | null>(null);
   const me = user?.id;
 
@@ -67,8 +69,9 @@ export function PhantomPath() {
     }, [me, totalXp, workouts.length])
   );
 
-  // Move right away on a tap: count habits checked since the server answered.
-  const doneToday = habits.filter((h) => h.completions.includes(dayKey())).length;
+  // Move right away on a tap: count what was done since the server answered.
+  const today = dayKey();
+  const doneToday = habits.filter((h) => h.completions.includes(today)).length + (missions?.some((m) => m.day === today) ? 1 : 0);
   const [base, setBase] = useState<{ adv: Adventure | null; done: number }>({ adv: null, done: 0 });
   if (base.adv !== adv) setBase({ adv, done: doneToday });
 
@@ -83,7 +86,8 @@ export function PhantomPath() {
       style={[styles.card, fighting && { borderColor: boss.color }]}
       accessibilityLabel={`${text.title.replace(/[.!]$/, '')}. ${text.sub} Bosses beaten: ${adv.beaten}`}
     >
-      <Scene steps={steps} adv={adv} color={rankFor(totalXp).color} />
+      <Scene steps={steps} adv={adv} color={rankFor(totalXp).color} outfit={ghost?.outfit} />
+      {ghost ? <GearPill counts={ghost.counts} /> : null}
       <View style={styles.foot}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Text style={[type.heading, { flex: 1 }]}>{text.title}</Text>
@@ -101,7 +105,25 @@ export function PhantomPath() {
   );
 }
 
-function Scene({ steps, adv, color }: { steps: number; adv: Adventure; color: string }) {
+/** The next thing you'll unlock, and the way to your ghost's gear. */
+function GearPill({ counts }: { counts: GearCounts }) {
+  const next = nextGear(counts);
+  return (
+    <Pressable
+      onPress={() => router.push('/ghost')}
+      style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={next ? `Your ghost’s gear. Next: ${next.name}, ${needText(next)}, ${next.have} so far` : 'Your ghost’s gear'}
+    >
+      <Ionicons name="shirt" size={12} color={colors.gold} />
+      <Text style={styles.pillText}>{next ? `Next: ${next.name} ${next.have}/${next.amount}` : 'Your gear'}</Text>
+      <Ionicons name="chevron-forward" size={12} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function Scene({ steps, adv, color, outfit }: { steps: number; adv: Adventure; color: string; outfit?: Outfit }) {
   const [width, setWidth] = useState(0);
   const [walk] = useState(() => new Animated.Value(steps));
   const [hop] = useState(() => new Animated.Value(0));
@@ -155,7 +177,7 @@ function Scene({ steps, adv, color }: { steps: number; adv: Adventure; color: st
 
   const range = POINTS.map((_, i) => i);
   const x = walk.interpolate({ inputRange: range, outputRange: POINTS.map((p) => p.x * k - GHOST / 2) });
-  const y = walk.interpolate({ inputRange: range, outputRange: POINTS.map((p) => p.y * k - GHOST + 4) });
+  const y = walk.interpolate({ inputRange: range, outputRange: POINTS.map((p) => p.y * k - GHOST + 9) });
 
   return (
     <View style={{ height: k ? H * k : H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -220,7 +242,7 @@ function Scene({ steps, adv, color }: { steps: number; adv: Adventure; color: st
               ],
             }}
           >
-            <Ghost size={GHOST} color={color} />
+            <Ghost size={GHOST} color={color} outfit={outfit} />
           </Animated.View>
         </>
       ) : null}
@@ -231,6 +253,21 @@ function Scene({ steps, adv, color }: { steps: number; adv: Adventure; color: st
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   foot: { padding: space.lg, paddingTop: space.md, gap: 6, borderTopWidth: 1, borderTopColor: soft(colors.border, 0.6) },
+  pill: {
+    position: 'absolute',
+    left: 10,
+    top: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: soft(colors.gold, 0.4),
+    backgroundColor: soft(colors.bg, 0.75),
+  },
+  pillText: { color: colors.text, fontSize: 11, fontWeight: '700' },
   beaten: { color: colors.gold, fontSize: 12, fontWeight: '700' },
   zzz: { position: 'absolute', color: colors.accent, fontWeight: '800', fontSize: 13 },
   blow: { position: 'absolute', color: colors.danger, fontWeight: '900', fontSize: 20 },

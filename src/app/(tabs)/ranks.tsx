@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { RankIcon } from '../../components/RankIcon';
+import { MiniGhost } from '../../components/PathArt';
 import { rankFor } from '../../lib/ranks';
 import { Avatar, Header, RankBadge, Screen, Segmented } from '../../components/ui';
 import { leaderboard, type BoardEntry, type Friend, type Period } from '../../lib/api';
@@ -139,6 +140,7 @@ function Row({ entry, you }: { entry: BoardEntry; you: boolean }) {
       <Text style={[type.body, { flex: 1 }, you && { fontWeight: '700' }]} numberOfLines={1}>
         {you ? `${entry.username} (you)` : entry.username}
       </Text>
+      <MiniGhost userId={entry.userId} xp={entry.totalXp} size={30} />
       <Text style={styles.rowXp}>{entry.xp.toLocaleString()}</Text>
     </Pressable>
   );
@@ -162,6 +164,7 @@ function FriendRow({ f, place }: { f: Friend; place: number }) {
           🔥 {f.streak ?? 0} day streak{f.freezeReady ? ' · ❄️' : ''}
         </Text>
       </View>
+      <MiniGhost userId={f.userId} xp={f.totalXp} size={30} />
       <Text style={styles.rowXp}>{(f.weekXp ?? 0).toLocaleString()}</Text>
     </Pressable>
   );
