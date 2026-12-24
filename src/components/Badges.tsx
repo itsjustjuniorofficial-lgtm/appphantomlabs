@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BADGES, type Badge } from '../lib/badges';
+import { BADGES, badgesFor, type Badge } from '../lib/badges';
 import { colors, radius, soft, space, type } from '../lib/theme';
 
 /**
@@ -10,7 +10,7 @@ import { colors, radius, soft, space, type } from '../lib/theme';
  */
 export function BadgeGrid({ earned, showLocked = false }: { earned: string[]; showLocked?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
-  const list = BADGES.filter((b) => showLocked || earned.includes(b.key));
+  const list = showLocked ? badgesFor(earned) : BADGES.filter((b) => earned.includes(b.key));
   // Earned first, in catalog order.
   list.sort((a, b) => Number(earned.includes(b.key)) - Number(earned.includes(a.key)));
   const picked = list.find((b) => b.key === open);

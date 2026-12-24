@@ -410,4 +410,3 @@ export const STRETCH_HABITS: HabitSeed[] = [
 
 /** Ideas shown on an empty Track tab. Tapping one only fills in the form. */
 export const HABIT_IDEAS = ['Drink 8 glasses of water', 'Go to the gym', 'In bed by 11pm', 'Read 10 pages', 'No phone for the first hour'];
-export const GOAL_IDEAS = ['Bench 135 lb', 'Run a mile under 8 min', 'Sleep 8 hours for 30 days', 'Lose 10 lb'];

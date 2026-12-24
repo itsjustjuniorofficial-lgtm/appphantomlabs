@@ -6,6 +6,9 @@ import type { IconName } from '../components/ui';
  */
 export type Badge = { key: string; title: string; how: string; icon: IconName; color: string };
 
+/** Goals left the app, so these only show for people who already have them. */
+const RETIRED = ['goal_1', 'goal_5'];
+
 export const BADGES: Badge[] = [
   { key: 'first_step', title: 'First Step', how: 'Complete your first habit', icon: 'footsteps', color: '#8DB8FF' },
   { key: 'streak_3', title: 'Warming Up', how: 'Reach a 3-day streak', icon: 'flame-outline', color: '#FF9548' },
@@ -32,9 +35,14 @@ export const BADGES: Badge[] = [
   { key: 'challenge_5', title: 'On a Roll', how: 'Win 5 friend challenges', icon: 'flame', color: '#FF5C5C' },
   { key: 'community_1', title: 'Team Player', how: 'Help the community hit its weekly goal', icon: 'globe', color: '#3DDC97' },
   { key: 'community_4', title: 'Pillar', how: 'Help hit 4 community goals', icon: 'earth', color: '#3DDC97' },
+  { key: 'boss_1', title: 'Boss Slayer', how: 'Beat your first boss', icon: 'skull-outline', color: '#FF5C5C' },
+  { key: 'boss_10', title: 'Final Form', how: 'Beat 10 bosses', icon: 'flash', color: '#B58CFF' },
   { key: 'rank_gold', title: 'Golden', how: 'Reach Gold rank', icon: 'medal', color: '#F0C23B' },
   { key: 'rank_diamond', title: 'Diamond Hands', how: 'Reach Diamond rank', icon: 'diamond', color: '#72C6FF' },
   { key: 'rank_phantom', title: 'Phantom', how: 'Reach Phantom rank', icon: 'skull', color: '#5B8CFF' },
 ];
 
 export const badgeFor = (key: string) => BADGES.find((b) => b.key === key);
+
+/** The badges to show someone: everything they can still earn, plus what they have. */
+export const badgesFor = (earned: string[]) => BADGES.filter((b) => !RETIRED.includes(b.key) || earned.includes(b.key));

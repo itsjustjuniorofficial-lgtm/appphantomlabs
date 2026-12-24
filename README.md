@@ -1,8 +1,8 @@
 # Phantom Labs
 
 A self-improvement app: an AI coach checks in on how you sleep, eat and train,
-builds your starter habits and plan, and you earn XP for every habit and goal
-you complete. Climb 10 ranks, compete on daily / weekly / monthly leaderboards,
+builds your starter habits and plan, and you earn XP for every habit
+you complete, walk a path and fight bosses. Climb 10 ranks, compete on daily / weekly / monthly leaderboards,
 and talk with the community.
 
 Built with [Expo](https://expo.dev) (React Native), so one codebase runs on
@@ -31,11 +31,11 @@ open it in a browser.
 
 | Tab | What it does |
 | --- | --- |
-| **Track** | Your own daily habits and goals (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit or goal to edit or delete it. Goals have milestones. |
-| **My Plan** | Opens three pages built from the coach check-in, plus a summary of your habits and goals. **Gym** (each part is a drop-down; Today starts open): a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), **Your progress** charts (workouts per week, habits per week), the weekly routine, **The Phantom split** (the founder's own week, ready-made: 4 lifting days, run/swim + sauna days, Sunday off; anyone can switch to it and back), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal; water; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; and a day of meal ideas with what to add to hit your protein. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
+| **Track** | Your XP circle, the Phantom's path (see below) and your own daily habits (nothing is added for you). Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit to edit or delete it. |
+| **My Plan** | Opens three pages built from the coach check-in. **Gym** (each part is a drop-down; Today starts open): a front/back body map where each muscle has its own rank, today's workout (finish it with a photo for +35 XP and muscle points), **Your progress** charts (workouts per week, habits per week), the weekly routine, **The Phantom split** (the founder's own week, ready-made: 4 lifting days, run/swim + sauna days, Sunday off; anyone can switch to it and back), and **Edit**, a chat with the Phantom Coach that swaps, adds or removes exercises (also opened by telling the coach "I want to change my workout routine"). **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal; water; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; and a day of meal ideas with what to add to hit your protein. The Gym plan also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), a **Face check** (send a selfie; the AI coach says what's working and what to work on, never a score; the photo isn't saved), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and emoji reactions (🔥 💪 😂 👻). Tap a message to react, report it or block the person; hold to report. Tap anyone to see their profile. |
-| **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity. |
+| **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity, each in a drop-down. Settings has reminders, connected apps, privacy and sign out. |
 
 Also:
 
@@ -56,6 +56,11 @@ Also:
   (988) on the phone and never go to the AI. **Quest**: one real-world
   challenge a week (mile run, hike, swim, bike ride…), picked by the server.
   24 hours once started, one swap, photo needed, +105 XP.
+- **The Phantom's path** (Track): every habit or workout moves your ghost one
+  step. After 12 steps you reach a boss (a bad habit like The Snoozer or
+  Doomscroll), which wakes up the next day. Earn 100 XP in one day to beat
+  it: +100 XP and a new path. Miss a day and nothing is lost; the boss gets
+  10 XP weaker each day, down to 50. The server keeps score.
 - **Daily streak** 🔥 on the Track screen: days in a row you did at least
   one habit, workout or quest, with a nudge when today isn't done yet.
   **Streak freeze** ❄️: one a week (Mon–Sun) saves a single missed day, so one
@@ -82,14 +87,14 @@ Also:
   and a crew leaderboard. Join with a 6-character code or from the open list.
   A crew is under-18 or 18+, never mixed; turning 18 takes you out of an
   under-18 crew. Someone a leader removes can't rejoin.
-- **Wins** (Community → Wins): new ranks, badges, finished goals and won
-  challenges are posted for you, and people react. Goal names are never
-  shown. You tab → **Share my wins** turns it off.
+- **Wins** (Community → Wins): new ranks, badges, beaten bosses and won
+  challenges are posted for you, and people react. You tab → Settings →
+  **Share my wins** turns it off.
 - **Friend challenges** (Friends → ⚡): 7 days, most XP, workouts or active
   days. Winner +100 XP, draw +40 each, up to 3 at a time.
 - **Community challenge**: one shared goal a week, sized to how many people
   are active. Everyone who helps gets +50 XP when it's reached.
-- **Badges**: 28 to unlock (7-day streak, first quest, 100 workouts, Gold
+- **Badges**: 28 to unlock, plus 2 old goal badges for people who have them (7-day streak, first quest, 100 workouts, Gold
   rank…), worked out by the server so they can't be faked. Shown on your
   profile and on other people's.
 - **Progress photos** (You → Progress): a private timeline with a
@@ -98,7 +103,6 @@ Also:
 - **Weekly recap card** (You → My week, and after the Sunday check-in): an
   image of your last 7 days (XP, streak, habits, workouts, badges, rank) to
   share or save. Never shows weight or photos.
-- **Today's secret**: one research-backed tip a day on the Track screen.
 - **Celebrations**: confetti and a buzz for a perfect day (every habit done),
   every new rank and every new badge.
 - **Daily reminder** at a time you pick (You tab), with a different line each
@@ -120,7 +124,8 @@ XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
 check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
 5 new a week, 8 milestones each. Logged workout 35 (one a day, photo needed).
 Weekly quest 105 (photo needed). Crew goal 50, community challenge 50,
-friend challenge won 100 (draw 40).
+friend challenge won 100 (draw 40), boss beaten 100. Goals can only be used
+through the Claude & ChatGPT connector now; the app no longer has a page for them.
 The 10 ranks (Iron, Bronze, Silver, Gold, Platinum, Emerald, Diamond, Master,
 Grandmaster, Phantom) and their thresholds are in `src/lib/ranks.ts`; each has
 its own badge (`src/components/RankIcon.tsx`).
@@ -217,8 +222,9 @@ in the app or share it.
    person). Until it's run, the invite card says so.
 14. New query again: paste `supabase/migrations/20261225000000_community_games.sql`
    and click **Run** (after step 13). It turns on crews, the wins feed,
-   friend challenges and the weekly community challenge. Until it's run,
-   those pages say so, and Community chat works as before. If you use the
+   friend challenges, the weekly community challenge and the Phantom's path
+   with its boss fights. Until it's run, those pages say so, the path stays
+   hidden, and Community chat works as before. If you use the
    Claude & ChatGPT connector, also redeploy the `mcp` function, so it leaves
    crew chats out when it reads Community.
 15. **AI coach** (optional; without it the coach answers from its library):
@@ -262,7 +268,7 @@ To remove one: `delete from public.moderators where user_id = (select id from pu
 
 | Plan | Price | What it adds |
 | --- | --- | --- |
-| Free | $0 | Habits, goals, streak, badges, the gym routine (with editing and the Phantom split) and muscle ranks, the Claude & ChatGPT connector |
+| Free | $0 | Habits, the Phantom's path and bosses, streak, badges, the gym routine (with editing and the Phantom split) and muscle ranks, the Claude & ChatGPT connector |
 | Basic | $5/mo | Ranks and friends, community, diet plan, Looks guide, quests, progress photos, weekly recap |
 | Plus | $10/mo | The AI coach (20 messages a day), product picks |
 | Pro | $15/mo | AI photo feedback (when it's built), new features first |

@@ -14,7 +14,7 @@ start_api() { pkill -f "postgrest api/pg.conf" 2>/dev/null || true; (.bin/postgr
 case "$1" in
   unit)
     for t in unit/*.test.ts; do
-      echo "== $t"; npx --yes -p esbuild@0.25.0 node unit/build.mjs "$t" "out/$(basename "$t" .ts).cjs" && node "out/$(basename "$t" .ts).cjs" | grep -E "FAIL|[Pp]assed|[0-9]+ failed|=====|→" | tail -40
+      echo "== $t"; npx --yes -p esbuild@0.25.0 node unit/build.mjs "$t" "out/$(basename "$t" .ts).cjs" && node "out/$(basename "$t" .ts).cjs" | grep -E "FAIL|PASSED|[Pp]assed|[0-9]+ failed|=====|→" | tail -40
     done ;;
   db)
     for t in db/test*.sql; do echo "== $t"; bash db/reset.sh >/dev/null 2>&1; sql < "$t" 2>&1 | grep -v "^NOTICE\|^CONTEXT\|^HINT\|^WARNING"; done ;;

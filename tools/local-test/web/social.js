@@ -160,8 +160,9 @@ const aiCalls = [];
 
   await p.goto('http://localhost:8765/profile'); await p.waitForTimeout(3000);
   const ptxt = await body();
-  log('profile badges count:', (ptxt.match(/\d+\/28/) || [''])[0], '| shortcuts:', /Friends/.test(ptxt) && /Progress/.test(ptxt) && /My week/.test(ptxt));
+  log('profile badges count:', (ptxt.match(/\d+ of 28 unlocked/) || [''])[0], '| shortcuts:', /Friends/.test(ptxt) && /Progress/.test(ptxt) && /My week/.test(ptxt));
   log('friend count 2:', /Friends\n2/.test(ptxt));
+  await p.getByRole('button', { name: 'Badges', exact: true }).click(); await p.waitForTimeout(500);
   await p.getByLabel(/^Phantom badge, locked/).click(); await p.waitForTimeout(400);
   log('locked badge explains:', await has(/To unlock: reach Phantom rank/));
   await full('65-profile');

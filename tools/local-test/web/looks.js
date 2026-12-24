@@ -193,6 +193,7 @@ const log = (...a) => console.log(...a);
   // Profile shows the looks answers
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: 'Your check-in', exact: true }).click(); await p.waitForTimeout(500);
   log('profile shows skin type row:', await has('Skin type'));
   // Ranks tab badge icons render
   await p.getByRole('tab', { name: 'Ranks' }).click(); await p.waitForTimeout(2000);

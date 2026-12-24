@@ -7,16 +7,17 @@ import { LockBadge } from '../../components/Locked';
 import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/access';
 import { InviteButton } from '../../components/Invite';
 import { ShareWinsToggle } from '../../components/Wins';
+import { Dropdown } from '../../components/Dropdown';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
-import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type IconName } from '../../components/ui';
 import { isModerator } from '../../lib/api';
-import { BADGES } from '../../lib/badges';
+import { badgesFor } from '../../lib/badges';
 import { answerRows } from '../../lib/coach';
-import { bestStreak, monthYear } from '../../lib/dates';
+import { bestStreak } from '../../lib/dates';
 import { LEGACY_LABELS, list } from '../../lib/plan/answers';
 import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, scheduleDailyNudge, scheduleWeeklyReview } from '../../lib/notifications';
-import { RANKS, rankFor, rankProgress } from '../../lib/ranks';
+import { nextRank, RANKS, rankFor, rankProgress } from '../../lib/ranks';
 import { errorText, useStore } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
 import { startTour } from '../../lib/tour';
@@ -28,7 +29,6 @@ export default function Profile() {
     user,
     checkIn,
     habits,
-    goals,
     xpLog,
     totalXp,
     signOut,
@@ -54,14 +54,18 @@ export default function Profile() {
 
   const totalCompletions = habits.reduce((n, h) => n + h.completions.length, 0);
   const longest = Math.max(streak.days, habits.reduce((n, h) => Math.max(n, bestStreak(h.completions)), 0));
-  const activeDays = new Set(habits.flatMap((h) => h.completions)).size;
-  const goalsDone = goals.filter((g) => g.completedAt).length;
   const recent = [...xpLog].reverse().slice(0, 15);
   const photos = habits
     .flatMap((h) => Object.entries(h.proofs ?? {}).map(([day, uri]) => ({ day, uri, title: h.title })))
     .sort((a, b) => b.day.localeCompare(a.day))
     .slice(0, 30);
   const reviews = [...weeklyReviews].reverse();
+
+  // One section open at a time keeps the page short.
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (name: string) => setOpen((o) => (o === name ? null : name));
+  const next = nextRank(totalXp);
+  const ladder = next ? `${(next.minXp - totalXp).toLocaleString()} XP to ${next.name}` : 'Max rank';
 
   const [nudge, setNudge] = useState<number | null>(null);
   const [mod, setMod] = useState(false);
@@ -138,17 +142,8 @@ export default function Profile() {
       <Card style={{ flexDirection: 'row' }}>
         <Stat label="Total XP" value={totalXp.toLocaleString()} />
         <Stat label="Best streak" value={`${longest}d`} />
-        <Stat label="Active days" value={activeDays} />
-      </Card>
-      <Card style={{ flexDirection: 'row' }}>
         <Stat label="Habits done" value={totalCompletions} />
-        <Stat label="Goals done" value={goalsDone} />
-        <Stat
-          label="Member since"
-          value={user ? monthYear(user.joined) : '-'}
-        />
       </Card>
-
       {access.enabled ? (
         <Pressable onPress={() => router.push('/plans')} style={styles.planRow} accessibilityRole="button" accessibilityLabel="Your plan">
           <Ionicons name={inTrial(access) ? 'sparkles' : 'diamond-outline'} size={20} color={colors.gold} />
@@ -159,7 +154,7 @@ export default function Profile() {
                 ? `${trialDaysLeft(access)} ${trialDaysLeft(access) === 1 ? 'day' : 'days'} left · everything unlocked`
                 : hasPaidPlan(access)
                   ? `Renews ${new Date(access.planExpiresAt!).toLocaleDateString()}`
-                  : 'Habits, goals and your gym routine'}
+                  : 'Habits, boss fights and your gym routine'}
             </Text>
           </View>
           <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>See plans ›</Text>
@@ -195,15 +190,12 @@ export default function Profile() {
       </View>
 
       {can('ranks') ? <InviteButton variant="ghost" showCount /> : null}
-      <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
 
-      <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{`${badges.length}/${BADGES.length}`}</Text>}>Badges</SectionLabel>
-      <Card>
+      <Dropdown title="Badges" icon="ribbon" color={colors.gold} summary={`${badges.length} of ${badgesFor(badges).length} unlocked`} open={open === 'Badges'} onToggle={() => toggle('Badges')}>
         <BadgeGrid earned={badges} showLocked />
-      </Card>
+      </Dropdown>
 
-      <SectionLabel>Rank ladder</SectionLabel>
-      <Card style={{ gap: 10 }}>
+      <Dropdown title="Rank ladder" icon="trophy" color={colors.primary} summary={ladder} open={open === 'Rank ladder'} onToggle={() => toggle('Rank ladder')}>
         {RANKS.map((r) => {
           const reached = totalXp >= r.minXp;
           const isCurrent = r.tier === current.tier;
@@ -225,23 +217,20 @@ export default function Profile() {
             </View>
           );
         })}
-      </Card>
+      </Dropdown>
 
       {checkIn ? (
-        <>
-          <SectionLabel>Your check-in</SectionLabel>
-          <Card style={{ gap: space.md }}>
-            {checkInRows(checkIn).map((r) => (
-              <Answer key={r.label} label={r.label} value={r.value} />
-            ))}
-            <Text style={[type.small, { fontSize: 12 }]}>Last updated {new Date(checkIn.completedAt).toLocaleDateString()}</Text>
-          </Card>
-        </>
+        <Dropdown title="Your check-in" icon="clipboard" color={colors.accent} summary="Your answers" open={open === 'Your check-in'} onToggle={() => toggle('Your check-in')}>
+          {checkInRows(checkIn).map((r) => (
+            <Answer key={r.label} label={r.label} value={r.value} />
+          ))}
+          <Text style={[type.small, { fontSize: 12 }]}>Last updated {new Date(checkIn.completedAt).toLocaleDateString()}</Text>
+          <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
+        </Dropdown>
       ) : null}
 
       {photos.length > 0 ? (
-        <>
-          <SectionLabel>Photo check-ins</SectionLabel>
+        <Dropdown title="Photo check-ins" icon="camera" color={colors.looks} summary={`${photos.length} photo${photos.length === 1 ? '' : 's'}`} open={open === 'Photo check-ins'} onToggle={() => toggle('Photo check-ins')}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {photos.map((p) => (
               <View key={p.day + p.uri} style={{ gap: 4, width: 96 }}>
@@ -252,11 +241,10 @@ export default function Profile() {
               </View>
             ))}
           </ScrollView>
-        </>
+        </Dropdown>
       ) : null}
 
-      <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{reviews.length} done</Text>}>Weekly check-ins</SectionLabel>
-      <Card style={{ gap: space.md }}>
+      <Dropdown title="Weekly check-ins" icon="calendar" color={colors.sleep} summary={`${reviews.length} done`} open={open === 'Weekly check-ins'} onToggle={() => toggle('Weekly check-ins')}>
         {reviews.length === 0 ? <Text style={type.small}>Your first one shows up on Sunday.</Text> : null}
         {reviews.slice(0, 8).map((r) => (
           <View key={r.id} style={{ gap: 4 }}>
@@ -274,7 +262,24 @@ export default function Profile() {
             {r.note ? <Text style={[type.body, { fontStyle: 'italic', color: colors.textMuted }]}>“{r.note}”</Text> : null}
           </View>
         ))}
-        <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
+        <Button label="Do a check-in now" variant="ghost" icon="calendar-outline" onPress={() => router.push('/weekly-review')} />
+      </Dropdown>
+
+      <Dropdown title="Recent activity" icon="time" color={colors.success} summary={recent.length ? `Last: ${recent[0].reason}` : 'Nothing yet'} open={open === 'Recent activity'} onToggle={() => toggle('Recent activity')}>
+        {recent.length === 0 ? <Text style={type.small}>Nothing yet. Go complete a habit.</Text> : null}
+        {recent.map((e) => (
+          <View key={e.id} style={styles.rankRow}>
+            <Text style={[type.body, { flex: 1 }]} numberOfLines={1}>
+              {e.reason}
+            </Text>
+            <Text style={type.small}>{new Date(e.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+            <Text style={{ color: colors.success, fontWeight: '700', width: 48, textAlign: 'right' }}>+{e.amount}</Text>
+          </View>
+        ))}
+      </Dropdown>
+
+      <Dropdown title="Settings" icon="settings" color={colors.textMuted} summary="Reminders, apps, privacy, account" open={open === 'Settings'} onToggle={() => toggle('Settings')}>
+        <View style={styles.rankRow}>
           <View style={{ flex: 1 }}>
             <Text style={type.body}>Sunday reminder</Text>
             <Text style={[type.small, { fontSize: 12 }]}>
@@ -310,38 +315,22 @@ export default function Profile() {
           </View>
         ) : null}
         <ShareWinsToggle />
-        <Button label="Do a check-in now" variant="ghost" icon="calendar-outline" onPress={() => router.push('/weekly-review')} />
-      </Card>
-
-      <SectionLabel>Recent activity</SectionLabel>
-      <Card style={{ gap: 10 }}>
-        {recent.length === 0 ? <Text style={type.small}>Nothing yet. Go complete a habit.</Text> : null}
-        {recent.map((e) => (
-          <View key={e.id} style={styles.rankRow}>
-            <Text style={[type.body, { flex: 1 }]} numberOfLines={1}>
-              {e.reason}
-            </Text>
-            <Text style={type.small}>{new Date(e.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
-            <Text style={{ color: colors.success, fontWeight: '700', width: 48, textAlign: 'right' }}>+{e.amount}</Text>
-          </View>
-        ))}
-      </Card>
-
+        <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
+        <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
+        <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
+        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.md }}>
+          <Pressable onPress={() => router.push('/blocked')} style={{ padding: space.sm }} accessibilityRole="link">
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>Blocked people</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/legal/privacy')} style={{ padding: space.sm }} accessibilityRole="link">
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>Privacy policy</Text>
+          </Pressable>
+          <Pressable onPress={doDelete} style={{ padding: space.sm }}>
+            <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>
+          </Pressable>
+        </View>
+      </Dropdown>
       {mod ? <Button label="Community reports" variant="ghost" icon="shield-checkmark-outline" onPress={() => router.push('/moderate')} /> : null}
-      <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
-      <Button label="Redo check-in" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/check-in')} />
-      <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
-      <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.md }}>
-        <Pressable onPress={() => router.push('/blocked')} style={{ padding: space.sm }} accessibilityRole="link">
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>Blocked people</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push('/legal/privacy')} style={{ padding: space.sm }} accessibilityRole="link">
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>Privacy policy</Text>
-        </Pressable>
-        <Pressable onPress={doDelete} style={{ padding: space.sm }}>
-          <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>
-        </Pressable>
-      </View>
     </Screen>
   );
 }

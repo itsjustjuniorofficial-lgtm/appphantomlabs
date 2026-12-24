@@ -116,6 +116,8 @@ const aiCalls = [];
   // Track: the checklist before anything else.
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(3000);
   log('checklist shown:', await has(/^Getting started$/), (await body()).match(/\d of \d done/)?.[0]);
+  log('checklist collapsed to the next step:', await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Finish a workout|Add a friend|Say hi in Community|Ask the coach a question)/ }).count() === 1);
+  await p.getByRole('button', { name: /^Getting started/ }).click(); await p.waitForTimeout(400);
   log('checklist has 6 steps:', await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Finish a workout|Add a friend|Say hi in Community|Ask the coach a question)/ }).count());
   await full('80-checklist');
 
@@ -134,8 +136,9 @@ const aiCalls = [];
   log('nudge banner:', await has(/nudged you/), await has(/@charlie/));
   log('friends today:', await has(/^Friends today$/), await p.getByLabel('Friend bravo').count(), await p.getByLabel('Friend charlie').count());
   const bravo = await p.getByLabel('Friend bravo').innerText();
-  log('bravo: 1 habit, together 2:', /1 habit/.test(bravo), /🤝 2 together/.test(bravo), JSON.stringify(bravo));
+  log('bravo: 1 habit, together 2:', /1 habit/.test(bravo), /🤝2/.test(bravo), JSON.stringify(bravo));
   log('no nudge for active bravo:', await p.getByLabel('Nudge bravo').count() === 0);
+  await p.getByRole('button', { name: /^Getting started/ }).click(); await p.waitForTimeout(400);
   log('checklist: friend done:', await p.getByRole('button', { name: 'Add a friend, done' }).count() === 1);
   await p.getByText('Friends today', { exact: true }).scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
   await shot('81-friends-today');
@@ -174,6 +177,7 @@ const aiCalls = [];
   // Moderator.
   as(B, `insert into public.message_reports (message_id) select id from public.messages where body = 'charlie here'`);
   await p.goto('http://localhost:8765/profile'); await p.waitForTimeout(3000);
+  await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(500);
   log('not a mod → no reports button:', await p.getByRole('button', { name: 'Community reports' }).count() === 0, '| privacy + blocked links:', await has(/^Privacy policy$/), await has(/^Blocked people$/));
   sql(`insert into public.moderators (user_id) values ('${SUB}')`);
   await p.reload(); await p.waitForTimeout(3500);

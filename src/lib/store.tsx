@@ -89,11 +89,6 @@ type Store = State & {
   addHabit: (title: string, difficulty: Difficulty, proofPrompt?: string) => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
   editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
-  addGoal: (title: string, milestones: string[]) => Promise<void>;
-  /** Milestones keep their id when renamed; ones without an id are new. */
-  editGoal: (id: string, changes: { title: string; milestones: { id?: string; title: string }[] }) => Promise<void>;
-  toggleMilestone: (goalId: string, milestoneId: string) => Promise<void>;
-  removeGoal: (id: string) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
   /** Finish today's plan workout with a photo: +35 XP and muscle points. */
   logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri: string) => Promise<api.WorkoutResult>;
@@ -302,48 +297,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         proofPrompt,
         icon: photoProof ? 'camera-outline' : habit.icon === 'camera-outline' ? 'checkmark-circle-outline' : habit.icon,
       });
-      await refresh();
-    },
-
-    async editGoal(id, { title, milestones }) {
-      const goal = state.goals.find((g) => g.id === id);
-      if (!goal) return;
-      const keep = milestones.map((m) => ({ ...m, title: m.title.trim() })).filter((m) => m.title);
-      const removed = goal.milestones.filter((m) => !keep.some((k) => k.id === m.id)).map((m) => m.id);
-      await api.updateGoal(id, title.trim());
-      await api.deleteMilestones(removed);
-      for (const [i, m] of keep.entries()) {
-        const before = goal.milestones.find((x) => x.id === m.id);
-        if (m.id && before) {
-          const pos = goal.milestones.indexOf(before);
-          if (before.title !== m.title || pos !== i) await api.updateMilestone(m.id, m.title, i);
-        }
-      }
-      await api.addMilestones(
-        id,
-        keep.flatMap((m, i) => (m.id ? [] : [{ title: m.title, position: i }]))
-      );
-      await refresh();
-    },
-
-    async addGoal(title, milestones) {
-      await api.addGoal(title.trim(), undefined, milestones.map((m) => m.trim()).filter(Boolean));
-      await refresh();
-    },
-
-    async toggleMilestone(goalId, milestoneId) {
-      setState((s) => ({
-        ...s,
-        goals: s.goals.map((g) =>
-          g.id !== goalId ? g : { ...g, milestones: g.milestones.map((m) => (m.id === milestoneId ? { ...m, done: !m.done } : m)) }
-        ),
-      }));
-      await api.toggleMilestone(milestoneId);
-      await refresh();
-    },
-
-    async removeGoal(id) {
-      await api.deleteGoal(id);
       await refresh();
     },
 

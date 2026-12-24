@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24 (community games). Update this file at the end of every session:
+_Last updated: 2026-12-24 (Phantom's path, Track redesign). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,41 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**The Phantom's path, new Track, less clutter** (same SQL file as community games; owner asked 2026-12-24)
+- **SQL is in `20261225000000_community_games.sql`** (README step 14, not
+  run yet when this was added), so the owner still has one file to run. Until
+  then the path is hidden and the rest of Track works.
+- Track order: name + XP today + habits done, with the streak, rank and **XP
+  circle** (`XpRing.tsx`) on the right; banners; the path; habits; Getting
+  started; Friends today; This week. **Keep the path right above the habits**:
+  you have to see the ghost move when you tap one.
+- `lib/path.ts` (bosses, words, positions), `components/PhantomPath.tsx`
+  (animated scene), `PathArt.tsx` (ghost, bosses; original art). Rules in SQL
+  `my_adventure(p_since)`: 12 steps (habits + workouts), the boss wakes up
+  the next day, 100 XP that day beats it (+100 XP, win post, badges Boss
+  Slayer / Final Form), 10 HP weaker each day down to 50 so nobody gets
+  stuck. A win yesterday that nobody opened the app for still counts.
+  Missing a day never costs anything (on purpose, 13+ audience: the pull is
+  progress, not fear of losing).
+- Bosses are bad habits (sleep, scrolling, excuses). None are about food,
+  weight or looks; keep it that way.
+- Steps move at once on a tap; the server's number replaces it a moment later.
+- **Goals page removed** (owner asked). `goals`/`milestones` tables and
+  people's goals are kept, the connector's goal tools still work, and the
+  goal badges only show for people who already have them. **Today's secret
+  removed** (`tipOfTheDay` stays in `coachTalk.ts`, unused).
+- Friends today is a small row of pills; nudges are their own banner near the
+  top (`NudgeBanner`). Getting started shows only the next step until opened.
+- My Plan is only the Gym / Diet / Looks buttons (its habits and goals lists
+  copied Track).
+- You tab: one stats card, everything else in drop-downs, and a **Settings**
+  drop-down (reminders, share my wins, connect AI, tutorial, privacy, sign
+  out). Redo check-in is inside "Your check-in".
+- Owner's direction: "almost addicting to bettering someone", easy to use,
+  less clutter, and make money. **Payments are still paused** until an adult
+  account holder is decided (see "Payments").
+- Tests: `db/test13-boss.sql`, `unit/path.test.ts`, web `boss.js`.
 
 **Community games** (`20261225000000_community_games.sql`, README step 14; owner asked 2026-12-24)
 - **The owner has to run the SQL file** (step 14, after step 13) and
@@ -323,7 +358,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 **Social round** (`20261219000000_social.sql`)
 - Friends with a friends leaderboard.
 - Weekly streak freeze.
-- 22 badges (28 since community games).
+- 22 badges (30 now; 2 goal ones are retired).
 - Private progress photos with a before/after slider (physique 18+ only).
 - Shareable weekly recap card.
 
@@ -444,7 +479,7 @@ the winner.
 ## Decisions (and why)
 
 **Plans**
-- Free = habits, goals, streak, badges, gym routine, routine editing, the
+- Free = habits, the path and bosses, streak, badges, gym routine, routine editing, the
   Phantom split and muscle ranks. The owner asked for "the gym routine and habits",
   no AI, no community, no ranks.
 - Free users still earn XP and appear on leaderboards; they just can't open

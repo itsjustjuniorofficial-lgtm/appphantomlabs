@@ -23,7 +23,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     title: 'Who can see what',
     lines: [
       'Everyone in the app can see your username, name, profile picture, bio, rank, XP and badges, and your Community messages.',
-      'Your wins (new ranks, badges, finished goals and won challenges) are posted in Community without goal names. Turn that off on the You tab.',
+      'Your wins (new ranks, badges, finished goals, beaten bosses and won challenges) are posted in Community without goal names. Turn that off on the You tab.',
       'People in your age group can see which crew you’re in. Only your crew can read its chat, except messages someone reports, which moderators can see.',
       'Your friends also see your streak and this week’s XP, and whether you did something today.',
       'Your check-in answers, body details, photos, habits and goals are only yours.',

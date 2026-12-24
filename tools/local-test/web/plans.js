@@ -130,7 +130,7 @@ const aiCalls = [];
   log('ranks locked:', await has(/^Ranks & friends$/), await has(/Part of Basic, from \$5\/month/));
   await shot('72-ranks-locked');
   await p.getByRole('tab', { name: 'Community' }).click(); await p.waitForTimeout(1200);
-  log('community locked:', await has(/Talk with everyone else/));
+  log('community locked:', await has(/team up in a crew/));
   await p.getByRole('tab', { name: 'My Plan' }).click(); await p.waitForTimeout(1200);
   log('diet/looks tiles locked, gym open:', await p.getByLabel('Diet, locked').count() > 0, await p.getByLabel('Looks, locked').count() > 0, await p.getByLabel('Open Gym').count() > 0);
   await shot('73-plan-free');

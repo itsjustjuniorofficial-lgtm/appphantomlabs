@@ -11,6 +11,10 @@
 --     winner gets +100 XP (a draw: +40 each). At most 3 at a time.
 --  4. Community challenge: one shared goal a week for everyone. Everyone who
 --     helped gets +50 XP when it's reached.
+--  5. The Phantom's path: every habit or workout moves you one step. After 12
+--     steps a boss wakes up the next day; earn 100 XP in one day to beat it
+--     (+100 XP). Missing a day costs nothing: the boss just gets 10 XP weaker
+--     each day, down to 50. For everyone, Free included.
 --
 -- Plan locks: crews, wins and the community challenge follow 'community';
 -- friend challenges follow 'ranks' (like friends). XP only comes from the
@@ -342,13 +346,16 @@ revoke execute on function public.crew_week_xp(uuid, date) from public, anon, au
 create table if not exists public.wins (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  kind text not null check (kind in ('rank', 'badge', 'goal', 'challenge', 'crew_goal')),
+  kind text not null,
   key text not null default '',
   ref text not null,
   shown boolean not null default true,
   created_at timestamptz not null default now(),
   unique (user_id, ref)
 );
+alter table public.wins drop constraint if exists wins_kind_check;
+alter table public.wins add constraint wins_kind_check
+  check (kind in ('rank', 'badge', 'goal', 'challenge', 'crew_goal', 'boss'));
 create index if not exists wins_recent on public.wins (created_at desc) where shown;
 alter table public.wins enable row level security;
 drop policy if exists "people see shared wins" on public.wins;
@@ -940,8 +947,110 @@ begin
 end;
 $$;
 
+-- ─────────────────────────── The Phantom's path ────────────────────────────
+create table if not exists public.adventures (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  beaten integer not null default 0,
+  -- Steps on the current path count from here.
+  stage_from timestamptz not null default now(),
+  -- The start of the day you reached the boss. It wakes up the day after.
+  boss_since timestamptz
+);
+alter table public.adventures enable row level security;
+revoke all on public.adventures from anon, authenticated;
+-- No policies: it's only read and changed by my_adventure().
+
+-- XP between two moments, for the boss fight (boss rewards don't count).
+create or replace function public.fight_xp(p_user uuid, p_from timestamptz, p_to timestamptz)
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(sum(amount), 0)::integer from public.xp_events
+  where user_id = p_user and created_at >= p_from and created_at < p_to and ref not like 'boss:%';
+$$;
+revoke execute on function public.fight_xp(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Where you are on the path. Also notices when you reach the boss and when
+-- you beat it. p_since is midnight today on the person's phone.
+-- state: 'walking', 'tomorrow' (reached the boss, it wakes up tomorrow), 'fight'.
+create or replace function public.my_adventure(p_since timestamptz)
+returns table (state text, steps integer, path integer, hp integer, damage integer, beaten integer, just_won boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  day timestamptz := p_since;
+  a public.adventures;
+  n integer := 0;
+  dmg integer := 0;
+  before integer := 0;
+  won boolean := false;
+  awake integer := 0;
+  full_hp integer := 100;
+  stage timestamptz;
+begin
+  if me is null then
+    raise exception using errcode = 'P0001', message = 'Sign in first.';
+  end if;
+  -- Midnight can be at most a day ago (25 h when the clocks change).
+  if day is null or day > now() or day < now() - interval '25 hours' then
+    raise exception using errcode = 'P0001', message = 'Your phone’s clock looks off. Check its date and time.';
+  end if;
+
+  insert into public.adventures (user_id, stage_from) values (me, day) on conflict (user_id) do nothing;
+  select * into a from public.adventures where user_id = me for update;
+
+  -- A fight that's on: today's XP, or yesterday's if nobody looked since.
+  if a.boss_since is not null and a.boss_since < day - interval '2 hours' then
+    -- 0 on the first day it's awake.
+    awake := greatest(round(extract(epoch from day - a.boss_since) / 86400)::integer - 1, 0);
+    full_hp := greatest(100 - 10 * awake, 50);
+    dmg := public.fight_xp(me, day, 'infinity');
+    if a.boss_since < day - interval '26 hours' then
+      before := public.fight_xp(me, day - interval '1 day', day);
+    end if;
+    if awake > 0 and before >= greatest(100 - 10 * (awake - 1), 50) then
+      stage := day;
+    elsif dmg >= full_hp then
+      stage := now();
+    end if;
+    if stage is not null then
+      won := true;
+      update public.adventures ad
+        set beaten = ad.beaten + 1, boss_since = null,
+            stage_from = stage
+        where ad.user_id = me returning * into a;
+      perform public.award_xp(me, 100, 'Boss beaten', 'boss:' || a.beaten);
+      perform public.add_win(me, 'boss', a.beaten::text, 'boss:' || a.beaten);
+    end if;
+  end if;
+
+  if a.boss_since is null then
+    n := (select count(*) from public.habit_completions c where c.user_id = me and c.created_at >= a.stage_from)
+       + (select count(*) from public.workout_logs w where w.user_id = me and w.created_at >= a.stage_from);
+    if n >= 12 then
+      update public.adventures ad set boss_since = day where ad.user_id = me returning * into a;
+    end if;
+  end if;
+
+  return query select
+    case when a.boss_since is null then 'walking'
+         when a.boss_since < day - interval '2 hours' then 'fight' else 'tomorrow' end,
+    case when a.boss_since is null then n else 12 end, 12, case when a.boss_since is null then 100 else full_hp end,
+    case when a.boss_since < day - interval '2 hours' then least(dmg, full_hp) else 0 end,
+    a.beaten, won;
+end;
+$$;
+revoke execute on function public.my_adventure(timestamptz) from public, anon;
+grant execute on function public.my_adventure(timestamptz) to authenticated;
+
 -- ─────────────────────────────── Badges ────────────────────────────────────
--- Same as before (social migration), plus crew, challenge and community badges.
+-- Same as before (social migration), plus crew, challenge, community and boss badges.
 create or replace function public.badges_of(p_user uuid)
 returns text[]
 language plpgsql
@@ -964,6 +1073,7 @@ declare
   crew_goals integer := (select count(*) from public.xp_events where user_id = p_user and ref like 'crewgoal:%');
   challenge_wins integer := (select count(*) from public.challenges where winner = p_user and status = 'finished');
   community integer := (select count(*) from public.xp_events where user_id = p_user and ref like 'community:%');
+  bosses integer := (select count(*) from public.xp_events where user_id = p_user and ref like 'boss:%');
 begin
   if xp is null then
     return b;
@@ -993,6 +1103,8 @@ begin
   if challenge_wins >= 5 then b := array_append(b, 'challenge_5'); end if;
   if community >= 1 then b := array_append(b, 'community_1'); end if;
   if community >= 4 then b := array_append(b, 'community_4'); end if;
+  if bosses >= 1 then b := array_append(b, 'boss_1'); end if;
+  if bosses >= 10 then b := array_append(b, 'boss_10'); end if;
   if xp >= 1500 then b := array_append(b, 'rank_gold'); end if;
   if xp >= 8000 then b := array_append(b, 'rank_diamond'); end if;
   if xp >= 25000 then b := array_append(b, 'rank_phantom'); end if;

@@ -1,3 +1,4 @@
+import { sinceMidnight, type Adventure } from './path';
 import { File } from 'expo-file-system';
 import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
@@ -403,49 +404,12 @@ export async function logWorkout(
   return data as WorkoutResult;
 }
 
-export async function addGoal(title: string, why: string | undefined, milestones: string[]) {
-  const { data, error } = await supabase
-    .from('goals')
-    .insert({ title, why: why ?? null })
-    .select('id')
-    .single();
-  fail(error);
-  const rows = milestones.map((m, i) => ({ goal_id: data!.id, title: m, position: i }));
-  if (rows.length) fail((await supabase.from('milestones').insert(rows)).error);
-}
-
 export async function updateHabit(id: string, h: { title: string; difficulty: Difficulty; proofPrompt: string | null; icon: string }) {
   const { error } = await supabase
     .from('habits')
     .update({ title: h.title, difficulty: h.difficulty, proof_prompt: h.proofPrompt, icon: h.icon })
     .eq('id', id);
   fail(error);
-}
-
-export async function updateGoal(id: string, title: string) {
-  fail((await supabase.from('goals').update({ title }).eq('id', id)).error);
-}
-
-export async function addMilestones(goalId: string, rows: { title: string; position: number }[]) {
-  if (!rows.length) return;
-  fail((await supabase.from('milestones').insert(rows.map((r) => ({ goal_id: goalId, ...r })))).error);
-}
-
-export async function updateMilestone(id: string, title: string, position: number) {
-  fail((await supabase.from('milestones').update({ title, position }).eq('id', id)).error);
-}
-
-export async function deleteMilestones(ids: string[]) {
-  if (!ids.length) return;
-  fail((await supabase.from('milestones').delete().in('id', ids)).error);
-}
-
-export async function deleteGoal(id: string) {
-  fail((await supabase.from('goals').delete().eq('id', id)).error);
-}
-
-export async function toggleMilestone(id: string) {
-  fail((await supabase.rpc('toggle_milestone', { p_milestone_id: id })).error);
 }
 
 export async function submitWeeklyReview(r: {
@@ -1332,5 +1296,23 @@ export async function communityChallenge(): Promise<CommunityChallenge | null> {
     mine: Number(r.mine),
     completed: !!r.completed,
     endsAt: r.ends_at,
+  };
+}
+
+// ─────────────────────────── The Phantom's path ───────────────────────────
+export async function myAdventure(): Promise<Adventure> {
+  const { data, error } = await supabase.rpc('my_adventure', { p_since: sinceMidnight() });
+  gamesMissing(error);
+  fail(error);
+  const r = ((data ?? []) as { state: Adventure['state']; steps: number; path: number; hp: number; damage: number; beaten: number; just_won: boolean }[])[0];
+  if (!r) throw new ApiError('Couldn’t load your path. Try again.');
+  return {
+    state: r.state,
+    steps: Number(r.steps),
+    path: Number(r.path),
+    hp: Number(r.hp),
+    damage: Number(r.damage),
+    beaten: Number(r.beaten),
+    justWon: !!r.just_won,
   };
 }

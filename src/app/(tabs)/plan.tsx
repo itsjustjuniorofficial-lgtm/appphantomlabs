@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, Header, ProgressBar, Screen, SectionLabel, type IconName } from '../../components/ui';
-import { currentStreak, dayKey } from '../../lib/dates';
+import { Button, Header, Screen, type IconName } from '../../components/ui';
+import { dayKey } from '../../lib/dates';
 import { looksProfile } from '../../lib/looks';
 import { todayName } from '../../lib/muscles';
 import { useStore } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
 
-/** My Plan: a hub that opens Gym, Diet and Looks, plus your habits and goals. */
+/** My Plan: a hub that opens Gym, Diet and Looks. */
 export default function PlanScreen() {
-  const { plan, habits, goals, workouts, checkIn, can } = useStore();
+  const { plan, workouts, checkIn, can } = useStore();
   const today = dayKey();
 
   if (!plan) return null;
@@ -37,7 +37,7 @@ export default function PlanScreen() {
         : plan.diet.proteinTarget
           ? `Protein: ${plan.diet.proteinTarget.split(/[,:]/)[0]}`
           : plan.diet.headline,
-      sub: 'Macros · food list · meals · swaps',
+      sub: 'Macros · food list · meal ideas',
       locked: !can('diet'),
     },
     {
@@ -93,53 +93,8 @@ export default function PlanScreen() {
         ))}
       </View>
 
-      {/* ── Habits & goals (yours) ── */}
-      <SectionLabel right={<Link label="Track" />}>Habits</SectionLabel>
-      <Card style={{ gap: space.md }}>
-        {habits.length === 0 ? <Text style={type.small}>No habits yet. Add your own on the Track tab.</Text> : null}
-        {habits.map((h) => (
-          <View key={h.id} style={styles.listRow}>
-            <Ionicons name={h.icon as IconName} size={18} color={colors.accent} />
-            <Text style={[type.body, { flex: 1 }]}>{h.title}</Text>
-            <Text style={type.small}>{currentStreak(h.completions)}d</Text>
-            <Ionicons
-              name={h.completions.includes(today) ? 'checkmark-circle' : 'ellipse-outline'}
-              size={18}
-              color={h.completions.includes(today) ? colors.success : colors.textFaint}
-            />
-          </View>
-        ))}
-      </Card>
-
-      <SectionLabel right={<Link label="Track" />}>Goals</SectionLabel>
-      <Card style={{ gap: space.lg }}>
-        {goals.length === 0 ? <Text style={type.small}>No goals yet. Set your own on the Track tab.</Text> : null}
-        {goals.map((g) => {
-          const done = g.milestones.filter((m) => m.done).length;
-          return (
-            <View key={g.id} style={{ gap: 8 }}>
-              <View style={styles.listRow}>
-                <Text style={[type.body, { flex: 1 }]}>{g.title}</Text>
-                <Text style={type.small}>
-                  {done}/{g.milestones.length}
-                </Text>
-              </View>
-              <ProgressBar value={g.milestones.length ? done / g.milestones.length : 0} color={g.completedAt ? colors.gold : colors.primary} />
-            </View>
-          );
-        })}
-      </Card>
-
       <Button label="Redo check-in & rebuild plan" variant="ghost" icon="refresh" onPress={() => router.push('/check-in')} />
     </Screen>
-  );
-}
-
-function Link({ label }: { label: string }) {
-  return (
-    <Pressable onPress={() => router.navigate('/')} hitSlop={8}>
-      <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13 }}>{label} →</Text>
-    </Pressable>
   );
 }
 
@@ -173,5 +128,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primarySoft,
   },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

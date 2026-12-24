@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
-import { XP_BY_DIFFICULTY, type Difficulty, type Goal, type Habit } from '../lib/types';
+import { XP_BY_DIFFICULTY, type Difficulty, type Habit } from '../lib/types';
 import { Button, Chip } from './ui';
 
 function confirmDelete(title: string, onYes: () => void) {
@@ -105,95 +105,6 @@ export function HabitEditor({ habit, onClose }: { habit: Habit; onClose: () => v
 }
 
 /** Hold a goal on the Track tab to open this. */
-export function GoalEditor({ goal, onClose }: { goal: Goal; onClose: () => void }) {
-  const { editGoal, removeGoal } = useStore();
-  const [title, setTitle] = useState(goal.title);
-  const [steps, setSteps] = useState(goal.milestones.map((m) => ({ id: m.id as string | undefined, title: m.title, done: m.done, key: m.id })));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(fn: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await fn();
-      onClose();
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
-  }
-
-  const valid = title.trim() && steps.some((s) => s.title.trim());
-
-  return (
-    <Sheet title="Edit goal" onClose={onClose}>
-      <TextInput
-        value={title}
-        onChangeText={setTitle}
-        style={styles.input}
-        maxLength={80}
-        placeholder="Goal"
-        placeholderTextColor={colors.textFaint}
-        accessibilityLabel="Goal name"
-      />
-      <Text style={type.label}>Milestones</Text>
-      {steps.map((s, i) => (
-        <View key={s.key} style={styles.stepRow}>
-          <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={s.done ? colors.success : colors.textFaint} />
-          <TextInput
-            value={s.title}
-            onChangeText={(t) => setSteps((all) => all.map((x, j) => (j === i ? { ...x, title: t } : x)))}
-            style={[styles.input, { flex: 1, paddingVertical: 10 }]}
-            maxLength={80}
-            placeholder="Milestone"
-            placeholderTextColor={colors.textFaint}
-            accessibilityLabel={`Milestone ${i + 1}`}
-          />
-          <Pressable
-            onPress={() => setSteps((all) => all.filter((_, j) => j !== i))}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove milestone ${i + 1}`}
-          >
-            <Ionicons name="remove-circle-outline" size={22} color={colors.textMuted} />
-          </Pressable>
-        </View>
-      ))}
-      {steps.length < 8 ? (
-        <Pressable
-          onPress={() => setSteps((all) => [...all, { id: undefined, title: '', done: false, key: `new-${Date.now()}` }])}
-          style={styles.addStep}
-          accessibilityRole="button"
-        >
-          <Ionicons name="add" size={18} color={colors.accent} />
-          <Text style={{ color: colors.accent, fontWeight: '600' }}>Add milestone</Text>
-        </Pressable>
-      ) : null}
-      {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
-      {busy ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <>
-          <Button
-            label="Save changes"
-            disabled={!valid}
-            onPress={() => run(() => editGoal(goal.id, { title, milestones: steps.map(({ id, title: t }) => ({ id, title: t })) }))}
-          />
-          <Pressable
-            onPress={() => confirmDelete(`Delete goal “${goal.title}”?`, () => run(() => removeGoal(goal.id)))}
-            style={styles.delete}
-            accessibilityRole="button"
-          >
-            <Ionicons name="trash-outline" size={16} color={colors.danger} />
-            <Text style={{ color: colors.danger, fontWeight: '600' }}>Delete goal</Text>
-          </Pressable>
-        </>
-      )}
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   sheet: {

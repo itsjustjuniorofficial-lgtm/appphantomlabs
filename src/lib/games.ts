@@ -1,3 +1,4 @@
+import { bossAt } from './path';
 import { badgeFor } from './badges';
 import type { IconName } from '../components/ui';
 import { RANKS } from './ranks';
@@ -55,6 +56,10 @@ export function winText(kind: string, key: string): { text: string; icon: IconNa
       return { text: `won a 7-day ${challengeKind(key).short} challenge`, icon: 'flash', color: colors.flame, emoji: '⚔️' };
     case 'crew_goal':
       return { text: `led ${key || 'their crew'} to its weekly goal`, icon: 'people', color: colors.sleep, emoji: '👥' };
+    case 'boss': {
+      const boss = bossAt((Number(key) || 1) - 1);
+      return { text: `beat ${boss.name}`, icon: 'skull-outline', color: boss.color, emoji: '💀' };
+    }
     default:
       return { text: 'had a win', icon: 'sparkles', color: colors.accent, emoji: '✨' };
   }

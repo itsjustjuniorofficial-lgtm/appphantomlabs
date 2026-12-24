@@ -98,7 +98,8 @@ const aiCalls = [];
   const body = () => p.locator('body').innerText();
   await shot('50-track');
   log('streak flame:', await p.getByLabel(/^0 day streak/).count() > 0);
-  log('tip card:', await has(/Today’s secret ·/));
+  log('no secret, no goals tab:', !(await has(/Today’s secret/)), await p.getByText('Goals', { exact: true }).count() === 0);
+  log('xp ring:', await p.getByLabel(/^\d[\d,]* XP, .* to /).count() === 1);
   // Add two habits, finish both → perfect day celebration.
   for (const h of ['Read 10 pages', 'Stretch 5 min']) {
     await p.getByText('Add habit', { exact: true }).first().click(); await p.waitForTimeout(400);
@@ -163,6 +164,7 @@ const aiCalls = [];
   await p.getByRole('tab', { name: 'My Plan' }).click(); await p.waitForTimeout(1200);
   await shot('57-plan');
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(500);
   log('daily reminder row:', await has('Daily reminder'));
   await full('58-profile');
   await p.getByRole('tab', { name: 'Ranks' }).click(); await p.waitForTimeout(1500);

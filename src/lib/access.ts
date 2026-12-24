@@ -43,7 +43,7 @@ export const PLANS: Plan[] = [
     name: 'Free',
     price: 0,
     blurb: 'The basics, forever.',
-    perks: ['Habits, goals and your streak', 'Your gym routine and muscle ranks', 'Badges'],
+    perks: ['Habits, boss fights and your streak', 'Your gym routine and muscle ranks', 'Badges'],
   },
   {
     key: 'basic',

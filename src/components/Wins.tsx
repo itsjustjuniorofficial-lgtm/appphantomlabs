@@ -53,7 +53,7 @@ export function CommunityGoalCard({ cc, compact, onPress }: { cc: api.CommunityC
   );
 }
 
-/** The wins feed: rank-ups, badges, finished goals and challenge wins from everyone. */
+/** The wins feed: rank-ups, badges, boss and challenge wins from everyone. */
 export function WinsFeed() {
   const { user } = useStore();
   const me = user?.id ?? '';
@@ -130,14 +130,14 @@ export function WinsFeed() {
           <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
             <Text style={{ fontSize: 36 }}>🏆</Text>
             <Text style={[type.heading, { textAlign: 'center' }]}>No wins yet this week</Text>
-            <Text style={[type.small, { textAlign: 'center' }]}>Rank up, earn a badge or finish a goal and it shows up here for everyone to hype.</Text>
+            <Text style={[type.small, { textAlign: 'center' }]}>Rank up, earn a badge or beat a boss and it shows up here for everyone to hype.</Text>
           </View>
         )
       }
       ListFooterComponent={
         wins.length ? (
           <Text style={[type.small, { fontSize: 12, textAlign: 'center', marginTop: space.md }]}>
-            Your wins post here by themselves. Goal names stay private. Turn it off on the You tab.
+            Your wins post here by themselves. Turn it off on the You tab.
           </Text>
         ) : undefined
       }
@@ -222,7 +222,7 @@ export function ShareWinsToggle() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text style={type.body}>Share my wins</Text>
-          <Text style={[type.small, { fontSize: 12 }]}>Rank-ups, badges and finished goals in Community. Goal names stay private. Off also hides old ones.</Text>
+          <Text style={[type.small, { fontSize: 12 }]}>Rank-ups, badges and boss wins in Community. Off also hides old ones.</Text>
         </View>
         <Switch
           value={share}

@@ -7,11 +7,13 @@ import { rankFor, type Rank } from '../lib/ranks';
 import { useStore } from '../lib/store';
 import { colors, gradients, radius, space, type } from '../lib/theme';
 import { XP_PERFECT_DAY } from '../lib/types';
+import { BOSS_REWARD, bossAt, onBossBeaten } from '../lib/path';
+import { BossArt } from './PathArt';
 import { RankIcon } from './RankIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, GradientCard } from './ui';
 
-type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge }) & {
+type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge } | { kind: 'boss'; beaten: number }) & {
   /** Badges unlocked at the same moment, shown on the same card. */
   also?: Badge[];
 };
@@ -58,6 +60,9 @@ export function Celebrations() {
     }
   }
 
+  // The path on Track says when a boss goes down.
+  useEffect(() => onBossBeaten((beaten) => setQueue((q) => [...q, { kind: 'boss', beaten }])), []);
+
   useEffect(() => {
     if (win) bigWinFeel();
   }, [win]);
@@ -78,6 +83,15 @@ export function Celebrations() {
                 <Text style={styles.kicker}>New rank</Text>
                 <Text style={styles.big}>{win.rank.name}</Text>
                 <Text style={styles.body}>You earned this one. Keep stacking days.</Text>
+              </>
+            ) : win.kind === 'boss' ? (
+              <>
+                <View>
+                  <BossArt boss={bossAt(win.beaten - 1)} size={104} awake={false} />
+                </View>
+                <Text style={styles.kicker}>Boss beaten · +{BOSS_REWARD} XP</Text>
+                <Text style={styles.big}>You beat {bossAt(win.beaten - 1).name}!</Text>
+                <Text style={styles.body}>A new path is open. Next up: {bossAt(win.beaten).name}.</Text>
               </>
             ) : win.kind === 'badge' ? (
               <>

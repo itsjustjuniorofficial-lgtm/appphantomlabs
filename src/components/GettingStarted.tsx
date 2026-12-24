@@ -15,6 +15,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   const [friends, setFriends] = useState(0);
   const [posted, setPosted] = useState(false);
   const [coached, setCoached] = useState(false);
+  const [open, setOpen] = useState(false);
   const me = user?.id;
 
   useFocusEffect(
@@ -45,6 +46,8 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   });
   if (list.finished) return null;
 
+  const next = list.steps.find((s) => !s.done);
+
   function go(s: ChecklistStep) {
     if (s.id === 'habit') onAddHabit();
     else if (s.path !== '/') router.push(s.path);
@@ -53,12 +56,21 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   return (
     <Card style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.heading}>Getting started</Text>
-          <Text style={type.small}>
-            {list.done} of {list.total} done
-          </Text>
-        </View>
+        <Pressable
+          onPress={() => setOpen((o) => !o)}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+          accessibilityRole="button"
+          accessibilityLabel="Getting started, see all steps"
+          aria-expanded={open}
+        >
+          <View>
+            <Text style={type.heading}>Getting started</Text>
+            <Text style={type.small}>
+              {list.done} of {list.total} done
+            </Text>
+          </View>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textFaint} />
+        </Pressable>
         <Pressable
           onPress={() => {
             setHidden(true);
@@ -72,7 +84,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
         </Pressable>
       </View>
       <ProgressBar value={list.done / list.total} />
-      {list.steps.map((s) => (
+      {(open ? list.steps : next ? [next] : []).map((s) => (
         <Pressable
           key={s.id}
           onPress={() => !s.done && go(s)}
@@ -87,7 +99,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
         </Pressable>
       ))}
       {!list.steps.find((s) => s.id === 'check')?.done && habits.length ? (
-        <Text style={[type.small, { fontSize: 12 }]}>Tap a habit below when you’ve done it.</Text>
+        <Text style={[type.small, { fontSize: 12 }]}>Tap a habit above when you’ve done it.</Text>
       ) : null}
     </Card>
   );

@@ -126,6 +126,8 @@ const BADGES: { key: string; title: string; how: string }[] = [
   { key: 'challenge_5', title: 'On a Roll', how: 'Win 5 friend challenges' },
   { key: 'community_1', title: 'Team Player', how: 'Help the community hit its weekly goal' },
   { key: 'community_4', title: 'Pillar', how: 'Help hit 4 community goals' },
+  { key: 'boss_1', title: 'Boss Slayer', how: 'Beat your first boss' },
+  { key: 'boss_10', title: 'Final Form', how: 'Beat 10 bosses' },
   { key: 'rank_gold', title: 'Golden', how: 'Reach Gold rank' },
   { key: 'rank_diamond', title: 'Diamond Hands', how: 'Reach Diamond rank' },
   { key: 'rank_phantom', title: 'Phantom', how: 'Reach Phantom rank' },

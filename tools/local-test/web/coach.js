@@ -122,25 +122,7 @@ const log = (...a) => console.log(...a);
   await p.getByText('Save changes', { exact: true }).click(); await p.waitForTimeout(2000);
   log('habit renamed + now hard (+35):', await p.getByText('Read 15 pages', { exact: true }).count() > 0, await p.getByText('+35').count() >= 1);
 
-  // Goals
-  await p.getByText('Goals', { exact: true }).first().click(); await p.waitForTimeout(600);
-  log('goals empty state:', await p.getByText('Set your own goals').count() > 0);
-  await tap('Bench 135 lb');
-  await p.locator('textarea').last().fill('Bench 95\nBench 115\nBench 135');
-  await p.getByText('Add goal', { exact: true }).click(); await p.waitForTimeout(2000);
-  await hold(p.getByText('Bench 135 lb', { exact: true }));
-  log('goal editor opened:', await p.getByText('Edit goal', { exact: true }).count() > 0);
-  await p.getByRole('textbox', { name: 'Milestone 2', exact: true }).fill('Bench 115 for 3 reps');
-  await p.getByRole('button', { name: 'Remove milestone 1', exact: true }).click();
-  await p.getByText('Add milestone', { exact: true }).click();
-  await p.getByRole('textbox', { name: 'Milestone 3', exact: true }).fill('Bench 145');
-  await shot('06-edit-goal');
-  await p.getByText('Save changes', { exact: true }).click(); await p.waitForTimeout(2500);
-  log('milestones now:', JSON.stringify(await p.locator('text=/^Bench (95|115 for 3 reps|135|145)$/').allTextContents()));
-  await shot('07-goal-after-edit');
-
   // Delete a habit from the editor
-  await p.getByText('Habits', { exact: true }).first().click(); await p.waitForTimeout(500);
   await hold(p.getByText('Read 15 pages', { exact: true }));
   await p.getByText('Delete habit', { exact: true }).click(); await p.waitForTimeout(2000);
   log('habit deleted:', (await p.getByText('Read 15 pages', { exact: true }).count()) === 0);
@@ -167,6 +149,7 @@ const log = (...a) => console.log(...a);
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
   // Profile shows answers
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1000);
+  await p.getByRole('button', { name: 'Your check-in', exact: true }).click(); await p.waitForTimeout(500);
   const prof = await p.locator('body').innerText();
   log('profile shows answers:', /Current workouts/.test(prof) && /bench, curls and some treadmill/.test(prof));
 

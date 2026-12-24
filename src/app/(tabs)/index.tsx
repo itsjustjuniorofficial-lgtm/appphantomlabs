@@ -6,45 +6,36 @@ import {
   Button,
   Card,
   Chip,
-  GradientCard,
-  Header,
-  ProgressBar,
   RankBadge,
   Screen,
-  SectionLabel,
-  Segmented,
   StreakFlame,
   type IconName,
 } from '../../components/ui';
-import { GoalEditor, HabitEditor } from '../../components/EditSheets';
-import { FriendsToday } from '../../components/FriendsToday';
+import { HabitEditor } from '../../components/EditSheets';
+import { FriendsToday, NudgeBanner } from '../../components/FriendsToday';
+import { PhantomPath } from '../../components/PhantomPath';
 import { ThisWeek } from '../../components/ThisWeek';
+import { XpRing } from '../../components/XpRing';
 import { GettingStarted } from '../../components/GettingStarted';
 import { InviteWelcome } from '../../components/Invite';
 import { PlanBanner } from '../../components/Locked';
-import { GOAL_IDEAS, HABIT_IDEAS, suggestProof } from '../../lib/coach';
-import { tipOfTheDay } from '../../lib/coachTalk';
+import { HABIT_IDEAS, suggestProof } from '../../lib/coach';
 import { addDays, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
 import { tapFeel, winFeel } from '../../lib/feel';
 import { takeProofPhoto } from '../../lib/photos';
-import { nextRank, rankProgress } from '../../lib/ranks';
 import { activeDays, errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
-import { colors, gradients, radius, soft, space, type } from '../../lib/theme';
+import { colors, radius, soft, space, type } from '../../lib/theme';
 import {
   XP_BY_DIFFICULTY,
-  XP_GOAL_COMPLETE,
-  XP_MILESTONE,
   XP_WEEKLY_REVIEW,
   type Difficulty,
-  type Goal,
   type Habit,
 } from '../../lib/types';
 import { reviewIsDue } from '../../lib/weekly';
 
-/** Habits & goals tracker: the screen people open every day. */
+/** Your XP, your path to the next boss and your habits: the screen people open every day. */
 export default function Track() {
-  const { user, habits, goals, totalXp, xpLog, weeklyReviews, workouts, quest, streak: myStreak } = useStore();
-  const [tab, setTab] = useState<'habits' | 'goals'>('habits');
+  const { user, habits, totalXp, xpLog, weeklyReviews, workouts, quest, streak: myStreak } = useStore();
   const [toast, setToast] = useState<Toast | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -55,52 +46,45 @@ export default function Track() {
   }, [toast]);
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
-  const next = nextRank(totalXp);
   const streak = myStreak.days;
   const activeToday = activeDays({ habits, workouts, quest }).includes(today);
   // A freeze covered yesterday (or the day before, if today isn't done yet).
   const savedBy = myStreak.frozen.find((d) => d >= dayKey(addDays(new Date(), -2)));
-  const tip = tipOfTheDay();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
-        <Header
-          eyebrow={greeting()}
-          title={user?.name.split(' ')[0] ?? 'Welcome'}
-          right={
+        <View style={styles.top}>
+          <View style={{ flex: 1, gap: space.lg }}>
+            <View>
+              <Text style={type.label}>{greeting()}</Text>
+              <Text style={[type.display, { marginTop: 4 }]} numberOfLines={1}>
+                {user?.name.split(' ')[0] ?? 'Welcome'}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: space.xl }}>
+              <View>
+                <Text style={styles.big}>+{xpSince(xpLog, startOfDay())}</Text>
+                <Text style={type.small}>XP today</Text>
+              </View>
+              <View>
+                <Text style={styles.big}>
+                  {doneToday}/{habits.length}
+                </Text>
+                <Text style={type.small}>habits</Text>
+              </View>
+            </View>
+          </View>
+          <View style={{ alignItems: 'center', gap: space.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <StreakFlame days={streak} activeToday={activeToday} />
               <RankBadge xp={totalXp} />
             </View>
-          }
-        />
+            <XpRing xp={totalXp} />
+          </View>
+        </View>
 
         <PlanBanner />
-
-        <GradientCard colors={gradients.hero}>
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.heroLabel}>Today</Text>
-              <Text style={styles.bigNumber}>
-                +{xpSince(xpLog, startOfDay())} <Text style={styles.unit}>XP</Text>
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.heroLabel}>Habits done</Text>
-              <Text style={styles.bigNumber}>
-                {doneToday}
-                <Text style={styles.unit}>/{habits.length}</Text>
-              </Text>
-            </View>
-          </View>
-          <ProgressBar value={rankProgress(totalXp)} color="#fff" trackColor="rgba(255,255,255,0.25)" />
-          <Text style={styles.heroSmall}>
-            {next
-              ? `${totalXp.toLocaleString()} XP · ${(next.minXp - totalXp).toLocaleString()} to ${next.name}`
-              : `${totalXp.toLocaleString()} XP · Max rank`}
-          </Text>
-        </GradientCard>
 
         {!activeToday && streak > 0 ? (
           <View style={styles.nudge}>
@@ -124,31 +108,6 @@ export default function Track() {
           </View>
         ) : null}
 
-        <InviteWelcome />
-
-        <GettingStarted
-          onAddHabit={() => {
-            setTab('habits');
-            setAdding(true);
-          }}
-        />
-
-        <FriendsToday />
-
-        <ThisWeek />
-
-        <Pressable onPress={() => router.push('/coach')} style={styles.tip} accessibilityRole="button" accessibilityLabel="Today’s secret. Ask the coach for more">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Ionicons name="bulb" size={16} color={colors.gold} />
-            <Text style={[type.label, { color: colors.gold }]}>Today’s secret · {tip.topic}</Text>
-          </View>
-          <Text style={type.body}>{tip.text}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {tip.source ? <Text style={[type.small, { flex: 1, fontSize: 11, color: colors.textFaint }]}>{tip.source}</Text> : <View style={{ flex: 1 }} />}
-            <Text style={[type.small, { color: colors.accent, fontWeight: '700' }]}>Ask the coach ›</Text>
-          </View>
-        </Pressable>
-
         {reviewIsDue(weeklyReviews, new Date(), user?.joined) ? (
           <Pressable onPress={() => router.push('/weekly-review')} style={styles.reviewCard}>
             <Ionicons name="calendar-outline" size={22} color={colors.accent} />
@@ -160,16 +119,19 @@ export default function Track() {
           </Pressable>
         ) : null}
 
-        <Segmented
-          options={[
-            { value: 'habits', label: 'Habits' },
-            { value: 'goals', label: 'Goals' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        <InviteWelcome />
 
-        {tab === 'habits' ? <HabitList habits={habits} setToast={setToast} adding={adding} setAdding={setAdding} /> : <GoalList goals={goals} setToast={setToast} />}
+        <NudgeBanner />
+
+        {/* Right above the habits, so you see your ghost move when you tap one. */}
+        <PhantomPath />
+        <HabitList habits={habits} setToast={setToast} adding={adding} setAdding={setAdding} />
+
+        <GettingStarted onAddHabit={() => setAdding(true)} />
+
+        <FriendsToday />
+
+        <ThisWeek />
       </Screen>
       {toast ? (
         <View
@@ -373,132 +335,9 @@ function HabitList({
   );
 }
 
-function GoalList({ goals, setToast }: { goals: Goal[]; setToast: (t: Toast) => void }) {
-  const { toggleMilestone, addGoal } = useStore();
-  const [editing, setEditing] = useState<Goal | null>(null);
-  const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState('');
-  const [steps, setSteps] = useState('');
-
-  const active = goals.filter((g) => !g.completedAt);
-  const done = goals.filter((g) => g.completedAt);
-
-  const renderGoal = (g: Goal) => {
-    const complete = g.milestones.filter((m) => m.done).length;
-    return (
-      <Card key={g.id} style={{ gap: space.md }}>
-        <Pressable onLongPress={() => setEditing(g)} delayLongPress={350}>
-          <View style={styles.row}>
-            <Text style={[type.heading, { flex: 1 }]}>{g.title}</Text>
-            {g.completedAt ? <Ionicons name="trophy" size={18} color={colors.gold} /> : null}
-          </View>
-          <Text style={[type.small, { marginTop: 4 }]}>
-            {complete}/{g.milestones.length} milestones · +{XP_MILESTONE} each · +{XP_GOAL_COMPLETE} to finish
-          </Text>
-        </Pressable>
-        <ProgressBar
-          value={g.milestones.length ? complete / g.milestones.length : 0}
-          color={g.completedAt ? colors.gold : colors.primary}
-        />
-        {g.milestones.map((m) => (
-          <Pressable key={m.id} onPress={() => toggleMilestone(g.id, m.id).catch(fail)} style={styles.milestone}>
-            <Ionicons name={m.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={m.done ? colors.success : colors.textFaint} />
-            <Text style={[type.body, { flex: 1 }, m.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>
-              {m.title}
-            </Text>
-          </Pressable>
-        ))}
-      </Card>
-    );
-  };
-
-  return (
-    <View style={{ gap: space.md }}>
-      {active.length === 0 && !adding ? (
-        <Card style={{ gap: space.md }}>
-          <Text style={type.heading}>Set your own goals</Text>
-          <Text style={type.small}>
-            A goal is something bigger, broken into milestones. +{XP_MILESTONE} XP per milestone (up to 3 a day), and +{XP_GOAL_COMPLETE} for finishing a goal you’ve worked on for at least 2 days. Tap an idea to fill it in.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {GOAL_IDEAS.map((idea) => (
-              <Chip
-                key={idea}
-                label={idea}
-                onPress={() => {
-                  setTitle(idea);
-                  setAdding(true);
-                }}
-              />
-            ))}
-          </View>
-        </Card>
-      ) : null}
-      {active.map(renderGoal)}
-
-      {adding ? (
-        <Card style={{ gap: space.md }}>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="Goal, e.g. Run a 5K"
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
-            autoFocus
-            maxLength={80}
-          />
-          <TextInput
-            value={steps}
-            onChangeText={setSteps}
-            placeholder={'Milestones, one per line\nRun 1 mile without stopping\nRun 3K\nRun 5K'}
-            placeholderTextColor={colors.textFaint}
-            style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
-            multiline
-          />
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Button label="Cancel" variant="ghost" onPress={() => setAdding(false)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label="Add goal"
-                disabled={!title.trim() || !steps.trim()}
-                onPress={() => {
-                  addGoal(title, steps.split('\n')).catch(fail);
-                  setTitle('');
-                  setSteps('');
-                  setAdding(false);
-                }}
-              />
-            </View>
-          </View>
-        </Card>
-      ) : (
-        <Button label="New goal" variant="ghost" icon="add" onPress={() => setAdding(true)} />
-      )}
-
-      {active.length + done.length > 0 ? (
-        <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>Tap a milestone to check it off · hold a goal to edit or delete</Text>
-      ) : null}
-      {editing ? <GoalEditor goal={editing} onClose={() => setEditing(null)} /> : null}
-
-      {done.length > 0 ? (
-        <>
-          <SectionLabel>Completed</SectionLabel>
-          {done.map(renderGoal)}
-        </>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bigNumber: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 2 },
-  unit: { color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '600' },
-  heroLabel: { ...type.label, color: 'rgba(255,255,255,0.8)' },
-  heroSmall: { ...type.small, color: 'rgba(255,255,255,0.88)' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  big: { color: colors.text, fontSize: 26, fontWeight: '800' },
   nudge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -509,14 +348,6 @@ const styles = StyleSheet.create({
     borderColor: soft(colors.flame, 0.5),
     backgroundColor: soft(colors.flame, 0.1),
   },
-  tip: {
-    gap: space.sm,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: soft(colors.gold, 0.35),
-    backgroundColor: soft(colors.gold, 0.07),
-  },
   habit: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -525,7 +356,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
-    padding: space.lg,
+    paddingVertical: 11,
+    paddingHorizontal: space.md,
   },
   habitDone: { borderColor: 'rgba(61, 220, 151, 0.35)' },
   habitIcon: {
@@ -585,7 +417,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: space.sm,
   },
-  milestone: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 2 },
   input: {
     backgroundColor: colors.surfaceRaised,
     borderWidth: 1,

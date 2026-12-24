@@ -1,8 +1,6 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export const XP_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 35 };
-export const XP_MILESTONE = 50;
-export const XP_GOAL_COMPLETE = 200;
 export const XP_PERFECT_DAY = 25;
 export const XP_WEEKLY_REVIEW = 50;
 
