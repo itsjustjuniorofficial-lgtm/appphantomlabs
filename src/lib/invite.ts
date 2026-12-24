@@ -30,7 +30,11 @@ export function inviteMessage(username: string, routePath: string) {
 
 /** Opens the share sheet, or copies the link on the web. Says which happened. */
 export async function shareInvite(username: string, routePath: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
-  const message = inviteMessage(username, routePath);
+  return shareText(inviteMessage(username, routePath));
+}
+
+/** Opens the share sheet with any text, or copies it on the web. */
+export async function shareText(message: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   if (Platform.OS === 'web') {
     const nav = globalThis.navigator as Navigator | undefined;
     if (nav?.share) {

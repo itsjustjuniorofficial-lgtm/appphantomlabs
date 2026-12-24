@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16 (Gym and Diet pages trimmed). Update this file at the end of every session:
+_Last updated: 2026-12-24 (community games). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,40 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Community games** (`20261225000000_community_games.sql`, README step 14; owner asked 2026-12-24)
+- **The owner has to run the SQL file** (step 14, after step 13) and
+  redeploy `mcp` (it now leaves crew chats out of `read_community`). Until
+  then Wins and Crew say "run the SQL" and Track's This week card stays hidden.
+- The owner picked all four: crews, wins feed, friend challenges, community
+  challenge. They want the app "worth $29.99": treated as a quality bar. **No
+  price was changed**; that needs its own decision.
+- Community tab is now Chat / Wins / Crew (`?tab=crew` opens one directly).
+  `components/ChatRoom.tsx` is the chat, shared by the public room and
+  `/crew-chat`. Crew messages are rows in `messages` with `crew_id`, so the
+  filter, slow mode, reports, moderators, bans and blocks all apply. **Any new
+  query on `messages` for the public room must filter `crew_id is null`.**
+- Crews: up to 8; under-18 or 18+, never mixed. Turning 18 takes someone out
+  of an under-18 crew (`in_crew` closes the chat at once, `my_crew` removes
+  them). The join code isn't readable from the table, only through `my_crew`.
+  The +50 XP bonus needs 3 members (`CREW_MIN`).
+- Wins are recorded by a trigger on `xp_events` (`xp_events_wins`); goal
+  titles are never stored. Sharing off hides old wins too. What people already
+  had when the SQL ran was recorded as hidden, so the feed starts empty.
+- Friend challenges (`/challenges`): most XP, workouts or active days. The
+  third was offered as "longest streak"; active days in the 7 days is fairer
+  because an old streak would win on day one. Blocking ends a challenge.
+- Community challenge: type rotates weekly, target = people active in the
+  last 14 days (at least 3) × 3 workouts, 20 habits or 4 active days.
+- Bonuses are paid when someone opens the page; last week is settled on the
+  next visit too.
+- Track: `components/ThisWeek.tsx`, one line per live challenge.
+- If prizes come back: two friends could trade challenge wins (+100 XP each
+  time), so review that XP, or leave it out of the prize boards.
+- Not tested: live updates in crew chat on the real Supabase (there's no
+  realtime server in the test kit). If they don't arrive, messages still show
+  when the page is reopened.
+- Tests: `db/test12-games.sql`, `unit/games.test.ts`, web `games.js`.
 
 **Diet page trimmed** (no SQL; owner asked 2026-12-16)
 - Removed from `src/app/diet.tsx`: "Why these numbers" (`macros.why`), "How
@@ -178,7 +212,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
     AI coach has always used the offline replies, and the face check shows
     "isn't available". To turn it on: run `coach_ai.sql` (README step 7,
     safe to run again), add `ANTHROPIC_API_KEY` in Supabase secrets, deploy
-    `coach` (README step 14). The owner is under 18, so a parent has to
+    `coach` (README step 15). The owner is under 18, so a parent has to
     open the Anthropic Console account and paste the key into Supabase.
 - The workout "why swimming" note now says to swap a cardio day for laps
   (a pool doesn't force a swim session over their picked cardio).
@@ -289,7 +323,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 **Social round** (`20261219000000_social.sql`)
 - Friends with a friends leaderboard.
 - Weekly streak freeze.
-- 22 badges.
+- 22 badges (28 since community games).
 - Private progress photos with a before/after slider (physique 18+ only).
 - Shareable weekly recap card.
 

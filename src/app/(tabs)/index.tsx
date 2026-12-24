@@ -18,6 +18,7 @@ import {
 } from '../../components/ui';
 import { GoalEditor, HabitEditor } from '../../components/EditSheets';
 import { FriendsToday } from '../../components/FriendsToday';
+import { ThisWeek } from '../../components/ThisWeek';
 import { GettingStarted } from '../../components/GettingStarted';
 import { InviteWelcome } from '../../components/Invite';
 import { PlanBanner } from '../../components/Locked';
@@ -133,6 +134,8 @@ export default function Track() {
         />
 
         <FriendsToday />
+
+        <ThisWeek />
 
         <Pressable onPress={() => router.push('/coach')} style={styles.tip} accessibilityRole="button" accessibilityLabel="Today’s secret. Ask the coach for more">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

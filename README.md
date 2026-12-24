@@ -77,7 +77,19 @@ Also:
 - **Safety**: block anyone (tap their message, or their profile; You →
   Blocked people to undo), moderators (see [Moderators](#moderators)), and a
   privacy policy page (`/legal/privacy`, linked on sign-in and the You tab).
-- **Badges**: 22 to unlock (7-day streak, first quest, 100 workouts, Gold
+- **Crews** (Community → Crew): teams of up to 8 with a private chat, a
+  weekly goal (300 XP per member; with 3 or more people everyone gets +50 XP)
+  and a crew leaderboard. Join with a 6-character code or from the open list.
+  A crew is under-18 or 18+, never mixed; turning 18 takes you out of an
+  under-18 crew. Someone a leader removes can't rejoin.
+- **Wins** (Community → Wins): new ranks, badges, finished goals and won
+  challenges are posted for you, and people react. Goal names are never
+  shown. You tab → **Share my wins** turns it off.
+- **Friend challenges** (Friends → ⚡): 7 days, most XP, workouts or active
+  days. Winner +100 XP, draw +40 each, up to 3 at a time.
+- **Community challenge**: one shared goal a week, sized to how many people
+  are active. Everyone who helps gets +50 XP when it's reached.
+- **Badges**: 28 to unlock (7-day streak, first quest, 100 workouts, Gold
   rank…), worked out by the server so they can't be faked. Shown on your
   profile and on other people's.
 - **Progress photos** (You → Progress): a private timeline with a
@@ -107,7 +119,8 @@ XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
 (first 3 a day), goal complete 200 (goals at least 2 days old), weekly
 check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
 5 new a week, 8 milestones each. Logged workout 35 (one a day, photo needed).
-Weekly quest 105 (photo needed).
+Weekly quest 105 (photo needed). Crew goal 50, community challenge 50,
+friend challenge won 100 (draw 40).
 The 10 ranks (Iron, Bronze, Silver, Gold, Platinum, Emerald, Diamond, Master,
 Grandmaster, Phantom) and their thresholds are in `src/lib/ranks.ts`; each has
 its own badge (`src/components/RankIcon.tsx`).
@@ -202,7 +215,13 @@ in the app or share it.
    joins with a friend's link and taps **Add friend**, they're friends right
    away, and a new account gets +50 XP for both (up to 10 friends per
    person). Until it's run, the invite card says so.
-14. **AI coach** (optional; without it the coach answers from its library):
+14. New query again: paste `supabase/migrations/20261225000000_community_games.sql`
+   and click **Run** (after step 13). It turns on crews, the wins feed,
+   friend challenges and the weekly community challenge. Until it's run,
+   those pages say so, and Community chat works as before. If you use the
+   Claude & ChatGPT connector, also redeploy the `mcp` function, so it leaves
+   crew chats out when it reads Community.
+15. **AI coach** (optional; without it the coach answers from its library):
    1. Get an Anthropic API key at console.anthropic.com (**API Keys**). Keep
       it secret: never put it in the app, the website or a chat.
    2. Supabase dashboard → **Edge Functions** → **Secrets**: add
@@ -217,12 +236,12 @@ in the app or share it.
    about 50 cents a day for someone who uses all 20. `COACH_MODEL=claude-haiku-5-5`
    is far cheaper (a few hundredths of a cent per message) but less sharp.
    Set a monthly spend limit in the Anthropic console either way.
-15. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+16. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
-16. **Claude & ChatGPT connector** (optional): see
+17. **Claude & ChatGPT connector** (optional): see
    [Connect to Claude or ChatGPT](#connect-to-claude-or-chatgpt).
 
 ### Moderators

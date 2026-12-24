@@ -67,9 +67,9 @@ export const TOUR_STEPS: TourStep[] = [
     target: 3,
     path: '/community',
     icon: 'people',
-    title: 'Community: the group chat',
+    title: 'Community: chat, wins and crews',
     lines: [
-      'Share wins, ask questions and hype each other up.',
+      'Chat with everyone, hype up wins, or team up in a crew.',
       'Keep it respectful. Press and hold a message to report it.',
     ],
     needs: 'community',

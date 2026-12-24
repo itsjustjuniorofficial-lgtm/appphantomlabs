@@ -6,6 +6,7 @@ import { BadgeGrid } from '../../components/Badges';
 import { LockBadge } from '../../components/Locked';
 import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/access';
 import { InviteButton } from '../../components/Invite';
+import { ShareWinsToggle } from '../../components/Wins';
 import { Linkified } from '../../components/Linkified';
 import { RankIcon } from '../../components/RankIcon';
 import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, SectionLabel, Stat, type IconName } from '../../components/ui';
@@ -308,6 +309,7 @@ export default function Profile() {
             ))}
           </View>
         ) : null}
+        <ShareWinsToggle />
         <Button label="Do a check-in now" variant="ghost" icon="calendar-outline" onPress={() => router.push('/weekly-review')} />
       </Card>
 

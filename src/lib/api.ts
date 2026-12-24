@@ -536,21 +536,53 @@ function toMessage(r: MessageRow, me: string): ChatMessage {
   };
 }
 
-export async function loadMessages(me: string): Promise<ChatMessage[]> {
-  const { data, error } = await withMessageColumns((columns) =>
-    supabase.from('messages').select(columns).order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>()
+// Crew chats share the messages table (crew_id set). The public room only
+// shows messages without a crew. Before the community games SQL is run there's
+// no crew_id column, so the public room loads everything (all public anyway).
+let crewColumn = true;
+
+async function inRoom<T extends { error: { message: string } | null }>(crewId: string | null, query: (useCrew: boolean) => PromiseLike<T>): Promise<T> {
+  if (!crewColumn && !crewId) return query(false);
+  const res = await query(true);
+  if (res.error && /crew_id/.test(res.error.message) && !crewId) {
+    crewColumn = false;
+    return query(false);
+  }
+  if (res.error && crewId) gamesMissing(res.error);
+  return res;
+}
+
+/** The latest 100 messages in a room: the public chat, or a crew's chat. */
+export async function loadMessages(me: string, crewId: string | null = null): Promise<ChatMessage[]> {
+  const { data, error } = await inRoom(crewId, (useCrew) =>
+    withMessageColumns((columns) => {
+      let q = supabase.from('messages').select(columns);
+      if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
+      return q.order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>();
+    })
   );
   fail(error);
   return (data ?? []).reverse().map((r) => toMessage(r, me));
 }
 
-export async function loadMessage(id: number, me: string): Promise<ChatMessage | null> {
-  const { data } = await withMessageColumns((columns) => supabase.from('messages').select(columns).eq('id', id).maybeSingle<MessageRow>());
+export async function loadMessage(id: number, me: string, crewId: string | null = null): Promise<ChatMessage | null> {
+  const { data } = await inRoom(crewId, (useCrew) =>
+    withMessageColumns((columns) => {
+      let q = supabase.from('messages').select(columns).eq('id', id);
+      if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
+      return q.maybeSingle<MessageRow>();
+    })
+  );
   return data ? toMessage(data, me) : null;
 }
 
-export async function postMessage(body: string, me: string): Promise<ChatMessage> {
-  const { data, error } = await supabase.from('messages').insert({ body }).select(BASE_MESSAGE_COLUMNS).single<MessageRow>();
+export async function postMessage(body: string, me: string, crewId: string | null = null): Promise<ChatMessage> {
+  const { data, error } = await supabase
+    .from('messages')
+    .insert(crewId ? { body, crew_id: crewId } : { body })
+    .select(BASE_MESSAGE_COLUMNS)
+    .single<MessageRow>();
+  if (crewId) gamesMissing(error);
   fail(error);
   return toMessage(data!, me);
 }
@@ -559,14 +591,22 @@ export async function reportMessage(id: string, reason = 'other') {
   fail((await supabase.from('message_reports').insert({ message_id: Number(id), reason })).error);
 }
 
-/** Calls `onNew` with each message posted by anyone. Returns a function that stops listening. */
-export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void): () => void {
+/** Calls `onNew` with each new message in a room. Returns a function that stops listening. */
+export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void, crewId: string | null = null): () => void {
   const channel = supabase
-    .channel('community')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
-      const m = await loadMessage((payload.new as { id: number }).id, me);
-      if (m) onNew(m);
-    })
+    .channel(crewId ? `crew:${crewId}` : 'community')
+    .on(
+      'postgres_changes',
+      crewId
+        ? { event: 'INSERT', schema: 'public', table: 'messages', filter: `crew_id=eq.${crewId}` }
+        : { event: 'INSERT', schema: 'public', table: 'messages' },
+      async (payload) => {
+        const row = payload.new as { id: number; crew_id?: string | null };
+        if (!crewId && row.crew_id) return;
+        const m = await loadMessage(row.id, me, crewId);
+        if (m) onNew(m);
+      }
+    )
     .subscribe();
   return () => {
     supabase.removeChannel(channel);
@@ -1021,4 +1061,276 @@ export async function acceptInvite(username: string): Promise<InviteResult> {
 export async function invitesJoined(me: string): Promise<number> {
   const { count, error } = await supabase.from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', me);
   return error ? 0 : (count ?? 0);
+}
+
+// ──────────────────────────── Community games ────────────────────────────
+// Crews, the wins feed, friend challenges and the weekly community challenge
+// (supabase/migrations/20261225000000_community_games.sql).
+
+/** Friendly message when the community games SQL file hasn't been run yet. */
+function gamesMissing(error: { message: string } | null) {
+  // Only "missing table / function / column" errors: the game rules' own
+  // messages ("You're already in a crew") mention crews too.
+  if (error && /schema cache|does not exist|could not find/i.test(error.message)) {
+    throw new ApiError('Crews, wins and challenges aren’t switched on yet. Run the community games SQL file in Supabase (see the README).');
+  }
+}
+
+export type CrewMember = { id: string; username: string; avatarUri?: string; totalXp: number; weekXp: number; leader: boolean };
+export type MyCrew = {
+  id: string;
+  name: string;
+  emoji: string;
+  code: string;
+  isOpen: boolean;
+  isLeader: boolean;
+  weekXp: number;
+  goal: number;
+  goalHit: boolean;
+  place: number;
+  members: CrewMember[];
+};
+export type CrewRow = { id: string; name: string; emoji: string; isOpen: boolean; members: number; weekXp: number; place: number; mine: boolean };
+
+/** Your crew, or null if you're not in one. Also pays the weekly goal bonus when it's reached. */
+export async function myCrew(): Promise<MyCrew | null> {
+  const { data, error } = await supabase.rpc('my_crew');
+  gamesMissing(error);
+  fail(error);
+  const r = ((data ?? []) as Record<string, unknown>[])[0];
+  if (!r) return null;
+  const members = ((r.members ?? []) as { id: string; username: string; avatar_url: string | null; total_xp: number; week_xp: number; leader: boolean }[])
+    .map((m) => ({
+      id: m.id,
+      username: m.username,
+      avatarUri: m.avatar_url ?? undefined,
+      totalXp: Number(m.total_xp),
+      weekXp: Number(m.week_xp),
+      leader: !!m.leader,
+    }))
+    .sort((a, b) => b.weekXp - a.weekXp);
+  return {
+    id: String(r.id),
+    name: String(r.name),
+    emoji: String(r.emoji),
+    code: String(r.code),
+    isOpen: !!r.is_open,
+    isLeader: !!r.is_leader,
+    weekXp: Number(r.week_xp),
+    goal: Number(r.goal),
+    goalHit: !!r.goal_hit,
+    place: Number(r.place),
+    members,
+  };
+}
+
+/** Crews in your age group, most XP this week first. */
+export async function crewBoard(): Promise<CrewRow[]> {
+  const { data, error } = await supabase.rpc('crew_board');
+  gamesMissing(error);
+  fail(error);
+  return ((data ?? []) as { id: string; name: string; emoji: string; is_open: boolean; members: number; week_xp: number; place: number; mine: boolean }[]).map(
+    (r) => ({ id: r.id, name: r.name, emoji: r.emoji, isOpen: r.is_open, members: Number(r.members), weekXp: Number(r.week_xp), place: Number(r.place), mine: r.mine })
+  );
+}
+
+export async function createCrew(name: string, emoji: string, open: boolean): Promise<string> {
+  const { data, error } = await supabase.rpc('create_crew', { p_name: name, p_emoji: emoji, p_open: open });
+  gamesMissing(error);
+  fail(error);
+  return String(data);
+}
+
+export async function joinCrew(by: { code: string } | { id: string }): Promise<string> {
+  const { data, error } = await supabase.rpc('join_crew', 'code' in by ? { p_code: by.code } : { p_crew: by.id });
+  gamesMissing(error);
+  fail(error);
+  return String(data);
+}
+
+export async function leaveCrew() {
+  const { error } = await supabase.rpc('leave_crew');
+  gamesMissing(error);
+  fail(error);
+}
+
+export async function kickFromCrew(userId: string) {
+  const { error } = await supabase.rpc('kick_from_crew', { p_user: userId });
+  gamesMissing(error);
+  fail(error);
+}
+
+export async function updateCrew(name: string, emoji: string, open: boolean) {
+  const { error } = await supabase.rpc('update_crew', { p_name: name, p_emoji: emoji, p_open: open });
+  gamesMissing(error);
+  fail(error);
+}
+
+export type Win = { id: string; userId: string; username: string; avatarUri?: string; totalXp: number; kind: string; key: string; ts: string; mine: boolean };
+
+/** The latest wins from everyone (people you blocked are left out by the database). */
+export async function loadWins(me: string): Promise<Win[]> {
+  const { data, error } = await supabase
+    .from('wins')
+    .select('id, kind, key, created_at, user_id, author:profiles!wins_user_id_fkey(username, avatar_url, total_xp)')
+    .order('created_at', { ascending: false })
+    .limit(60);
+  gamesMissing(error);
+  fail(error);
+  return (
+    (data ?? []) as unknown as {
+      id: number;
+      kind: string;
+      key: string;
+      created_at: string;
+      user_id: string;
+      author: { username: string; avatar_url: string | null; total_xp: number } | null;
+    }[]
+  ).map((r) => ({
+    id: String(r.id),
+    userId: r.user_id,
+    username: r.author?.username ?? 'someone',
+    avatarUri: r.author?.avatar_url ?? undefined,
+    totalXp: r.author?.total_xp ?? 0,
+    kind: r.kind,
+    key: r.key,
+    ts: r.created_at,
+    mine: r.user_id === me,
+  }));
+}
+
+/** Reactions on these wins, by win id. Empty (never throws) if the SQL isn't run. */
+export async function loadWinReactions(winIds: string[], me: string): Promise<Record<string, ReactionCount[]>> {
+  if (!winIds.length) return {};
+  const { data, error } = await supabase
+    .from('win_reactions')
+    .select('win_id, emoji, user_id')
+    .in('win_id', winIds.map(Number));
+  if (error) return {};
+  const out: Record<string, ReactionCount[]> = {};
+  for (const r of (data ?? []) as { win_id: number; emoji: Reaction; user_id: string }[]) {
+    const list = (out[String(r.win_id)] ??= []);
+    const hit = list.find((x) => x.emoji === r.emoji);
+    if (hit) {
+      hit.count += 1;
+      hit.mine ||= r.user_id === me;
+    } else list.push({ emoji: r.emoji, count: 1, mine: r.user_id === me });
+  }
+  for (const k of Object.keys(out)) out[k].sort((a, b) => REACTIONS.indexOf(a.emoji) - REACTIONS.indexOf(b.emoji));
+  return out;
+}
+
+export async function setWinReaction(winId: string, emoji: Reaction, on: boolean) {
+  const { error } = on
+    ? await supabase.from('win_reactions').insert({ win_id: Number(winId), emoji })
+    : await supabase.from('win_reactions').delete().eq('win_id', Number(winId)).eq('emoji', emoji);
+  if (error && /duplicate/i.test(error.message)) return;
+  gamesMissing(error);
+  fail(error);
+}
+
+/** Whether your wins are posted. null when the SQL isn't run yet. */
+export async function loadShareWins(me: string): Promise<boolean | null> {
+  const { data, error } = await supabase.from('private_profiles').select('share_wins').eq('id', me).maybeSingle<{ share_wins: boolean }>();
+  if (error || !data) return null;
+  return data.share_wins;
+}
+
+export async function setShareWins(on: boolean) {
+  const { error } = await supabase.rpc('set_share_wins', { p_on: on });
+  gamesMissing(error);
+  fail(error);
+}
+
+export type Challenge = {
+  id: string;
+  kind: string;
+  status: 'pending' | 'active' | 'declined' | 'cancelled' | 'finished';
+  /** You sent it. */
+  mineSent: boolean;
+  otherId: string;
+  otherUsername: string;
+  otherAvatar?: string;
+  myScore: number | null;
+  otherScore: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  won: boolean;
+  draw: boolean;
+};
+
+/** Your friend challenges (wraps up any that just ended, paying the winner). */
+export async function myChallenges(): Promise<Challenge[]> {
+  const { data, error } = await supabase.rpc('my_challenges');
+  gamesMissing(error);
+  fail(error);
+  return (
+    (data ?? []) as {
+      id: string;
+      kind: string;
+      status: Challenge['status'];
+      mine_sent: boolean;
+      other_id: string;
+      other_username: string;
+      other_avatar: string | null;
+      my_score: number | null;
+      other_score: number | null;
+      starts_at: string | null;
+      ends_at: string | null;
+      won: boolean;
+      draw: boolean;
+    }[]
+  ).map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    status: r.status,
+    mineSent: r.mine_sent,
+    otherId: r.other_id,
+    otherUsername: r.other_username,
+    otherAvatar: r.other_avatar ?? undefined,
+    myScore: r.my_score == null ? null : Number(r.my_score),
+    otherScore: r.other_score == null ? null : Number(r.other_score),
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+    won: !!r.won,
+    draw: !!r.draw,
+  }));
+}
+
+export async function challengeFriend(userId: string, kind: string) {
+  const { error } = await supabase.rpc('challenge_friend', { p_user: userId, p_kind: kind });
+  gamesMissing(error);
+  fail(error);
+}
+
+export async function answerChallenge(id: string, accept: boolean) {
+  const { error } = await supabase.rpc('challenge_respond', { p_id: id, p_accept: accept });
+  gamesMissing(error);
+  fail(error);
+}
+
+export async function cancelChallenge(id: string) {
+  const { error } = await supabase.rpc('challenge_cancel', { p_id: id });
+  gamesMissing(error);
+  fail(error);
+}
+
+export type CommunityChallenge = { kind: string; target: number; progress: number; helpers: number; mine: number; completed: boolean; endsAt: string };
+
+/** This week's community challenge (also pays everyone who helped once it's reached). */
+export async function communityChallenge(): Promise<CommunityChallenge | null> {
+  const { data, error } = await supabase.rpc('community_challenge');
+  gamesMissing(error);
+  fail(error);
+  const r = ((data ?? []) as { kind: string; target: number; progress: number; helpers: number; mine: number; completed: boolean; ends_at: string }[])[0];
+  if (!r) return null;
+  return {
+    kind: r.kind,
+    target: Number(r.target),
+    progress: Number(r.progress),
+    helpers: Number(r.helpers),
+    mine: Number(r.mine),
+    completed: !!r.completed,
+    endsAt: r.ends_at,
+  };
 }

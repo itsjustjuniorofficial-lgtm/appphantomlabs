@@ -50,7 +50,7 @@ export const PLANS: Plan[] = [
     name: 'Basic',
     price: 5,
     blurb: 'The full app, minus the AI.',
-    perks: ['Everything in Free', 'Ranks and friends', 'Community chat', 'Diet plan and Looks guide', 'Weekly quests', 'Progress photos and weekly recap'],
+    perks: ['Everything in Free', 'Ranks, friends and friend challenges', 'Community chat, wins and crews', 'Diet plan and Looks guide', 'Weekly quests', 'Progress photos and weekly recap'],
   },
   {
     key: 'plus',

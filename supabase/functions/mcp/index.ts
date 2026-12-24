@@ -120,6 +120,12 @@ const BADGES: { key: string; title: string; how: string }[] = [
   { key: 'friend_5', title: 'Crew', how: 'Have 5 friends' },
   { key: 'proof_10', title: 'Receipts', how: 'Prove 10 things with a photo' },
   { key: 'progress_4', title: 'Glow-Up Diary', how: 'Take 4 progress photos' },
+  { key: 'crew_1', title: 'Crew Goals', how: 'Hit a weekly goal with your crew' },
+  { key: 'crew_4', title: 'Ride or Die', how: 'Hit 4 weekly crew goals' },
+  { key: 'challenge_1', title: 'Challenger', how: 'Win a friend challenge' },
+  { key: 'challenge_5', title: 'On a Roll', how: 'Win 5 friend challenges' },
+  { key: 'community_1', title: 'Team Player', how: 'Help the community hit its weekly goal' },
+  { key: 'community_4', title: 'Pillar', how: 'Help hit 4 community goals' },
   { key: 'rank_gold', title: 'Golden', how: 'Reach Gold rank' },
   { key: 'rank_diamond', title: 'Diamond Hands', how: 'Reach Diamond rank' },
   { key: 'rank_phantom', title: 'Phantom', how: 'Reach Phantom rank' },
@@ -635,10 +641,16 @@ function buildServer(me: Me): McpServer {
     },
     async ({ limit }) => {
       const base = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username)';
-      // Before the connector SQL is run there's no "via" column yet.
-      const recent = (columns: string) => db.from('messages').select(columns).order('created_at', { ascending: false }).limit(limit);
-      let res = await recent(`${base}, via`);
-      if (res.error && /via/.test(res.error.message)) res = await recent(base);
+      // Before the connector SQL is run there's no "via" column yet, and before
+      // the community games SQL no "crew_id" (crew chats are left out here).
+      const recent = (columns: string, publicOnly: boolean) => {
+        const q = db.from('messages').select(columns);
+        return (publicOnly ? q.is('crew_id', null) : q).order('created_at', { ascending: false }).limit(limit);
+      };
+      let res = await recent(`${base}, via`, true);
+      if (res.error && /crew_id/.test(res.error.message)) res = await recent(`${base}, via`, false);
+      if (res.error && /via/.test(res.error.message)) res = await recent(base, true);
+      if (res.error && /crew_id/.test(res.error.message)) res = await recent(base, false);
       check(res);
       return ((res.data ?? []) as unknown as { id: number; body: string; created_at: string; user_id: string; via?: string | null; author: { username: string } | null }[])
         .reverse()

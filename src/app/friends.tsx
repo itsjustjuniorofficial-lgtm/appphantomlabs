@@ -116,6 +116,8 @@ function FriendsScreenUnlocked() {
 
       {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
 
+      {friendCount > 0 ? <Button label="Friend challenges" icon="flash" variant="ghost" onPress={() => router.push('/challenges')} /> : null}
+
       {incoming.length ? (
         <View style={{ gap: space.sm }}>
           <SectionLabel>{`Requests (${incoming.length})`}</SectionLabel>
@@ -155,6 +157,17 @@ function FriendsScreenUnlocked() {
                 {f.freezeReady ? '  ❄️' : ''}
               </Text>
             </View>
+            {f.status === 'friend' ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/challenges', params: { friend: f.userId } })}
+                hitSlop={8}
+                style={styles.duel}
+                accessibilityRole="button"
+                accessibilityLabel={`Challenge ${f.username}`}
+              >
+                <Ionicons name="flash" size={16} color={colors.flame} />
+              </Pressable>
+            ) : null}
           </Pressable>
         ))}
         {friendCount < 1 ? (
@@ -167,7 +180,7 @@ function FriendsScreenUnlocked() {
             <Button label="Invite a friend" icon="share-outline" onPress={invite} />
           </Card>
         ) : (
-          <Text style={[type.small, { fontSize: 12, textAlign: 'center' }]}>❄️ = streak freeze ready · hold a friend to remove them</Text>
+          <Text style={[type.small, { fontSize: 12, textAlign: 'center' }]}>❄️ = streak freeze ready · ⚡ = challenge · hold a friend to remove them</Text>
         )}
       </View>
 
@@ -231,6 +244,7 @@ const styles = StyleSheet.create({
   rowMe: { borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft },
   place: { width: 22, color: colors.textMuted, fontWeight: '800' },
   xp: { color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  duel: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: soft(colors.flame, 0.15) },
   accept: { backgroundColor: soft(colors.success, 0.2), borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
   acceptText: { color: colors.success, fontWeight: '700' },
 });

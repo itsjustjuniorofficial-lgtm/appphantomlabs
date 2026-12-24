@@ -11,7 +11,7 @@ import { BackHeader, GradientCard, Header, Screen } from './ui';
 const WHY: Record<Feature, string> = {
   connector: 'Check off habits, plan your week and see your stats by talking to Claude or ChatGPT.',
   ranks: 'See where you place today, this week and this month, and race your friends.',
-  community: 'Talk with everyone else working on themselves.',
+  community: 'Chat, hype up wins and team up in a crew with people working on themselves.',
   quests: 'A real-world challenge every week for big XP.',
   progress: 'Private before/after photos so you can see the change.',
   recap: 'A good-looking card of your week to share.',

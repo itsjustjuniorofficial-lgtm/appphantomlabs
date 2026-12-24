@@ -149,6 +149,7 @@ export function Segmented<T extends string>({
             style={[styles.segment, active && styles.segmentActive]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            aria-selected={active}
           >
             <Text style={[styles.segmentText, active && { color: colors.text }]}>{o.label}</Text>
           </Pressable>

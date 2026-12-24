@@ -16,13 +16,15 @@ const SECTIONS: { title: string; lines: string[] }[] = [
       'Your check-in answers: goals, training, diet, and body details like height, weight and body fat if you choose to give them. They’re used to build your plan.',
       'What you track: habits, goals, workouts, lifts, weekly check-ins and the XP you earn.',
       'Photos you take in the app: proof photos and progress photos. They’re private to you.',
-      'Community: the messages you post, the reactions you add, the people you report or block, and your friends list.',
+      'Community: the messages you post, the reactions you add, the people you report or block, your friends list, your crew and your friend challenges.',
     ],
   },
   {
     title: 'Who can see what',
     lines: [
       'Everyone in the app can see your username, name, profile picture, bio, rank, XP and badges, and your Community messages.',
+      'Your wins (new ranks, badges, finished goals and won challenges) are posted in Community without goal names. Turn that off on the You tab.',
+      'People in your age group can see which crew you’re in. Only your crew can read its chat, except messages someone reports, which moderators can see.',
       'Your friends also see your streak and this week’s XP, and whether you did something today.',
       'Your check-in answers, body details, photos, habits and goals are only yours.',
       'We don’t sell your data, show ads, or use tracking or advertising tools.',

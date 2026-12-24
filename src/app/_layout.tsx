@@ -85,6 +85,8 @@ function RootNavigator() {
           <Stack.Screen name="connected-apps" />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="moderate" />
+          <Stack.Screen name="crew-chat" />
+          <Stack.Screen name="challenges" />
         </Stack.Protected>
       </Stack>
       {ready && checkIn ? <CoachButton /> : null}
