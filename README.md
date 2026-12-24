@@ -47,7 +47,7 @@ Also:
   while that tab is open behind it. Shown once per account on each device;
   replay it from the You tab → **App tutorial** (`src/components/Tour.tsx`,
   `src/lib/tour.ts`).
-- **Phantom Coach button** on every screen (gold dot = quest waiting).
+- **Phantom Coach button** on every tab but Community (gold dot = quest waiting).
   **Just talk**: a real AI coach (Claude, through the `coach` Supabase Edge
   Function) that knows your plan, bedtime, today's workout, habits, goals,
   rank and streak. 20 AI messages per person per day; the topic chips

@@ -141,7 +141,8 @@ const aiMode = 'missing'; const aiCalls = [];
   sql(`delete from public.habits where user_id='${SUB}'; update public.private_profiles set plan = 'pro', plan_expires_at = now() + interval '1 year' where id = '${SUB}'`);
   for (const [t, d] of habits) sql(`insert into public.habits (user_id, title, difficulty, created_at) values ('${SUB}', '${t}', '${d}', now() - interval '20 days')`);
   sql(`insert into public.habit_completions (habit_id, user_id, day, created_at) select h.id, h.user_id, current_date - n, now() - n * interval '1 day' from public.habits h, generate_series(1, 12) n where h.user_id = '${SUB}'`);
-  sql(`select public.award_xp('${SUB}', 1900, 'Earlier weeks', 'old:1'); update public.xp_events set created_at = now() - interval '9 days' where ref = 'old:1';
+  sql(`select public.award_xp('${SUB}', 400, 'Earlier weeks', 'old:' || n) from generate_series(1, 5) n; update public.xp_events set created_at = now() - interval '9 days' where ref like 'old:%';
+    update public.profiles set username = 'og.phantom' where id = '${SUB}';
     insert into public.xp_events (user_id, amount, reason, ref, created_at) select '${SUB}', 1, 'Perfect day', 'perfect:x' || n, now() - n * interval '1 day' from generate_series(1, 8) n;
     insert into public.xp_events (user_id, amount, reason, ref, created_at) select '${SUB}', 1, 'Daily mission', 'mission:x' || n, now() - n * interval '1 day' from generate_series(1, 9) n;
     insert into public.xp_events (user_id, amount, reason, ref, created_at) select '${SUB}', 1, 'Boss', 'boss:x' || n, now() - n * interval '3 days' from generate_series(1, 3) n;
@@ -164,6 +165,7 @@ const aiMode = 'missing'; const aiCalls = [];
   const store = async (n, name) => { await calm(); await p.waitForTimeout(500); await p.screenshot({ path: `${out}store-${n}-${name}.png` }); log(n, name); };
   await go('/'); await calm();
   for (const [t] of habits.slice(0, 2)) { await p.getByText(t, { exact: true }).click(); await p.waitForTimeout(1200); }
+  await p.waitForTimeout(4000); // the "+10 XP" note goes away
   await store(1, 'track');
   await go('/ghost'); await store(2, 'gear');
   await go('/community?tab=crew'); await store(3, 'crew-boss');

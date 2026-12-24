@@ -34,7 +34,13 @@ where it says "no SQL". The owner has to run each file by hand (README →
   asks for it. Does nothing until the entitlement is added (APPSTORE.md step 4).
 - `.github/workflows/iphone-check.yml` builds the real iPhone app on a Mac and starts
   it in a simulator (screenshots are saved with the run).
-- Sign-in shows the ghost instead of a "P". Version is 1.0.0.
+- Sign-in shows the ghost instead of a "P". Version is 1.0.0. The Gym page has a one-line
+  safety note again (Apple 1.4.1). The coach button is hidden on Community, where it
+  covered messages and XP.
+- The owner asked to clear the public chat (2026-12-24) and was given SQL that hides
+  every message (`hidden_at = now()` where `crew_id is null`), so it can be undone.
+- **iPhone check: result not in yet** when this was written (the first try got no Mac;
+  it now uses Intel ones). Look at Actions → iPhone check.
 - Tests: `unit/store.test.ts`, web `store.js`. New: `./run.sh web-all` runs every web
   script side by side; `./run.sh web shots` makes store screenshots.
 

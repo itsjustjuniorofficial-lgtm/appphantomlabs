@@ -59,7 +59,7 @@ Apple's permission:
 
 Do them in that order: a build with the line but without the tick fails.
 
-These laws are new and still in court. For an app with teens and a chat, it's
+These laws are new and still changing. For an app with teens and a chat, it's
 worth an hour with a lawyer before launch. Apple's page:
 https://developer.apple.com/support/age-assurance/
 

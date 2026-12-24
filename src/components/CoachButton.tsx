@@ -7,21 +7,20 @@ import { useStore } from '../lib/store';
 import { colors } from '../lib/theme';
 import { RankIcon } from './RankIcon';
 
-const TAB_PATHS = ['/', '/plan', '/ranks', '/community', '/profile'];
-const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile', '/plans', '/recap', '/edit-routine', '/oauth/consent', '/legal/privacy', '/crew-chat'];
+const TAB_PATHS = ['/', '/plan', '/ranks', '/profile'];
+const HIDDEN = ['/coach', '/check-in', '/weekly-review', '/edit-profile', '/plans', '/recap', '/edit-routine', '/oauth/consent', '/crew-chat', '/community', '/change-password'];
 
-/** The Phantom Coach, one tap away on every screen. A dot means this week's quest is waiting. */
+/** The Phantom Coach, one tap away (not on Community, where it covered messages and XP). A dot means this week's quest is waiting. */
 export function CoachButton() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { quest, can } = useStore();
   // Free has no coach (no AI, no quests).
-  if (HIDDEN.includes(pathname) || pathname.startsWith('/invite/') || !can('quests')) return null;
+  if (HIDDEN.includes(pathname) || pathname.startsWith('/invite/') || pathname.startsWith('/legal/') || !can('quests')) return null;
 
   const onTabs = TAB_PATHS.includes(pathname);
   const tabBar = onTabs ? ((Platform.OS === 'web' ? 62 : 49) + insets.bottom) : insets.bottom;
-  // Sit above the chat box on Community.
-  const bottom = tabBar + (pathname === '/community' ? 96 : 16);
+  const bottom = tabBar + 16;
   const state = questState(quest);
   const questWaiting = state === 'none' || state === 'active';
 
