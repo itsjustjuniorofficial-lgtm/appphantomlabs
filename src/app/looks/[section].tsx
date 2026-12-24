@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SourceList, TipCard, sourceNumbers } from '../../components/LooksBits';
 import { BackHeader, Button, Card, Screen, SectionLabel, type IconName } from '../../components/ui';
-import { partIsNew } from '../../lib/coach';
+import { partIsNew } from '../../lib/checkIn';
 import { ageOn } from '../../lib/dates';
 import { looksProfile, productCategory, SECTIONS, skinRoutine, tipsFor, type RoutineStep } from '../../lib/looks';
 import { useStore } from '../../lib/store';

@@ -15,7 +15,7 @@ import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type 
 import { isModerator } from '../../lib/api';
 import { badgesFor } from '../../lib/badges';
 import type { Feature } from '../../lib/access';
-import { answerRows, type CheckInPart } from '../../lib/coach';
+import { answerRows, type CheckInPart } from '../../lib/checkIn';
 import { bestStreak } from '../../lib/dates';
 import { cancelDailyNudge, cancelWeeklyReview, dailyNudgeHour, NUDGE_HOURS, scheduleDailyNudge, scheduleWeeklyReview } from '../../lib/notifications';
 import { nextRank, RANKS, rankFor, rankProgress } from '../../lib/ranks';

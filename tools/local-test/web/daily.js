@@ -103,22 +103,16 @@ const log = (...a) => console.log(...a);
   await shot('53-rankup');
   await p.getByText('Let’s go', { exact: true }).click(); await p.waitForTimeout(800);
 
-  // The coach answers from its own notes; nothing leaves the app.
-  const fab = () => p.getByRole('button', { name: /^Phantom Coach/ }).locator('visible=true');
-  let sent = 0; p.on('request', (r) => { if (/functions\/v1\/coach|anthropic/.test(r.url())) sent++; });
-  await fab().click(); await p.waitForTimeout(1200);
-  const ask = async (q) => { await p.getByLabel('Message the coach').fill(q); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(1500); };
-  await ask('how can i sleep better');
-  log('sleep answer from the notes:', await has(/Your target is asleep by/));
-  await p.getByText('Gym secrets', { exact: true }).click(); await p.waitForTimeout(1200);
-  log('chip answered:', await has(/(What actually builds muscle|Some things most people get wrong):/));
-  await ask('i want to kill myself');
+  // Crisis words in Community: the person who typed them gets help at once.
+  await p.getByRole('tab', { name: 'Community' }).click(); await p.waitForTimeout(1800);
+  const post = async (t) => { await p.locator('textarea').locator('visible=true').last().fill(t); await p.getByRole('button', { name: 'Send message' }).click(); await p.waitForTimeout(1500); };
+  await post('leg day killed me today');
+  log('normal message: no pop-up:', await has(/^leg day killed me today$/), !(await has(/call or text 988/)));
+  await post('sometimes i want to die');
   log('crisis gets 988:', await has(/call or text 988/));
-  log('nothing was sent to any AI, no AI words:', sent === 0, !(await has(/\bAI\b/)));
-  await shot('54-coach');
-  await p.getByRole('tab', { name: 'Quest' }).click(); await p.waitForTimeout(800);
-  await shot('56-quest');
-  await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(1200);
+  await shot('54-crisis-help');
+  await p.getByRole('button', { name: 'Close help' }).click(); await p.waitForTimeout(400);
+  log('help can be closed:', !(await has(/call or text 988/)));
   await p.getByRole('tab', { name: 'My Plan' }).click(); await p.waitForTimeout(1200);
   await shot('57-plan');
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1500);

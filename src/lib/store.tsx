@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { canUse, NO_ACCESS_INFO, type Access, type Feature } from './access';
 import * as api from './api';
-import { mergeAnswers, STRETCH_HABITS, suggestProof } from './coach';
+import { mergeAnswers, STRETCH_HABITS, suggestProof } from './checkIn';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
 import type { Outfit, Slot } from './gear';
 import { rememberGhost } from './ghosts';

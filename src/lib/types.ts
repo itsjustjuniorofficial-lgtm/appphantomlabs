@@ -21,7 +21,7 @@ export type User = {
 };
 
 /**
- * Answers from the coach check-in, keyed by question (see COACH_QUESTIONS).
+ * Answers from the check-in, keyed by question (see QUESTIONS).
  * A tapped option and a typed answer are both stored as text; multi-pick
  * questions store a list.
  */

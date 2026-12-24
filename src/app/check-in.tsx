@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CoachChat } from '../components/CoachChat';
-import { PART_TEXT, type CheckInPart } from '../lib/coach';
+import { CheckInForm } from '../components/CheckInForm';
+import { PART_TEXT, type CheckInPart } from '../lib/checkIn';
 import { useStore } from '../lib/store';
 
 /**
@@ -13,7 +13,7 @@ export default function CheckInAgain() {
   const part: CheckInPart = params.part && params.part in PART_TEXT ? (params.part as CheckInPart) : 'start';
   const leave = () => (router.canGoBack() ? router.back() : router.navigate('/plan'));
   return (
-    <CoachChat
+    <CheckInForm
       name={user?.name ?? 'there'}
       part={part}
       current={checkIn}

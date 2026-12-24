@@ -12,8 +12,8 @@ session** so the next one can pick up where you left off.
 Phantom Labs is a self-improvement and looksmaxxing app for teens and young
 adults (13+). A short check-in builds a personal plan (diet, looks, sleep, and
 suggested workouts); people make their own workout week. You earn XP for habits, goals, workouts and weekly quests; climb
-10 ranks; compete on leaderboards; chat with the community; and ask the
-Phantom Coach (scripted answers, **no AI**). See `README.md` for the full feature list and
+10 ranks; compete on leaderboards; and chat with the community. There's
+**no AI and no coach to chat with**; the Phantom Coach only counts push-ups. See `README.md` for the full feature list and
 the owner's Supabase setup steps.
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
@@ -55,8 +55,9 @@ the owner's Supabase setup steps.
 - No harmful looksmaxxing: no mewing-as-surgery claims, bone smashing,
   extreme dieting, steroids or SARMs. `README.md` and `src/lib/looks.ts` keep
   a "skip these" list.
-- Crisis and self-harm messages get the 988 Suicide & Crisis Lifeline
-  (`safetyReply` in `src/lib/coachTalk.ts`).
+- Crisis and self-harm messages in Community get the 988 Suicide & Crisis
+  Lifeline (`helpFor` in `src/lib/safety.ts`; only the person who typed it sees it).
+  Any new place to type free text to the app needs it too.
 - Body/physique photos are 18+ only, and the database enforces it.
 - Under-18s never get a looks score or number.
 - The minimum age is 13, enforced in `create_profile`.
@@ -71,7 +72,7 @@ the owner's Supabase setup steps.
 - **No AI in the app** (owner's call, 2026-12-24: "remove all of it"). No AI company
   gets anything; `unit/store.test.ts` checks the code for it.
 - `src/lib/plan/`: rule-based plan builder; `workout.ts` holds the exercise
-  `LIBRARY` and the helpers for swaps, lifts and edits. `custom.ts` is for the
+  `LIBRARY` and the muscle-group lists. `custom.ts` is for the
   workouts people make (`/workout`). **`plan.workout` is the person's own week:
   nothing may overwrite it** (`rebuildPlan` keeps it); the built week is only a
   suggestion, worked out when the Gym page opens (`suggestedWeek`).
@@ -79,8 +80,8 @@ the owner's Supabase setup steps.
   (camera + face finder), `WakeLock.tsx`: wake-up push-ups. **Keep
   `@mediapipe/tasks-vision` at 0.10.21**: from 1.0 on it reports usage to Google,
   and the app promises nothing is sent (`tools/pwa.mjs` stops the build if it does).
-- `src/lib/coach.ts` + `coachTalk.ts`: the scripted check-in (6 questions, plus
-  gym, diet and sleep parts asked on their own pages) and the coach's answers.
+- `src/lib/checkIn.ts` + `CheckInForm.tsx`: the check-in, one plain question at a
+  time (6 questions, plus gym, diet and sleep parts asked on their own pages).
 - `src/lib/access.ts`: plans and features. `FEATURE_PLAN` **must match**
   `feature_level()` (latest in `supabase/migrations/20261222000000_connector.sql`).
 - `supabase/functions/push/index.ts`: phone reminders for the website. Who gets

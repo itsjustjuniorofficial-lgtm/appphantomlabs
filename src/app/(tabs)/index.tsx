@@ -21,7 +21,7 @@ import { XpRing } from '../../components/XpRing';
 import { GettingStarted } from '../../components/GettingStarted';
 import { InviteWelcome } from '../../components/Invite';
 import { PlanBanner } from '../../components/Locked';
-import { HABIT_IDEAS, suggestProof } from '../../lib/coach';
+import { HABIT_IDEAS, suggestProof } from '../../lib/checkIn';
 import { addDays, currentStreak, dayKey, greeting, startOfDay } from '../../lib/dates';
 import { tapFeel, winFeel } from '../../lib/feel';
 import { takeProofPhoto } from '../../lib/photos';

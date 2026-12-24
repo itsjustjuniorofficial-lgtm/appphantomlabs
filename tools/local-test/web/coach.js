@@ -64,7 +64,7 @@ const log = (...a) => console.log(...a);
   await i.nth(0).fill('Phantom'); await i.nth(1).fill('ui.tester'); await i.nth(2).fill('ui@x.test'); await i.nth(3).fill('password123');
   await i.nth(4).fill('01'); await i.nth(5).fill('10'); await i.nth(6).fill('2005');
   await p.getByText('Create account', { exact: true }).last().click(); await p.waitForTimeout(4000);
-  log('coach opened:', await p.getByText(/I’m your Phantom Coach/).count() > 0);
+  log('check-in opened, no coach talking:', await p.getByText('A few quick taps and your plan is ready.').count() > 0, await p.getByText(/Phantom Coach/).count() === 0);
 
   // The first check-in: taps, typed answers, follow-ups and Back
   const has = async (re) => (await p.getByText(re).count()) > 0;
@@ -177,7 +177,7 @@ const log = (...a) => console.log(...a);
 
   // Redo at a gym: equipment is dropped, everything else stays
   await p.goto('http://localhost:8765/check-in'); await p.waitForTimeout(2500);
-  log('redo greets differently:', await has(/let’s refresh your plan/));
+  log('redo greets differently:', await has(/^Let’s refresh your plan\.$/));
   await tap('Get stronger'); await tap('Just starting'); await tap('Gym'); await tap('5'); await tap('None'); await tap('Done'); await tap('I eat everything'); await tap('Done');
   await p.getByText('See my plan', { exact: true }).click(); await p.waitForTimeout(3000);
   log('redo: own week kept, 3 days suggested for a beginner, equipment gone, weight kept:', /My own lift/.test(col(`plan->'workout'`)), /3 days a week/.test(col(`plan->'basedOn'`)), col(`answers ? 'equipment'`) === 'f', col(`answers->>'weight'`) === '165');

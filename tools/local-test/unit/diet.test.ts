@@ -2,9 +2,9 @@
 // All people here are made up.
 import { buildPlan } from '../../../src/lib/plan/index';
 import { parseWeightLb, parseHeightIn, parseBodyFat, buildMacros, checkWeight, checkHeight, checkBodyFat } from '../../../src/lib/plan/macros';
-import { liftsInRoutine, editableExercises } from '../../../src/lib/plan/workout';
+import { isExtra } from '../../../src/lib/plan/workout';
 import { musclesForDay } from '../../../src/lib/muscles';
-import { activeQuestions, answerRows, mergeAnswers, partIsNew } from '../../../src/lib/coach';
+import { activeQuestions, answerRows, mergeAnswers, partIsNew } from '../../../src/lib/checkIn';
 import { rebuildPlan } from '../../../src/lib/plan';
 import { isTraining, suggestedWeek, weekIsEmpty } from '../../../src/lib/plan/custom';
 
@@ -94,8 +94,7 @@ ok('running in the week', all.some((l) => /^Cardio: easy run/.test(l)));
 ok('swimming in the week', all.some((l) => /^Cardio: swim/.test(l)));
 ok('3 sauna sessions', all.filter((l) => /^Sauna:/.test(l)).length === 3);
 ok('3 cardio sessions for lean bulk', all.filter((l) => /^Cardio:/.test(l)).length === 3);
-ok('cardio is not a lift', !liftsInRoutine(p.workout).some((n) => /cardio|sauna|stair/i.test(n)));
-ok('cardio is not editable', p.workout.every((d) => !editableExercises(d).some((n) => /^Cardio|^Sauna/.test(n))));
+ok('cardio is not a lift', all.filter((l) => /cardio|sauna|stair/i.test(l)).every(isExtra));
 ok('why notes', (p.workoutNotes ?? []).some((n) => /^Why cardio/.test(n)) && (p.workoutNotes ?? []).some((n) => /^Why the sauna/.test(n)) && (p.workoutNotes ?? []).some((n) => /^Why lift heavy/.test(n)));
 ok('basedOn shows goal and cardio', (p.basedOn ?? []).includes('Build muscle & stay lean') && (p.basedOn ?? []).includes('Your cardio'), p.basedOn);
 ok('a day with cardio still logs its muscles', p.workout.filter((d) => d.warmup).every((d) => musclesForDay(d).primary.length > 0));

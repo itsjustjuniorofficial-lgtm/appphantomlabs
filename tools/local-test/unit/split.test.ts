@@ -1,7 +1,7 @@
 import { buildPlan } from '../../../src/lib/plan/index';
 import { asSplit } from '../../../src/lib/plan/custom';
 import { applySplit, leaveSplit, liftingDays, PHANTOM_SPLIT } from '../../../src/lib/plan/splits';
-import { editableExercises, injuriesIn, isExtra, liftsInRoutine, swapChoices } from '../../../src/lib/plan/workout';
+import { injuriesIn, isExtra } from '../../../src/lib/plan/workout';
 import { musclesForDay, musclesForExercise } from '../../../src/lib/muscles';
 
 let bad = 0;
@@ -28,14 +28,9 @@ ok('Monday trains back, chest, shoulders, arms', ['lats', 'chest', 'shoulders', 
 const tue = musclesForDay(s.days[1]).primary;
 ok('Tuesday trains legs + abs', ['quads', 'glutes', 'hamstrings', 'abs'].every((x) => tue.includes(x as never)), tue);
 
-const lifts = liftsInRoutine(s.days);
-console.log('split lifts:', lifts.join(' | '));
-ok('tracker has the big lifts', ['Hex bar squat', 'Barbell bench press', 'Romanian deadlift', 'Barbell overhead press', 'Seated cable row', 'Lat pulldown'].every((l) => lifts.includes(l)), lifts);
-ok('tracker skips bodyweight, abs, cardio', !lifts.some((l) => /pull-up|push-up|dips|crunch|leg raise|jump|handstand|sprint|stair|swim|run|sauna/i.test(l)), lifts);
-ok('curls are biceps, not chest (swaps)', swapChoices('Incline dumbbell curl', { trainingSpot: 'Gym' } as any, s.days[0], s.days).some((x) => /curl/i.test(x)));
 ok('cardio + sauna are extras', s.days[2].exercises.every(isExtra) && s.days[4].exercises.every(isExtra));
 ok('sauna capped at 15 min', s.days.flatMap((d) => d.exercises).filter((l) => /^sauna/i.test(l)).every((l) => /10–15 min/.test(l)));
-ok('Saturday sprints ride along', isExtra(s.days[5].exercises[5]) && editableExercises(s.days[5]).length === 5);
+ok('Saturday sprints ride along', isExtra(s.days[5].exercises[5]) && s.days[5].exercises.filter((l) => !isExtra(l)).length === 5);
 
 // Switching and switching back.
 const answers = { workouts: '3–4x a week', experience: '6 months – 2 years', trainingSpot: 'Gym', fitnessGoal: 'Build muscle', trainingDays: '3', sessionTime: '60 min', injuries: ['Knees'], completedAt: '' } as any;

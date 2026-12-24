@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from '../lib/api';
 import { challengeKind, crewBoss, fraction, timeLeft, weekEndsAt } from '../lib/games';
+import { questState, QUEST_XP, timeLeft as questTimeLeft } from '../lib/quests';
 import { useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 import { Scoreboard } from './Scoreboard';
@@ -12,12 +13,12 @@ import { ProgressBar, SectionLabel } from './ui';
 import { CommunityGoalCard } from './Wins';
 
 /**
- * Track tab: this week's games in one place. Challenges waiting on you, live
+ * Track tab: this week's games in one place. The quest, challenges waiting on you, live
  * scoreboards, your crew's goal and the community goal. Each part hides
  * itself if its plan feature is off or the SQL isn't run yet.
  */
 export function ThisWeek() {
-  const { user, can } = useStore();
+  const { user, can, quest } = useStore();
   const community = !!user && can('community');
   const ranks = !!user && can('ranks');
   const [crew, setCrew] = useState<api.MyCrew | null>(null);
@@ -50,7 +51,10 @@ export function ThisWeek() {
     }, [community, ranks])
   );
 
-  if (!ready || (!community && !ranks)) return null;
+  const state = questState(quest);
+  const questOpen = can('quests') && (state === 'none' || state === 'active');
+  const games = ready && (community || ranks);
+  if (!games && !questOpen) return null;
   const boss = crewBoss(weekEndsAt());
   const incoming = challenges.filter((c) => c.status === 'pending' && !c.mineSent);
   const live = challenges.filter((c) => c.status === 'active');
@@ -59,6 +63,24 @@ export function ThisWeek() {
   return (
     <View style={{ gap: space.sm }}>
       <SectionLabel right={<Text style={[type.small, { fontSize: 12 }]}>{timeLeft(weekEndsAt())}</Text>}>This week</SectionLabel>
+
+      {questOpen ? (
+        <Pressable
+          onPress={() => router.push('/quest')}
+          style={[styles.banner, { borderColor: colors.gold, backgroundColor: soft(colors.gold, 0.12) }]}
+          accessibilityRole="button"
+          accessibilityLabel="Weekly quest"
+        >
+          <Ionicons name="flag" size={20} color={colors.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '800' }]} numberOfLines={1}>
+              {quest && state === 'active' ? quest.title : 'Your weekly quest is ready'}
+            </Text>
+            <Text style={[type.small, { fontSize: 12 }]}>{quest && state === 'active' ? questTimeLeft(quest.expiresAt) : `One real-world challenge · +${QUEST_XP} XP`}</Text>
+          </View>
+          <Text style={{ color: colors.gold, fontWeight: '800' }}>{state === 'active' ? 'Finish' : 'See it'}</Text>
+        </Pressable>
+      ) : null}
 
       {incoming.map((c) => (
         <Pressable
@@ -120,7 +142,7 @@ export function ThisWeek() {
 
       {cc ? <CommunityGoalCard cc={cc} compact onPress={() => router.navigate({ pathname: '/community', params: { tab: 'wins' } })} /> : null}
 
-      {(!crew && community) || (!live.length && !incoming.length && ranks) ? (
+      {games && ((!crew && community) || (!live.length && !incoming.length && ranks)) ? (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {!crew && community ? (
             <Pressable

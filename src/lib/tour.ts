@@ -12,8 +12,8 @@ import { XP_BY_DIFFICULTY, XP_PERFECT_DAY, XP_WEEKLY_REVIEW } from './types';
 
 export type TourStep = {
   id: string;
-  /** The tab it shows, or 'coach' for the floating coach button, or null. */
-  target: number | 'coach' | null;
+  /** The tab it shows, or null. */
+  target: number | null;
   /** Where to go while this card is up. */
   path?: '/' | '/plan' | '/ranks' | '/community' | '/profile';
   icon: string;
@@ -85,17 +85,6 @@ export const TOUR_STEPS: TourStep[] = [
       'Your badges, friends, private progress photos and a shareable recap of your week.',
       'Set your reminders, redo your check-in, or replay this tour here.',
     ],
-  },
-  {
-    id: 'coach',
-    target: 'coach',
-    icon: 'chatbubble-ellipses',
-    title: 'The Phantom Coach',
-    lines: [
-      'Tap the ghost any time to ask about training, food, sleep, skin or motivation.',
-      'A dot on it means this week’s quest is waiting: a real-world challenge for +105 XP.',
-    ],
-    needs: 'quests',
   },
   {
     id: 'sunday',

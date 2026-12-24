@@ -74,7 +74,6 @@ const log = (...a) => console.log(...a);
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const btn = (name) => p.getByRole('button', { name: new RegExp('(^|\\s)' + esc(name) + '$') }).locator('visible=true').last();
   const click = async (name) => { await btn(name).click(); await p.waitForTimeout(900); };
-  const say = async (text) => { await p.getByLabel('Message the coach').locator('visible=true').fill(text); await p.getByRole('button', { name: 'Send', exact: true }).click(); await p.waitForTimeout(1200); };
   const mon = () => JSON.parse(sql(`select plan->'workout'->0 from public.check_ins order by created_at desc limit 1`));
   const dayJson = (i) => JSON.parse(sql(`select plan->'workout'->${i} from public.check_ins order by created_at desc limit 1`));
   await p.addLocatorHandler(p.getByText('Badge unlocked', { exact: true }), async () => { await p.getByText('Let’s go', { exact: true }).click(); });

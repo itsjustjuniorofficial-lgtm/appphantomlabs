@@ -3,7 +3,7 @@ import { checkBodyFat, checkHeight, checkWeight, parseWeightLb } from './plan/ma
 import type { Difficulty } from './types';
 
 /**
- * The Phantom Coach check-in. The first one only asks what the plan can't be
+ * The check-in. The first one only asks what the plan can't be
  * built without (6 taps, 7 at home). Everything else is optional and asked
  * where it matters: Gym and Diet have their own short parts, sleep times are
  * asked on the sleep page, and Looks has a form (components/LooksBits.tsx).
@@ -11,7 +11,7 @@ import type { Difficulty } from './types';
  */
 export type CheckInPart = 'start' | 'gym' | 'diet' | 'sleep';
 
-export type CoachQuestion = {
+export type Question = {
   key: string;
   part: CheckInPart;
   /** Short label for showing the answer on your profile. */
@@ -29,14 +29,12 @@ export type CoachQuestion = {
   numeric?: boolean;
   /** Only ask when this is true. */
   when?: (a: Answers) => boolean;
-  /** What the coach says back before the next question. */
-  react?: (answer: string, a: Answers) => string;
 };
 
 const atGym = (a: Answers) => /gym|both/i.test(str(a, 'trainingSpot'));
 const gaveWeight = (a: Answers) => !!parseWeightLb(str(a, 'weight'));
 
-export const COACH_QUESTIONS: CoachQuestion[] = [
+export const QUESTIONS: Question[] = [
   // ── The first check-in ──
   {
     key: 'fitnessGoal',
@@ -44,7 +42,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     label: 'Fitness goal',
     prompt: () => 'What’s your main goal?',
     options: ['Build muscle', 'Build muscle & stay lean', 'Get lean & vascular', 'Lose fat', 'Get stronger', 'Get more athletic', 'Just be healthier'],
-    react: () => 'Love it. ',
   },
   {
     key: 'experience',
@@ -52,7 +49,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     label: 'Training for',
     prompt: () => 'How long have you been working out?',
     options: ['Just starting', 'Under 6 months', '6 months – 2 years', '2+ years'],
-    react: (v) => (/just starting/i.test(v) ? 'All good, everyone starts at zero. ' : 'Good, we can build on that. '),
   },
   {
     key: 'trainingSpot',
@@ -69,7 +65,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     options: ['Nothing', 'Dumbbells', 'Pull-up bar', 'Resistance bands', 'Bench', 'Kettlebell', 'Barbell & rack'],
     multi: true,
     when: (a) => /home|outside|park/i.test(str(a, 'trainingSpot')),
-    react: (v) => (/nothing/i.test(v) ? 'Bodyweight it is. You can get really strong with zero equipment. ' : 'Perfect, I’ll use those. '),
   },
   {
     key: 'trainingDays',
@@ -82,10 +77,9 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     key: 'injuries',
     part: 'start',
     label: 'Injuries',
-    prompt: () => 'Any injuries or pain I should plan around?',
+    prompt: () => 'Any injuries or pain to plan around?',
     options: ['None', 'Knees', 'Lower back', 'Shoulders', 'Wrists'],
     multi: true,
-    react: (v) => (/^none$/i.test(v) ? 'Great. ' : 'Thanks for telling me. I’ll swap out anything that usually aggravates that. '),
   },
   {
     key: 'dietStyle',
@@ -112,7 +106,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     options: ['Pool', 'Sauna', 'StairMaster', 'Treadmill / track', 'Bikes or rower', 'None of these'],
     multi: true,
     when: atGym,
-    react: (v) => (/pool|sauna/i.test(v) ? 'Nice setup. ' : 'Got it. '),
   },
   {
     key: 'cardio',
@@ -121,7 +114,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     prompt: () => 'What cardio do you actually like? Pick everything, or add your own.',
     options: ['StairMaster', 'Running', 'Swimming', 'Incline walking', 'Biking', 'Jump rope', 'Sports', 'I don’t like cardio'],
     multi: true,
-    react: (v) => (/don.?t like/i.test(v) ? 'Fair. I’ll keep it to walking and steps; it still counts. ' : 'Perfect, that’s going in your plan. '),
   },
 
   // ── Diet numbers (Diet page) ──
@@ -136,7 +128,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     placeholder: 'e.g. 165',
     options: ['Rather not say'],
     check: checkWeight,
-    react: (v) => (parseWeightLb(v) ? 'Got it. ' : 'No problem. Your diet will use portion sizes instead of exact numbers. '),
   },
   {
     key: 'height',
@@ -166,7 +157,7 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     key: 'avoidFoods',
     part: 'diet',
     label: 'Won’t eat',
-    prompt: () => 'Any other foods you hate or are allergic to? I’ll keep them off your plan.',
+    prompt: () => 'Any other foods you hate or are allergic to? They’ll stay off your plan.',
     freeText: true,
     placeholder: 'e.g. mushrooms, soy',
     options: ['None'],
@@ -194,7 +185,6 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
     label: 'Falls asleep',
     prompt: () => 'What time do you actually fall asleep on a school or work night?',
     options: ['Before 10pm', '10–11pm', '11pm–12am', '12–1am', 'After 1am'],
-    react: (v) => (/12|after 1|1am|2am|3am/i.test(v) ? 'Late nights, got it. We’ll fix that gradually. ' : 'Nice. '),
   },
   {
     key: 'wakeTime',
@@ -205,27 +195,27 @@ export const COACH_QUESTIONS: CoachQuestion[] = [
   },
 ];
 
-/** What the coach says before the first question of each part, and once it's done. */
-export const PART_TEXT: Record<CheckInPart, { hello: (name: string) => string; done: string; button: string; title: string }> = {
+/** Shown with the first question of each part, and once it's done. */
+export const PART_TEXT: Record<CheckInPart, { hello: string; done: string; button: string; title: string }> = {
   start: {
-    hello: (n) => `Hey ${n}, I’m your Phantom Coach. A few quick taps and your plan is ready. `,
-    done: 'Done. Your food plan is ready, and there’s a suggested workout week on the Gym page if you don’t want to make your own. Next, add your first habits on Track.',
+    hello: 'A few quick taps and your plan is ready.',
+    done: 'Your food plan is ready, and there’s a suggested workout week on the Gym page if you don’t want to make your own. Next, add your first habits on Track.',
     button: 'See my plan',
     title: 'Check-in',
   },
-  gym: { hello: () => 'Let’s make your suggested workouts fit you. ', done: 'That’s it. I’ll update your suggested week. The workouts you made stay as they are.', button: 'Update my plan', title: 'Gym details' },
-  diet: { hello: () => 'Let’s get your numbers right. ', done: 'That’s it. I’ll work out your numbers.', button: 'Update my plan', title: 'Diet numbers' },
-  sleep: { hello: () => 'Two quick ones. ', done: 'That’s it. I’ll update your sleep plan.', button: 'Update my plan', title: 'Sleep times' },
+  gym: { hello: 'So your suggested workouts fit you.', done: 'Your suggested week will be updated. The workouts you made stay as they are.', button: 'Update my plan', title: 'Gym details' },
+  diet: { hello: 'So your calories and protein are right for you.', done: 'Next up: your numbers.', button: 'Update my plan', title: 'Diet numbers' },
+  sleep: { hello: 'Two quick ones.', done: 'Your sleep plan will be updated.', button: 'Update my plan', title: 'Sleep times' },
 };
 
 /** The questions in a part that apply, given the answers so far. */
-export function activeQuestions(a: Answers, part: CheckInPart = 'start'): CoachQuestion[] {
-  return COACH_QUESTIONS.filter((q) => q.part === part && (!q.when || q.when(a)));
+export function activeQuestions(a: Answers, part: CheckInPart = 'start'): Question[] {
+  return QUESTIONS.filter((q) => q.part === part && (!q.when || q.when(a)));
 }
 
 /** True if someone has never answered a question in this part. */
 export function partIsNew(a: Answers | null | undefined, part: CheckInPart): boolean {
-  return !COACH_QUESTIONS.some((q) => q.part === part && a?.[q.key] !== undefined);
+  return !QUESTIONS.some((q) => q.part === part && a?.[q.key] !== undefined);
 }
 
 /**
@@ -236,7 +226,7 @@ export function mergeAnswers(old: Answers | null | undefined, fresh: Answers): A
   const all: Answers = { ...old, ...fresh };
   // "How often do you work out?" used to be its own question.
   if (fresh.experience !== undefined) delete all.workouts;
-  for (const q of COACH_QUESTIONS) if (all[q.key] !== undefined && q.when && !q.when(all)) delete all[q.key];
+  for (const q of QUESTIONS) if (all[q.key] !== undefined && q.when && !q.when(all)) delete all[q.key];
   return all;
 }
 
@@ -256,7 +246,7 @@ const RETIRED_LABELS: Record<string, string> = {
 
 /** Label + answer pairs for showing a check-in on the profile. */
 export function answerRows(a: Answers): { label: string; value: string }[] {
-  const labels: [string, string][] = [...COACH_QUESTIONS.map((q): [string, string] => [q.key, q.label]), ...Object.entries(RETIRED_LABELS)];
+  const labels: [string, string][] = [...QUESTIONS.map((q): [string, string] => [q.key, q.label]), ...Object.entries(RETIRED_LABELS)];
   return labels.map(([key, label]) => ({ label, value: list(a, key).join(', ') })).filter((r) => r.value);
 }
 

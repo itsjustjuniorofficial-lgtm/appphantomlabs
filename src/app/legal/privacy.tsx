@@ -22,7 +22,7 @@ const SECTIONS: LegalSection[] = [
       'People in your age group can see which crew you’re in. Only your crew can read its chat, except messages someone reports, which moderators can see.',
       'Your friends also see your streak and this week’s XP, and whether you did something today.',
       'Your check-in answers, body details, photos, habits and goals are only yours.',
-      'We don’t sell your data, show ads, or use tracking or advertising tools. We don’t send it to any AI company: your plan and the coach’s answers come from rules and notes built into the app.',
+      'We don’t sell your data, show ads, or use tracking or advertising tools. We don’t send it to any AI company: your plan comes from rules built into the app.',
     ],
   },
   {

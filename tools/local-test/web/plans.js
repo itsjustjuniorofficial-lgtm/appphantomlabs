@@ -68,12 +68,12 @@ const log = (...a) => console.log(...a);
   await p.waitForTimeout(1000);
   const sql = (q) => execSync(`su postgres -c "psql -q -t -A -d phantom"`, { input: q }).toString().trim();
   const body = () => p.locator('body').innerText();
-  const fab = () => p.getByRole('button', { name: /^Phantom Coach/ }).locator('visible=true');
+  const quest = () => p.getByRole('button', { name: 'Weekly quest', exact: true }).locator('visible=true');
   const go = async (path) => { await p.goto('http://localhost:8765' + path); await p.waitForTimeout(2800); };
 
   // 1. New account: 7-day trial, everything open.
   log('trial banner:', await has(/Free trial: 7 days left/));
-  log('coach button in trial:', await fab().count() > 0);
+  log('quest on Track in trial:', await quest().count() > 0);
   await p.getByRole('tab', { name: 'Ranks' }).click(); await p.waitForTimeout(1500);
   log('ranks open in trial:', await has(/Your place/));
   await go('/plans');
@@ -86,7 +86,7 @@ const log = (...a) => console.log(...a);
   log('plans page opens once when trial ends:', await has(/Your free trial is over/));
   await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(1000);
   log('free banner:', await has(/You’re on Free/));
-  log('no coach button on Free:', await fab().count() === 0);
+  log('no quest on Free:', await quest().count() === 0);
   await go('/');
   log('plans page not shown twice:', !(await has(/Your free trial is over/)));
   // Habits still work on Free.
@@ -111,8 +111,8 @@ const log = (...a) => console.log(...a);
   log('see plans opens plans:', await has(/Level up faster/));
   await go('/gym');
   log('gym open on Free:', !(await has(/Part of Basic/)));
-  await go('/coach');
-  log('coach locked:', await has(/^Weekly quests$/));
+  await go('/quest');
+  log('quest locked:', await has(/^Weekly quests$/));
   await go('/profile');
   log('profile plan row Free + locked shortcuts:', await has(/^Free$/), await p.getByRole('button', { name: 'Friends, Basic' }).count() > 0);
   await shot('74-profile-free');
@@ -122,13 +122,12 @@ const log = (...a) => console.log(...a);
   // 3. Basic: everything but product picks.
   sql(`update public.private_profiles set plan = 'basic', plan_expires_at = now() + interval '30 days'`);
   await go('/');
-  log('basic: no banner, coach button back:', !(await has(/Free trial|You’re on Free/)), await fab().count() > 0);
+  log('basic: no banner, quest back:', !(await has(/Free trial|You’re on Free/)), await quest().count() > 0);
   await p.getByRole('tab', { name: 'Ranks' }).click(); await p.waitForTimeout(1500);
   log('basic: ranks open:', await has(/Your place/));
-  await fab().click(); await p.waitForTimeout(1200);
-  await p.getByLabel('Message the coach').fill('how do i get better at sleeping'); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(1500);
-  log('basic: the coach answers, no upsell:', await has(/Your target is asleep by/), !(await has(/with Plus/)));
-  await shot('75-coach-basic');
+  await go('/quest');
+  log('basic: quest open:', await has(/quest is waiting/));
+  await shot('75-quest-basic');
   await go('/products/cleanser');
   log('basic: products locked:', await has(/^Product picks$/));
 

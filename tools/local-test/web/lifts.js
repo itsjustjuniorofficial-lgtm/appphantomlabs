@@ -78,7 +78,6 @@ const log = (...a) => console.log(...a);
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const btn = (name) => p.getByRole('button', { name: new RegExp('(^|\\s)' + esc(name) + '$') }).locator('visible=true').last();
   const click = async (name) => { await btn(name).click(); await p.waitForTimeout(900); };
-  const say = async (text) => { await p.getByLabel('Message the coach').locator('visible=true').fill(text); await p.getByRole('button', { name: 'Send', exact: true }).click(); await p.waitForTimeout(1200); };
   const mon = () => JSON.parse(sql(`select plan->'workout'->0 from public.check_ins order by created_at desc limit 1`));
   const dayJson = (i) => JSON.parse(sql(`select plan->'workout'->${i} from public.check_ins order by created_at desc limit 1`));
   await p.addLocatorHandler(p.getByText('Badge unlocked', { exact: true }), async () => { await p.getByText('Let’s go', { exact: true }).click(); });
@@ -94,66 +93,16 @@ const log = (...a) => console.log(...a);
   await go('/lifts');
   log('old lift tracker page gone:', !(await has(/What are you starting at\?/)));
 
-  // ── The edit chat (opened from the coach) ──
-  await go('/edit-routine');
-  const before = mon();
-  log('Mon before:', before.focus, '|', before.exercises.map((e) => e.split(' · ')[0]).join(', '));
-  log('edit chat opened:', await has(/Which day do you want to change\?/), await has(/Editing your workouts/));
-  await say('sunday');
-  log('rest day answer:', await has(/Sunday is a rest day/));
-  await click('Mon · Upper body');
-  log('day listed:', await has(/Here’s Monday, Upper body/));
-  await shot('82-edit-day');
-  await click('Barbell bench press');
-  log('asks why:', await has(/What don’t you like about Barbell bench press\?/));
-  await click('I don’t have the equipment');
-  const opts = await p.getByRole('button').locator('visible=true').allInnerTexts();
-  log('swap options:', opts.filter((t) => !/^(Remove it|Keep it|Send|Close)$/.test(t) && t.trim()).join(' | '));
-  log('no barbell options:', !opts.some((t) => /barbell/i.test(t)));
-  await shot('83-edit-swap');
-  await click('Dumbbell floor press');
-  log('swapped msg:', await has(/Barbell bench press → Dumbbell floor press on Monday/));
-  log('db Mon first:', mon().exercises[0]);
-  await say('add');
-  log('asks muscle:', await has(/Pick a muscle/));
-  await say('arms');
-  log('arm options:', await has(/For arms, these fit your equipment/));
-  await say('Hammer curls');
-  log('custom added:', await has(/Added Hammer curls to Monday/), mon().exercises.some((e) => e.startsWith('Hammer curls · ')));
-  await click('Undo last change');
-  log('undo:', await has(/Undone/), !mon().exercises.some((e) => e.startsWith('Hammer curls')));
-  await say('another day');
-  await say('thursday');
-  const thu = dayJson(3);
-  const victim = thu.exercises[1].split(' · ')[0];
-  await say(victim.split(' ').slice(-1)[0]);
-  log('typed exercise matched:', await has(new RegExp(`What don’t you like about ${victim.replace(/[()]/g, '.')}`)));
-  await click('Remove it');
-  log('removed:', await has(/Took .* off Thursday/), dayJson(3).exercises.length === thu.exercises.length - 1);
-  await say('i dunno lol');
-  log('unknown → hint:', await has(/Tap an option below/));
-  await click('I’m done');
-  log('done msg:', await has(/Saved\. Your Gym page has the new routine/));
-  await shot('84-edit-done');
-  await click('Back to my plan');
-  await go('/gym');
-  log('xp untouched by edits:', sql(`select count(*) from public.xp_events where reason ilike '%check%'`));
-
-  // ── From the coach chat ──
-  await go('/coach');
-  await p.getByLabel('Message the coach').fill('I want to change my work routine'); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(2500);
-  log('coach → edit routine:', p.url().endsWith('/edit-routine'), await has(/Which day do you want to change\?/));
-  await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(1200);
-  log('close → back in coach chat:', p.url().endsWith('/coach'), await has(/Opening your workouts/));
+  // ── The coach and its edit chat are gone; the maker does the job ──
+  for (const old of ['/coach', '/edit-routine']) { await go(old); log(old + ' is gone:', !(await has(/Ask me anything|Which day do you want to change/)), await p.getByLabel('Message the coach').count() === 0); }
 
   // ── Free plan: still works ──
   sql(`update public.private_profiles set trial_ends_at = now() - interval '1 minute'`);
   await go('/gym');
   if (await has(/Your free trial is over/)) { await p.getByRole('button', { name: 'Close' }).locator('visible=true').click(); await p.waitForTimeout(800); }
   await go('/gym');
-  await go('/edit-routine');
-  await click('Mon · Upper body'); await click('Dumbbell floor press'); await click('Keep it');
-  log('free: edit chat works:', await has(/Keeping it/));
+  await go('/workout?day=Mon');
+  log('free: the maker opens:', await has(/^Barbell bench press$/));
 
   log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   await b.close();

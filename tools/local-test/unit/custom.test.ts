@@ -1,5 +1,6 @@
 // Workouts people make themselves, and the suggestions they can start from.
 import { musclesForDay, MUSCLES } from '../../../src/lib/muscles';
+import { cleanExerciseName } from '../../../src/lib/plan/workout';
 import { cardioItem, emptyWeek, findExercises, makeDay, MAX_EXERCISES, MORE_EXERCISES, newItem, suggestedWeek, toItem, toLine, weekIsEmpty } from '../../../src/lib/plan/custom';
 import { musclesForExercise } from '../../../src/lib/muscles';
 import { PHANTOM_SPLIT } from '../../../src/lib/plan/splits';
@@ -40,6 +41,7 @@ ok('…the right one', wrong.length === 0, wrong);
 ok('at home: dumbbell moves come first', /dumbbell|push-up/i.test(findExercises('', 'Chest', home)[0]), findExercises('', 'Chest', home));
 ok('search finds across groups', findExercises('curl', 'Chest', a).includes('Hammer curl') && findExercises('leg press', null, a).some((n) => /^Leg press/.test(n)));
 ok('nothing twice', new Set(findExercises('', 'Back', a).map((x) => x.toLowerCase())).size === findExercises('', 'Back', a).length && !findExercises('hammer', null, a, ['Hammer curl']).length);
+ok('typed names are cleaned up', cleanExerciseName('  hack squat · 3x5 ') === 'Hack squat 3x5' && cleanExerciseName('ok') === null && cleanExerciseName('!!!!') === null);
 
 console.log(bad ? `${bad} failed` : 'ALL PASSED');
 if (bad) process.exit(1);

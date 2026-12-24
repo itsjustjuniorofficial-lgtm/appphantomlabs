@@ -1,11 +1,11 @@
-import { CoachChat } from '../components/CoachChat';
+import { CheckInForm } from '../components/CheckInForm';
 import { scheduleDailyNudge, scheduleWeeklyReview } from '../lib/notifications';
 import { useStore } from '../lib/store';
 
 export default function Onboarding() {
   const { user, completeCheckIn, setWeeklyReminder } = useStore();
   return (
-    <CoachChat
+    <CheckInForm
       name={user?.name ?? 'there'}
       onDone={async (c) => {
         await completeCheckIn(c);

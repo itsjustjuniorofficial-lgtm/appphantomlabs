@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local test runner. See README.md. Usage:
-#   ./run.sh unit                 TypeScript unit tests (plan builder, streaks, lifts, coach talk, moderation)
+#   ./run.sh unit                 TypeScript unit tests (plan builder, streaks, own workouts, push-ups, moderation, crisis help)
 #   ./run.sh db                   SQL tests against a fresh database each (read the output: every line says what to expect)
 #   ./run.sh api                  supabase-js calls through PostgREST, as the app makes them
 #   ./run.sh web <name>           Playwright drive of the real web build (daily social coach looks quest plans lifts tour friends invite split games boss everyday store maker pushups)

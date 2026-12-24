@@ -34,7 +34,7 @@ open it in a browser.
 | Tab | What it does |
 | --- | --- |
 | **Track** | Your XP circle, the Phantom's path (see below) and your own daily habits (nothing is added for you), with one small daily mission on top. Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit to edit or delete it. |
-| **My Plan** | Opens three pages. **Gym** (each part is a drop-down; Today starts open): you make your own workout for each day (`/workout`: name it, pick exercises by muscle or type your own, sets and reps, cardio) and tap **Finish workout** for +35 XP and muscle points. **Suggested workouts** offers two weeks to start from: one built from your check-in, and the Phantom split (the founder's own week: 4 lifting days, run/swim + sauna days, Sunday off). **Muscle ranks** is a front/back body map where each muscle has its own rank. Telling the coach "I want to change my workout routine" opens a chat that swaps, adds or removes exercises. **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal; water; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; and a day of meal ideas with what to add to hit your protein. The suggested week also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
+| **My Plan** | Opens three pages. **Gym** (each part is a drop-down; Today starts open): you make your own workout for each day (`/workout`: name it, pick exercises by muscle or type your own, sets and reps, cardio) and tap **Finish workout** for +35 XP and muscle points. **Suggested workouts** offers two weeks to start from: one built from your check-in, and the Phantom split (the founder's own week: 4 lifting days, run/swim + sauna days, Sunday off). **Muscle ranks** is a front/back body map where each muscle has its own rank. **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal; water; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; and a day of meal ideas with what to add to hit your protein. The suggested week also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and emoji reactions (🔥 💪 😂 👻). Tap a message to react, report it or block the person; hold to report. Tap anyone to see their profile. |
 | **You** | Profile picture, bio (links allowed), stats, rank ladder, photo check-ins, weekly check-in history, check-in answers and recent activity, each in a drop-down. Settings has reminders, privacy and sign out. |
@@ -43,18 +43,16 @@ Also:
 
 - **App tour**: the first time someone lands in the app (after their
   check-in), a pop-up asks "Show me around" or "I'll explore on my own". The
-  tour is one card per tab (and the coach button), each pointing at its tab
+  tour is one card per tab, each pointing at its tab
   while that tab is open behind it. Shown once per account on each device;
   replay it from the You tab → **App tutorial** (`src/components/Tour.tsx`,
   `src/lib/tour.ts`).
-- **Phantom Coach button** on every tab but Community (gold dot = quest waiting).
-  **Just talk**: answers questions about sleep, gym, food, skin, focus and more
-  from a built-in library of research-backed "secrets" with sources
-  (`src/lib/coachTalk.ts`). It's not AI: it matches keywords, and nothing you
-  type leaves the phone. Messages about self-harm or eating disorders always
-  get crisis resources (988). **Quest**: one real-world
-  challenge a week (mile run, hike, swim, bike ride…), picked by the server.
-  24 hours once started, one swap, photo needed, +105 XP.
+- **Weekly quest** (Track → This week): one real-world challenge a week (mile
+  run, hike, swim, bike ride…), picked by the server. 24 hours once started, one
+  swap, photo needed, +105 XP.
+- **Crisis help**: when someone types about hurting themselves or starving in
+  Community, only they see a card with 988 and who to talk to
+  (`src/lib/safety.ts`).
 - **Daily mission** (Track): one small thing a day, the same for everyone
   (drink a glass of water, 10 push-ups, a 10-minute walk…), +15 XP, one step on
   the path, and it keeps your streak. Swap it if you can't do that one today
@@ -98,7 +96,7 @@ Also:
   Track asks "Add @them as a friend?" (+50 XP each for a new account, up to
   10 per inviter). Signed in, the link page adds them right away.
 - **Getting started** card on Track: add a habit, check one off, finish a
-  workout, add a friend, say hi in Community, ask the coach. Goes away when
+  workout, add a friend, say hi in Community. Goes away when
   it's done or hidden.
 - **Safety**: block anyone (tap their message, or their profile; You →
   Blocked people to undo), moderators (see [Moderators](#moderators)), and a
@@ -163,15 +161,15 @@ src/app/              screens (Expo Router: every file is a route)
   (tabs)/             the five tabs
   gym.tsx, diet.tsx   My Plan pages
   workout.tsx         make or change one day's workout
-  edit-routine.tsx    edit your workouts by chatting with the coach
+  quest.tsx           this week's quest
   plans.tsx           Free / Basic / Plus / Pro and the free trial
   looks/              Looks page and its sections
   products/           top picks for one product category
   friends.tsx         add friends, requests, your crew
   progress.tsx        private progress photos + before/after slider
   recap.tsx           shareable weekly recap card
-src/components/       shared UI pieces, forms and the coach chat
-src/lib/              theme, ranks, data store, coach logic, chat filter
+src/components/       shared UI pieces, forms and the check-in
+src/lib/              theme, ranks, data store, check-in questions, chat filter
   looks.ts            Looks tips, sources, product picks and the glow-up plan
   colors.ts           Color theory: season and swatches from the looks answers
   scents.ts           Scent profiles: matching cologne, body wash and lotion
@@ -208,7 +206,7 @@ in the app or share it.
 5. New query again: paste `supabase/migrations/20261216000000_workouts.sql`
    and click **Run**. It adds workout logging for the Gym page and muscle ranks.
 6. New query again: paste `supabase/migrations/20261217000000_quests.sql`
-   and click **Run**. It adds the weekly coach quests.
+   and click **Run**. It adds the weekly quests.
 7. New query again: paste `supabase/migrations/20261218000000_coach_ai.sql`
    and click **Run**. (It was for the AI coach, which is gone. Skip it on a new
    project; it does no harm where it's been run.)
@@ -357,7 +355,7 @@ Nobody can change these from the app.
 
 - **Check-in**: 6 scripted questions (7 at home), with gym details, diet numbers
   and sleep times asked later on their own pages, and a rule-based plan builder
-  (`src/lib/coach.ts`, `src/lib/plan/`): exact exercises/sets/reps around
+  (`src/lib/checkIn.ts`, `src/lib/plan/`): exact exercises/sets/reps around
   injuries and equipment, cardio, daily macros, a food list, meal ideas and a
   bedtime. Typed answers are matched by keywords.
 - **Photo checks**: proof photos are stored but not checked, so someone could

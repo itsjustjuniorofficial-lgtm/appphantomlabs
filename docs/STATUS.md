@@ -12,10 +12,18 @@ where it says "no SQL". The owner has to run each file by hand (README →
 **No AI, own workouts, short check-in, wake-up push-ups** (`20261227000000_workouts_pushups.sql`, README step 17; owner asked 2026-12-24)
 - **SQL run by the owner** (step 17; checked 2026-12-24: `log_pushups` exists on the live project).
 - **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
-  Claude/ChatGPT connection and their functions. The scripted coach stays. Old sections
-  below that mention them are history. The owner still has to delete the `mcp`
+  Claude/ChatGPT connection and their functions. Old sections below that mention them are
+  history. The owner still has to delete the `mcp`
   function and turn off the OAuth server in Supabase (README step 20; both still on
   when checked 2026-12-24).
+- **The coach chat is gone too** (owner, 2026-12-24: "i thought i said get rid of the ai its still
+  there the phantom coach"). It was scripted, but it looked like AI. Removed: the floating
+  button, "Just talk", the workout-editing chat (`/edit-routine`), and the chat look of the
+  check-in, which is now one plain question at a time (`CheckInForm.tsx`, `lib/checkIn.ts`).
+  The weekly quest has its own page (`/quest`), opened from Track → This week. The Phantom
+  Coach name stays only on the push-ups, where the owner asked for it. **Don't add
+  anything that chats back.**
+- Its 988 reply now lives in Community (`lib/safety.ts`): the person typing sees a help card.
 - Pro ($15) was the AI plan, so it's hidden on the plans page. The owner decides what it becomes.
 - **Check-in**: 6 questions (7 at home). Gym, diet and sleep details are asked on
   their own pages. Redoing it never touches someone's workouts.
@@ -34,7 +42,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
   coach's voice, and the iPhone Shortcuts steps. Ask the owner how the first try went; the
   numbers to tune are `DOWN`/`UP` at the top of `lib/pushups.ts`.
 - If prizes come back: workouts and push-ups are on trust, so decide how they count.
-- Tests: `unit/custom.test.ts`, `unit/pushups.test.ts`, `db/test3.sql`, web `maker.js` and
+- Tests: `unit/custom.test.ts`, `unit/pushups.test.ts`, `unit/safety.test.ts`, `db/test3.sql`, web `maker.js` and
   `pushups.js`. `db/reset.sh <name>` builds a separate database, so SQL tests can run side by side.
 
 **Ready for the App Store** (no SQL; owner asked 2026-12-24)
@@ -129,7 +137,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - **Goals page removed** (owner asked). `goals`/`milestones` tables and
   people's goals are kept, the connector's goal tools still work, and the
   goal badges only show for people who already have them. **Today's secret
-  removed** (`tipOfTheDay` stays in `coachTalk.ts`, unused).
+  removed**.
 - Friends today is a small row of pills; nudges are their own banner near the
   top (`NudgeBanner`). Getting started shows only the next step until opened.
 - My Plan is only the Gym / Diet / Looks buttons (its habits and goals lists
@@ -310,7 +318,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
   new users find their way".
 
 **Looks glow-up round** (no SQL; owner asked 2026-12-14)
-- Check-in (`src/lib/coach.ts`, only when Looks is picked): how far they
+- Check-in (`src/lib/checkIn.ts`, only when Looks is picked): how far they
   want to go, what they're willing to do (multi), tan now / want a tan, how
   their skin reacts to sun, vein color, hair color, eye color, scent vibe.
   Editable in the "Your looks profile" card (`LooksBits.tsx`).
@@ -340,7 +348,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
   Effaclar gel and Toleriane are tagged Phantom picks).
 
 **Diet and fitness, dialed in** (no SQL; owner asked 2026-12-14)
-- Check-in (`src/lib/coach.ts`): weight is now typed exactly (or "Rather not
+- Check-in (`src/lib/checkIn.ts`): weight is now typed exactly (or "Rather not
   say"), then height and body fat % ("Not sure" is fine). Typed answers are
   checked (`check` on a question; messages in `plan/macros.ts`).
   - New goals: "Build muscle & stay lean" and "Get lean & vascular"
@@ -389,17 +397,7 @@ Its SQL stays (harmless, and later files build on it). Restore from git if it's 
 
 **Routine editing** (`20261221000000_lifts.sql`)
 - The lift tracker from this round was removed on 2026-12-16 (see above).
-- `src/app/edit-routine.tsx`: the "Edit" button on Gym opens a scripted
-  Phantom Coach chat.
-  - Flow: pick a day → pick an exercise → say why (hurts / equipment / too
-    hard / too easy / bored) → pick a swap that fits your equipment and
-    injuries, or type your own. You can also add (by muscle group), remove,
-    or undo.
-  - Each change saves to `check_ins.plan` right away (owners can update that
-    one column).
-  - Typing "I want to change my workout routine" in the coach chat opens it
-    too (`wantsRoutineEdit` in `coachTalk.ts`).
-  - Works on every plan, Free included, and needs no AI.
+- So was its workout-editing chat, on 2026-12-24: `/workout` does that job now.
 
 **Plans and 7-day free trial** (`20261220000000_plans.sql`)
 - Free / Basic $5 / Plus $10 / Pro $15. The feature map is in `src/lib/access.ts`.
@@ -529,7 +527,7 @@ the winner.
 ## Decisions (and why)
 
 **Plans**
-- Free = habits, the path and bosses, streak, badges, gym routine, routine editing, the
+- Free = habits, the path and bosses, streak, badges, their own workouts, the
   Phantom split and muscle ranks. The owner asked for "the gym routine and habits",
   no AI, no community, no ranks.
 - Free users still earn XP and appear on leaderboards; they just can't open
@@ -539,7 +537,6 @@ the winner.
 **Workouts**
 - People own their week; nothing overwrites it (owner, 2026-12-24). This replaced the
   old rules that editing isn't advertised and that a new check-in replaces edits.
-- The scripted "change an exercise" chat (`/edit-routine`) still works on every plan.
 
 **Under-18s**
 - No looks score, ever.
@@ -553,8 +550,6 @@ the winner.
 - New SQL file → add a numbered README step, keep it idempotent, and add a
   `xxxMissing` friendly error in `api.ts`.
 - `src/lib/access.ts` `FEATURE_PLAN` and SQL `feature_level()` must match.
-- The floating coach button (`CoachButton.tsx`) has a `HIDDEN` path list.
-  Add full-screen chats there, or it covers their Send button.
 - `Button` and `Chip` have `accessibilityRole="button"`; the web tests find
   them by role.
 - On web, SVG `<Text>` needs an explicit `fontFamily`; the recap card does this.

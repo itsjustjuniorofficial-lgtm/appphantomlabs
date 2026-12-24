@@ -2,7 +2,6 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Celebrations } from '../components/Celebration';
-import { CoachButton } from '../components/CoachButton';
 import { NewPassword } from '../components/NewPassword';
 import { Tour } from '../components/Tour';
 import { Button } from '../components/ui';
@@ -81,12 +80,11 @@ function RootNavigator() {
           <Stack.Screen name="looks/colors" />
           <Stack.Screen name="looks/scent" />
           <Stack.Screen name="products/[category]" />
-          <Stack.Screen name="coach" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="quest" />
           <Stack.Screen name="friends" />
           <Stack.Screen name="progress" />
           <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plans" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="edit-routine" options={{ presentation: 'modal' }} />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="change-password" />
           <Stack.Screen name="moderate" />
@@ -98,7 +96,6 @@ function RootNavigator() {
           <Stack.Screen name="stats" />
         </Stack.Protected>
       </Stack>
-      {ready && checkIn ? <CoachButton /> : null}
       {ready && checkIn ? <Tour /> : null}
       {ready && checkIn ? <WakeLock /> : null}
       {ready && checkIn ? <Celebrations /> : null}

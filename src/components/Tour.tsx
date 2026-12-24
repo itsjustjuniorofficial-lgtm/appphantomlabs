@@ -16,7 +16,7 @@ type Phase = 'checking' | 'ask' | 'tour' | 'done';
 
 /**
  * The first time someone lands in the app: "Want a tour?". The tour is a card
- * above the tab bar that points at each tab (and the coach button) while that
+ * above the tab bar that points at each tab while that
  * tab is open behind it. Mounted once in the root layout; replay with startTour().
  */
 export function Tour() {
@@ -106,14 +106,8 @@ export function Tour() {
   // Where the arrow points, and how high the card sits.
   let arrowX: number | null = null;
   let bottom = tabBar + ARROW + 4;
-  let ring: { right: number; bottom: number; size: number } | null = null;
   if (typeof s.target === 'number') {
     arrowX = ((s.target + 0.5) * width) / TAB_COUNT;
-  } else if (s.target === 'coach') {
-    const fabBottom = tabBar + 16;
-    ring = { right: 16 - 6, bottom: fabBottom - 6, size: 58 + 12 };
-    arrowX = width - 16 - 29;
-    bottom = fabBottom + 58 + ARROW + 10;
   } else {
     bottom = tabBar + 16;
   }
@@ -123,13 +117,6 @@ export function Tour() {
     <View style={[StyleSheet.absoluteFill, { zIndex: 20 }]} pointerEvents="box-none">
       {/* Dim the screen but leave the tab bar bright, so the tab being shown stands out. */}
       <Pressable style={[styles.dim, { bottom: tabBar }]} onPress={() => {}} accessible={false} />
-      {ring ? (
-        <View
-          pointerEvents="none"
-          style={[styles.ring, { right: ring.right, bottom: ring.bottom, width: ring.size, height: ring.size, borderRadius: ring.size / 2 }]}
-        />
-      ) : null}
-
       <View style={[styles.card, { left: cardLeft, right: space.lg, bottom }]}>
         <View style={styles.cardTop}>
           <Text style={[type.label, { color: colors.accent }]}>{`${i + 1} of ${steps.length}`}</Text>
@@ -223,5 +210,4 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: colors.primary,
   },
-  ring: { position: 'absolute', borderWidth: 3, borderColor: colors.gold },
 });

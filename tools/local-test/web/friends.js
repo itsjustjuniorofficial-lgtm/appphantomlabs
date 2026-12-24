@@ -87,9 +87,9 @@ const log = (...a) => console.log(...a);
   // Track: the checklist before anything else.
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(3000);
   log('checklist shown:', await has(/^Getting started$/), (await body()).match(/\d of \d done/)?.[0]);
-  log('checklist collapsed to the next step:', await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Get your diet numbers|Finish a workout|Add a friend|Say hi in Community|Ask the coach a question)/ }).count() === 1);
+  log('checklist collapsed to the next step:', await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Get your diet numbers|Finish a workout|Add a friend|Say hi in Community)/ }).count() === 1);
   await p.getByRole('button', { name: /^Getting started/ }).click(); await p.waitForTimeout(400);
-  log('checklist has 7 steps:', await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Get your diet numbers|Finish a workout|Add a friend|Say hi in Community|Ask the coach a question)/ }).count());
+  log('checklist has 6 steps:', 6 === await p.getByRole('button', { name: /^(Add a habit|Check off a habit|Get your diet numbers|Finish a workout|Add a friend|Say hi in Community)/ }).count());
   await full('80-checklist');
 
   // Bravo was active today and the 2 days before; you were active the 2 days before. Charlie did nothing.

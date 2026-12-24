@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from '../lib/api';
-import { askedCoach, checklistFor, checklistHidden, hideChecklist, type ChecklistStep } from '../lib/checklist';
+import { checklistFor, checklistHidden, hideChecklist, type ChecklistStep } from '../lib/checklist';
 import { useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import { Card, ProgressBar } from './ui';
@@ -14,7 +14,6 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   const [hidden, setHidden] = useState<boolean | null>(null);
   const [friends, setFriends] = useState(0);
   const [posted, setPosted] = useState(false);
-  const [coached, setCoached] = useState(false);
   const [open, setOpen] = useState(false);
   const me = user?.id;
 
@@ -23,7 +22,6 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
       if (!me) return;
       let alive = true;
       checklistHidden(me).then((h) => alive && setHidden(h));
-      askedCoach(me).then((a) => alive && setCoached(a));
       api.hasPosted(me).then((p) => alive && setPosted(p)).catch(() => {});
       api
         .friendsOverview()
@@ -43,7 +41,6 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
     workouts: workouts.length,
     friends,
     posted,
-    askedCoach: coached,
   });
   if (list.finished) return null;
 

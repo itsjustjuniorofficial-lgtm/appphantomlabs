@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Chip, ProgressBar, SectionLabel, Stat } from '../components/ui';
-import { STRETCH_HABITS } from '../lib/coach';
+import { STRETCH_HABITS } from '../lib/checkIn';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import { XP_WEEKLY_REVIEW } from '../lib/types';
@@ -158,7 +158,7 @@ export default function WeeklyReviewScreen() {
         ) : null}
 
         {adjust === 'rebuild' ? (
-          <Text style={type.small}>After you save, the coach will ask a few questions and rebuild your workout and diet plan.</Text>
+          <Text style={type.small}>After you save, answer a few questions to update your food plan and suggested workouts.</Text>
         ) : null}
 
         <SectionLabel>Anything else on your mind? (optional)</SectionLabel>

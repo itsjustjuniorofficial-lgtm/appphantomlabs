@@ -4,7 +4,7 @@ import { buildDiet, buildSleep } from './diet';
 import { buildWorkout } from './workout';
 
 /**
- * Turns the coach check-in into a full plan: weekly workouts with exercises,
+ * Turns the check-in into a full plan: weekly workouts with exercises,
  * sets, reps and rest, plus cardio; daily calories and macros; a food list;
  * meal ideas; swaps; and a
  * bedtime. All rules, no AI.

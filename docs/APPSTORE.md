@@ -147,7 +147,7 @@ Everything is **linked to the person**, used for **App Functionality** only, and
 | --- | --- |
 | Contact info | Name, email address |
 | Health & fitness | Health (height, weight, injuries), fitness (workouts) |
-| User content | Photos, messages, other (habits, goals, check-ins, coach chat) |
+| User content | Photos, messages, other (habits, goals, check-ins) |
 | Identifiers | User ID |
 | Other data | Birthday |
 
@@ -163,8 +163,6 @@ Phantom Labs is a habit and fitness app with a small community, for ages 13+.
 Community safety: messages go through a filter before they post. Tap any message to report it or block the person. Moderators review reports in the app and can remove messages and ban people. Rules: Community → Rules, and Terms of use on the sign-up screen.
 
 Account deletion: You tab → Settings → Delete account.
-
-The Phantom Coach is not AI: it answers from notes built into the app.
 
 No purchases: everything in this version is free.
 

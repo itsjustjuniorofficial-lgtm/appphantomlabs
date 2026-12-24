@@ -20,7 +20,7 @@ import {
 } from '../lib/muscles';
 import { confirmAsk } from '../lib/confirm';
 import { takeProofPhoto } from '../lib/photos';
-import { partIsNew } from '../lib/coach';
+import { partIsNew } from '../lib/checkIn';
 import { asSplit, DAY_NAMES, isTraining, makeDay, sameWeek, suggestedWeek, toItem, weekIsEmpty } from '../lib/plan/custom';
 import { liftingDays, PHANTOM_SPLIT } from '../lib/plan/splits';
 import { injuriesIn } from '../lib/plan/workout';

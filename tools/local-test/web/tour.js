@@ -80,7 +80,7 @@ const log = (...a) => console.log(...a);
   await p.getByText('Show me around', { exact: true }).click(); await p.waitForTimeout(1200);
 
   const expected = [['Track: your daily habits', '/'], ['My Plan: built from your check-in', '/plan'], ['Ranks: climb the ladder', '/ranks'],
-    ['Community: chat, wins and crews', '/community'], ['You: your profile and stats', '/profile'], ['The Phantom Coach', '/profile'], ['Every Sunday', '/']];
+    ['Community: chat, wins and crews', '/community'], ['You: your profile and stats', '/profile'], ['Every Sunday', '/']];
   const seen = [];
   let allText = '';
   for (let n = 0; n < 10; n++) {
@@ -92,7 +92,7 @@ const log = (...a) => console.log(...a);
     await p.getByRole('button', { name: 'Next', exact: true }).click(); await p.waitForTimeout(1200);
   }
   log('cards:\n  ' + seen.join('\n  '));
-  log('7 cards, each tab opened behind its card:', seen.length === 7 && seen.every((l) => / true true /.test(l)));
+  log('6 cards, each tab opened behind its card:', seen.length === 6 && seen.every((l) => / true true /.test(l)));
   log('routine editing not advertised:', !/edit (your )?(workout|routine)/i.test(allText));
   log('tour closed, back on Track:', !(await has(/^\d+ of \d+$/)) && path() === '/');
 
@@ -100,10 +100,10 @@ const log = (...a) => console.log(...a);
   await p.getByRole('tab', { name: 'You' }).click(); await p.waitForTimeout(1200);
   await p.getByRole('button', { name: 'Settings', exact: true }).click(); await p.waitForTimeout(500);
   await p.getByRole('button', { name: 'App tutorial' }).click(); await p.waitForTimeout(1200);
-  log('replay from You tab starts at 1:', await has('1 of 7'), path() === '/');
+  log('replay from You tab starts at 1:', await has('1 of 6'), path() === '/');
   await p.getByRole('button', { name: 'Next', exact: true }).click(); await p.waitForTimeout(1000);
   await p.getByRole('button', { name: 'Back', exact: true }).click(); await p.waitForTimeout(1000);
-  log('back goes to card 1:', await has('1 of 7'));
+  log('back goes to card 1:', await has('1 of 6'));
   await p.getByRole('button', { name: 'Skip tour' }).click(); await p.waitForTimeout(800);
   log('skip closes it:', !(await has(/^\d+ of \d+$/)));
 

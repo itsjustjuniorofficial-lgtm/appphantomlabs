@@ -7,6 +7,7 @@ import { Avatar } from './ui';
 import { checkMessage } from '../lib/moderation';
 import { rankFor } from '../lib/ranks';
 import * as api from '../lib/api';
+import { helpFor } from '../lib/safety';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
 import type { ChatMessage } from '../lib/types';
@@ -23,6 +24,8 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only the person who typed it sees this.
+  const [help, setHelp] = useState<string | null>(null);
   const list = useRef<FlatList<ChatMessage>>(null);
   const me = user?.id ?? '';
   const [reactions, setReactions] = useState<Record<string, api.ReactionCount[]>>({});
@@ -108,6 +111,8 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
   }, [messages.length]);
 
   async function send() {
+    const careful = helpFor(text);
+    if (careful) setHelp(careful);
     const result = checkMessage(text);
     if (!result.ok) {
       setError(result.reason);
@@ -216,6 +221,15 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
       />
 
       <View style={styles.composer}>
+        {help ? (
+          <View style={styles.help} accessibilityRole="alert">
+            <Ionicons name="heart" size={18} color={colors.gold} />
+            <Text style={[type.body, { flex: 1 }]}>{help}</Text>
+            <Pressable onPress={() => setHelp(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close help">
+              <Ionicons name="close" size={18} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        ) : null}
         {error ? (
           <View style={styles.error}>
             <Ionicons name="alert-circle-outline" size={16} color={colors.danger} />
@@ -294,6 +308,7 @@ const styles = StyleSheet.create({
   actionText: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 4 },
   actionLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   composer: { paddingHorizontal: space.xl, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border, gap: space.sm },
+  help: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gold, padding: space.md },
   error: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: 10 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   input: {
