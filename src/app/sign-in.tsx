@@ -1,12 +1,14 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ageBlock, BirthdayInput, cleanUsername, Field, parseBirthdate } from '../components/forms';
+import { Ghost } from '../components/PathArt';
 import { Button, Segmented } from '../components/ui';
 import { NOT_CONFIRMED, resendConfirmation, sendPasswordReset } from '../lib/api';
+import { storeAge } from '../lib/ageCheck';
 import { ageOn } from '../lib/dates';
-import { pendingInvite } from '../lib/invite';
+import { pendingInvite, siteBase } from '../lib/invite';
 import { errorText, useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
 import { MIN_AGE } from '../lib/types';
@@ -16,6 +18,7 @@ type Mode = 'signup' | 'login';
 /** Create an account or log in (email + password, stored in Supabase Auth). */
 export default function SignIn() {
   const { signUp, signIn } = useStore();
+  const path = usePathname();
   const [mode, setMode] = useState<Mode>('signup');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -63,6 +66,16 @@ export default function SignIn() {
       return;
     }
     run(async () => {
+      const age = await storeAge();
+      if (age === 'under-13') {
+        ageBlock.set().catch(() => {});
+        setBlocked(true);
+        return;
+      }
+      if (age === 'teen' && ageOn(birthdate) >= 18) {
+        setError('Your Apple Account says you’re under 18. Please enter your real birthday.');
+        return;
+      }
       const ready = await signUp({ email: email.trim(), password, name: name.trim(), username: handle, birthdate });
       if (!ready) {
         setMode('login');
@@ -89,9 +102,7 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <View style={styles.logo}>
-              <Text style={styles.logoText}>P</Text>
-            </View>
+            <Ghost size={104} color={colors.accent} />
             <Text style={[type.display, { fontSize: 34 }]}>Phantom Labs</Text>
             <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>Build better habits. Earn XP. Climb the ranks.</Text>
             {invitedBy ? (
@@ -183,7 +194,7 @@ export default function SignIn() {
                 onPress={() =>
                   emailOk
                     ? run(async () => {
-                        await sendPasswordReset(email.trim());
+                        await sendPasswordReset(email.trim(), siteBase(path));
                         setNotice(`If an account exists for ${email.trim()}, we sent a link to reset the password.`);
                       })
                     : setError('Type your email above first.')
@@ -192,9 +203,25 @@ export default function SignIn() {
                 <Text style={{ color: colors.textMuted, fontSize: 14 }}>Forgot password?</Text>
               </Pressable>
             ) : null}
-            <Pressable onPress={() => router.push('/legal/privacy')} style={{ alignSelf: 'center', padding: space.sm }} accessibilityRole="link">
-              <Text style={{ color: colors.textFaint, fontSize: 12 }}>Privacy policy</Text>
-            </Pressable>
+            {mode === 'signup' ? (
+              <Text style={[type.small, { fontSize: 12, textAlign: 'center' }]}>
+                By creating an account you agree to the Terms of use. Bullying, hate and sexual content get you removed. Under 18? Make sure a parent
+                is okay with it.
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {(
+                [
+                  ['Terms of use', '/legal/terms'],
+                  ['Privacy policy', '/legal/privacy'],
+                  ['Help', '/legal/support'],
+                ] as const
+              ).map(([label, href]) => (
+                <Pressable key={href} onPress={() => router.push(href)} style={{ padding: space.sm }} accessibilityRole="link">
+                  <Text style={{ color: colors.textMuted, fontSize: 12, textDecorationLine: 'underline' }}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -206,17 +233,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flexGrow: 1, padding: space.xl, justifyContent: 'center', gap: space.xxl, maxWidth: 480, width: '100%', alignSelf: 'center' },
   brand: { alignItems: 'center', gap: space.sm },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.sm,
-  },
-  logoText: { color: colors.accent, fontSize: 30, fontWeight: '800' },
   notice: { backgroundColor: colors.primarySoft, borderColor: colors.primary, borderWidth: 1, borderRadius: 12, padding: space.md },
 });

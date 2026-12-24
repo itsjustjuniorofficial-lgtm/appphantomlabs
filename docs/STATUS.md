@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24 (missions, ghost gear, reminders, crew boss). Update this file at the end of every session:
+_Last updated: 2026-12-24 (ready for the App Store: see docs/APPSTORE.md). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,35 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Ready for the App Store** (no SQL; owner asked 2026-12-24)
+- Checked against Apple's rules as of Dec 2026. The guide for the owner and a
+  parent is `docs/APPSTORE.md` (order of steps, listing text, age rating and
+  privacy answers, reviewer notes). `node tools/release-check.mjs` lists what's
+  missing. Left: support email, Expo project ID, Apple's age check.
+- **Password reset was broken** (the emailed link opened the normal site and
+  nothing asked for a new password). Now `lib/recovery.ts` reads the link and
+  `NewPassword.tsx` asks for one. Settings → Change password too.
+  **Emails still don't go out**: the owner has to set up SMTP (APPSTORE.md step
+  1). Supabase's built-in mailer only writes to the project's team.
+- Terms of use and Help & support pages (`/legal/terms`, `/legal/support`), linked
+  at sign-up (you agree by creating an account) and in Settings.
+- **AI asks first** (Apple 5.1.2(i)): a card names Anthropic and lists what's sent;
+  the coach and Face check stay off until a yes. Saved per account on the device
+  (`lib/aiConsent.ts`), switch in Settings. A unit test checks that the card and
+  the privacy policy list the same things.
+- The app asks the server if the coach is set up (`api.coachLive()`). While it
+  isn't, Face check is hidden and nobody is asked about AI.
+- Phones show no plans or prices (`SHOWS_PLANS`): Apple only allows selling through
+  its own payments. The website still does. **Don't run `plans.sql` before in-app
+  purchase exists**, or phone users hit locked pages with no way to unlock them.
+- Apple's age groups (`lib/ageCheck.ts`, `expo-age-range`): used only where the law
+  asks for it. Does nothing until the entitlement is added (APPSTORE.md step 4).
+- `.github/workflows/iphone-check.yml` builds the real iPhone app on a Mac and starts
+  it in a simulator (screenshots are saved with the run).
+- Sign-in shows the ghost instead of a "P". Version is 1.0.0.
+- Tests: `unit/store.test.ts`, web `store.js`. New: `./run.sh web-all` runs every web
+  script side by side; `./run.sh web shots` makes store screenshots.
 
 **Reasons to come back every day** (`20261226000000_daily.sql`, README steps 15 and 16; owner asked 2026-12-24)
 - **SQL run by the owner** (step 15; checked 2026-12-24: the tables and
@@ -475,9 +504,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 
 ## Next up (owner's ideas, not started)
 
-**Before a public App Store release:** a support email in the privacy
-policy (and an adult's read-through), and store screenshots. Block and
-reporting are done. See `docs/IPHONE.md`.
+**Before a public App Store release:** follow `docs/APPSTORE.md`.
 
 **Paused (owner said a couple of weeks):**
 

@@ -10,7 +10,9 @@ iPhone, Android and the web.
 
 ## Try it
 
-On iPhone: see [docs/IPHONE.md](docs/IPHONE.md) (TestFlight, no Mac needed).
+On iPhone: see [docs/IPHONE.md](docs/IPHONE.md) (TestFlight, no Mac needed), then
+[docs/APPSTORE.md](docs/APPSTORE.md) for the App Store. `node tools/release-check.mjs`
+lists what's still missing.
 Own domain: see [docs/DOMAIN.md](docs/DOMAIN.md).
 
 Website: https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/

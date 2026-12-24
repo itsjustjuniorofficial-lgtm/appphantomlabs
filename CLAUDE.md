@@ -21,7 +21,8 @@ the owner's Supabase setup steps.
   `push`).
 - Website (the live build people use today): https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/
   It rebuilds on every push to the working branch (`.github/workflows/website.yml`).
-  iPhone: `eas.json` is set up and `docs/IPHONE.md` has the TestFlight steps,
+  iPhone: `eas.json` is set up, `docs/IPHONE.md` has the TestFlight steps and
+  `docs/APPSTORE.md` the App Store ones (`node tools/release-check.mjs` lists what's missing),
   but no native build has been made yet. Four of the owner's friends use the
   live app, so treat live data with care.
 - The owner isn't a programmer. Explain things in plain words, give exact
@@ -83,6 +84,12 @@ the owner's Supabase setup steps.
 - `supabase/functions/push/index.ts`: phone reminders for the website. Who gets
   one and when is decided in SQL (`push_claim()`); the function only words and
   sends them. `src/lib/push.ts` and `public/sw.js` are the browser side.
+- App Store rules the code already follows, keep them: no prices or plan names on
+  phones (`SHOWS_PLANS` in `src/lib/access.ts`), nothing goes to the AI before a
+  yes (`src/lib/aiConsent.ts`, `AiConsent.tsx`; if what's sent changes, change that
+  text and the privacy policy too), no "coming soon" screens, delete account,
+  report and block. `.github/workflows/iphone-check.yml` builds the real iPhone
+  app and starts it in a simulator when the native setup changes.
 - `src/lib/gear.ts` must match `gear_items` in the daily SQL file, and `BOSSES`
   in `push/index.ts` must match `src/lib/path.ts` (a unit test checks both).
 - Screens behind a plan use the pattern

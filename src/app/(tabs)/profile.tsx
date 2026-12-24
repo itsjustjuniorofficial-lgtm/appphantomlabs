@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { BadgeGrid } from '../../components/Badges';
 import { LockBadge } from '../../components/Locked';
-import { currentPlanName, hasPaidPlan, inTrial, trialDaysLeft } from '../../lib/access';
+import { currentPlanName, hasPaidPlan, inTrial, SHOWS_PLANS, trialDaysLeft } from '../../lib/access';
+import { AiConsentToggle } from '../../components/AiConsent';
 import { InviteButton } from '../../components/Invite';
 import { ShareWinsToggle } from '../../components/Wins';
 import { Dropdown } from '../../components/Dropdown';
@@ -156,7 +157,7 @@ export default function Profile() {
         <Stat label="Best streak" value={`${longest}d`} />
         <Stat label="Habits done" value={totalCompletions} />
       </Card>
-      {access.enabled ? (
+      {access.enabled && SHOWS_PLANS ? (
         <Pressable onPress={() => router.push('/plans')} style={styles.planRow} accessibilityRole="button" accessibilityLabel="Your plan">
           <Ionicons name={inTrial(access) ? 'sparkles' : 'diamond-outline'} size={20} color={colors.gold} />
           <View style={{ flex: 1 }}>
@@ -331,8 +332,11 @@ export default function Profile() {
           </>
         )}
         <ShareWinsToggle />
+        <AiConsentToggle />
         <Button label="Connect Claude or ChatGPT" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/connected-apps')} />
         <Button label="App tutorial" variant="ghost" icon="help-circle-outline" onPress={startTour} />
+        <Button label="Help & support" variant="ghost" icon="chatbubble-ellipses-outline" onPress={() => router.push('/legal/support')} />
+        <Button label="Change password" variant="ghost" icon="key-outline" onPress={() => router.push('/change-password')} />
         <Button label="Sign out" variant="ghost" icon="log-out-outline" onPress={doSignOut} />
         <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.md }}>
           <Pressable onPress={() => router.push('/blocked')} style={{ padding: space.sm }} accessibilityRole="link">
@@ -340,6 +344,9 @@ export default function Profile() {
           </Pressable>
           <Pressable onPress={() => router.push('/legal/privacy')} style={{ padding: space.sm }} accessibilityRole="link">
             <Text style={{ color: colors.textMuted, fontSize: 13 }}>Privacy policy</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/legal/terms')} style={{ padding: space.sm }} accessibilityRole="link">
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>Terms</Text>
           </Pressable>
           <Pressable onPress={doDelete} style={{ padding: space.sm }}>
             <Text style={{ color: colors.danger, fontSize: 13 }}>Delete account</Text>

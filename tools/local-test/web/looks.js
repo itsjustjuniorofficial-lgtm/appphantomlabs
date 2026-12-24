@@ -44,6 +44,7 @@ const log = (...a) => console.log(...a);
       return route.fulfill({ response: r });
     }
     if (u.pathname === '/functions/v1/coach') {
+      if (req.method() === 'GET') return json({ error: 'method' }, 405); // "is the coach set up?"
       const body = JSON.parse(req.postData() || '{}');
       faceCalls.push(body);
       return json({ is_face: true, note: '', strengths: ['Clear skin on your forehead and cheeks'],
@@ -173,6 +174,8 @@ const log = (...a) => console.log(...a);
   await full('19c-scent');
   await p.getByRole('button', { name: 'Back', exact: true }).locator('visible=true').click(); await p.waitForTimeout(1000);
   await p.getByRole('button', { name: 'Face check', exact: true }).click(); await p.waitForTimeout(1200);
+  log('asks before any AI, no photo button yet:', await has(/made by a company called Anthropic/), (await p.getByRole('button', { name: 'Choose a photo' }).count()) === 0);
+  await p.getByRole('button', { name: 'Yes, turn it on' }).click(); await p.waitForTimeout(500);
   log('face check: no score promise:', await has(/No score, no rating, ever/));
   const fc2 = p.waitForEvent('filechooser', { timeout: 8000 });
   await p.getByText('Choose a photo', { exact: true }).click();

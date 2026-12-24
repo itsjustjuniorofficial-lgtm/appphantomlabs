@@ -4,7 +4,7 @@ import { File } from 'expo-file-system';
 import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
-import { supabase } from './supabase';
+import { supabase, SUPABASE_URL } from './supabase';
 import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
 import type { WorkoutLog } from './muscles';
 import { uid } from './uid';
@@ -60,9 +60,31 @@ export async function resendConfirmation(email: string) {
   fail(error);
 }
 
-export async function sendPasswordReset(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+export async function sendPasswordReset(email: string, website: string) {
+  // The link opens the website, where src/lib/recovery.ts picks it up.
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${website}/` });
+  // Supabase's built-in mailer only writes to the project's own team (docs/APPSTORE.md, "Emails").
+  if (error && /not authorized/i.test(error.message)) throw new ApiError('Password emails aren’t working right now. Please try again later.');
   fail(error);
+}
+
+/** Sets the new password with the one-time login from the email link, and signs in. */
+export async function setPasswordFromLink(link: { access: string; refresh: string }, password: string) {
+  const { error } = await supabase.auth.setSession({ access_token: link.access, refresh_token: link.refresh });
+  if (error) throw new ApiError('That link doesn’t work anymore. Ask for a new one: Log in → Forgot password.');
+  const { error: e } = await supabase.auth.updateUser({ password });
+  fail(e);
+}
+
+/** Checks the current password first, so a phone left unlocked isn't enough. */
+export async function changePassword(current: string, next: string) {
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user.email;
+  if (!email) throw new ApiError('Log in again first.');
+  const { error } = await supabase.auth.signInWithPassword({ email, password: current });
+  if (error) throw new ApiError(error.message === 'Invalid login credentials' ? 'That’s not your current password.' : error.message);
+  const { error: e } = await supabase.auth.updateUser({ password: next });
+  fail(e);
 }
 
 export async function createProfile(username: string, name: string, birthdate: string) {
@@ -590,6 +612,18 @@ export type CoachAnswer =
   | { kind: 'limit'; limit?: number }
   /** The AI isn't set up or is down: the app answers from its own tips instead. */
   | { kind: 'offline' };
+
+let coachUp: Promise<boolean> | null = null;
+/** Is the AI coach set up on Supabase? Asked once; a missing function answers 404. */
+export function coachLive(): Promise<boolean> {
+  coachUp ??= fetch(`${SUPABASE_URL}/functions/v1/coach`)
+    .then((r) => r.status !== 404)
+    .catch(() => {
+      coachUp = null;
+      return false;
+    });
+  return coachUp;
+}
 
 /** Ask the real AI coach (the "coach" Supabase Edge Function). Never throws. */
 export async function askCoach(turns: CoachTurn[], context: string): Promise<CoachAnswer> {

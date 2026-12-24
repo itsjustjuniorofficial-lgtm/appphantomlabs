@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Plans and what each one unlocks. The database enforces the same rules
  * (public.feature_level, last set in supabase/migrations/20261222000000_connector.sql,
@@ -113,11 +115,18 @@ export function currentPlanName(a: Access, now = Date.now()): string {
   return inTrial(a, now) ? 'Free trial' : 'Free';
 }
 
+/**
+ * The phone apps can't show prices or point to plans until they can sell them
+ * through Apple's and Google's own payments (App Store rule 3.1.1).
+ */
+export const SHOWS_PLANS = Platform.OS !== 'ios' && Platform.OS !== 'android';
+
 /** A "locked:<feature>" error from the server becomes a friendly line. */
 export function lockedMessage(message: string): string | null {
   const m = /locked:(\w+)/.exec(message);
   if (!m) return null;
   const f = m[1] as Feature;
+  if (!SHOWS_PLANS) return `${FEATURE_NAME[f] ?? 'This'} isn’t part of your plan.`;
   const plan = FEATURE_PLAN[f] ? planInfo(FEATURE_PLAN[f]) : planInfo('basic');
   return `${FEATURE_NAME[f] ?? 'This'} is part of ${plan.name} ($${plan.price}/month). See plans on the You tab.`;
 }

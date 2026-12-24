@@ -338,6 +338,9 @@ export default function GymScreen() {
         </View>
       </Dropdown>
 
+      <Text style={[type.small, { color: colors.textFaint }]}>
+        General fitness information, not medical advice. Stop if something hurts. If you have an injury or a health condition, talk to a doctor first.
+      </Text>
     </Screen>
   );
 }

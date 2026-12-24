@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../components/ui';
-import { hasPaidPlan, inTrial, LEVEL, levelOf, PLANS, trialDaysLeft, type Plan } from '../lib/access';
+import { hasPaidPlan, inTrial, LEVEL, levelOf, PLANS, SHOWS_PLANS, trialDaysLeft, type Plan } from '../lib/access';
 import { useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 
@@ -13,6 +13,8 @@ export default function PlansScreen() {
   const paid = hasPaidPlan(access);
   const days = trialDaysLeft(access);
   const current = paid ? access.plan : 'free';
+
+  if (!SHOWS_PLANS) return <Redirect href="/" />;
 
   let status: string;
   if (!access.enabled) status = 'Everything is unlocked during early access.';

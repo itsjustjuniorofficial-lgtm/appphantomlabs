@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AiConsentCard } from '../../components/AiConsent';
 import { LockedScreen } from '../../components/Locked';
 import { BackHeader, Button, Card, Screen, SectionLabel, type IconName } from '../../components/ui';
+import { useAiConsent } from '../../lib/aiConsent';
 import { faceCheck, type FaceCheck } from '../../lib/api';
 import { pickFacePhoto } from '../../lib/photos';
 import { useStore } from '../../lib/store';
@@ -29,6 +31,8 @@ type Photo = { uri: string; base64: string; mediaType: string };
  * on. Never a score or a rating. The photo is sent to the coach once and not saved.
  */
 function FaceCheckUnlocked() {
+  const { user } = useStore();
+  const [consent, setConsent] = useAiConsent(user?.id);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [result, setResult] = useState<FaceCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +51,7 @@ function FaceCheckUnlocked() {
   };
 
   const check = async () => {
-    if (!photo || busy) return;
+    if (!photo || busy || consent !== 'yes') return;
     setBusy(true);
     setError('');
     const r = await faceCheck(photo.base64, photo.mediaType);
@@ -70,7 +74,15 @@ function FaceCheckUnlocked() {
         Send a clear photo of just your face. The coach tells you what’s already working and what to work on next. No score, no rating, ever.
       </Text>
 
-      {!photo ? (
+      {consent === undefined ? null : consent !== 'yes' ? (
+        <AiConsentCard
+          noLabel="Not now"
+          onAnswer={(a) => {
+            setConsent(a);
+            if (a === 'no') router.back();
+          }}
+        />
+      ) : !photo ? (
         <Card style={{ gap: space.md }}>
           {[
             'Face the camera in good light (a window is perfect).',
@@ -118,7 +130,7 @@ function FaceCheckUnlocked() {
       ) : null}
       {result?.kind === 'off' ? (
         <Card>
-          <Text style={type.body}>The face check is coming soon. Your Looks sections have all the tips in the meantime.</Text>
+          <Text style={type.body}>The face check isn’t available right now. Your Looks sections have all the tips in the meantime.</Text>
         </Card>
       ) : null}
       {result?.kind === 'offline' ? (
@@ -190,7 +202,7 @@ function FaceCheckUnlocked() {
       ) : null}
 
       <Text style={[type.small, { color: colors.textFaint }]}>
-        Your photo is sent to the AI coach once to write these tips. Phantom Labs doesn’t save it. Uses 1 of today’s coach messages. The coach only
+        Your photo is sent to the AI coach (Claude, made by Anthropic) once to write these tips. Phantom Labs doesn’t save it. Uses 1 of today’s coach messages. The coach only
         talks about things you can change (skin, hair, grooming, colors) and never rates your face.
       </Text>
     </Screen>

@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RankIcon } from '../components/RankIcon';
+import { AiConsentCard, useCoachLive } from '../components/AiConsent';
 import { LockedScreen } from '../components/Locked';
 import { Button, Card, Chip, GradientCard, Segmented } from '../components/ui';
+import { SHOWS_PLANS } from '../lib/access';
+import { useAiConsent } from '../lib/aiConsent';
 import { askCoach, type CoachTurn } from '../lib/api';
 import { markAskedCoach } from '../lib/checklist';
 import { coachContext, greeting, isStarter, replyTo, safetyReply, STARTERS, wantsRoutineEdit, type CoachReply } from '../lib/coachTalk';
@@ -75,7 +78,11 @@ function toTurns(msgs: Msg[]): CoachTurn[] {
 
 function Talk() {
   const { user, plan, checkIn, habits, goals, totalXp, streak, can } = useStore();
-  const ai = can('coach_ai');
+  const live = useCoachLive();
+  const [consent, setConsent] = useAiConsent(user?.id);
+  const canAi = can('coach_ai');
+  const ai = canAi && live && consent === 'yes';
+  const asking = canAi && live && consent === null;
   const name = user?.name.split(' ')[0] ?? 'there';
   const fresh = saved.userId === user?.id;
   const [msgs, setMsgs] = useState<Msg[]>(fresh && saved.msgs.length ? saved.msgs : [{ from: 'coach', text: greeting(name) }]);
@@ -87,7 +94,7 @@ function Talk() {
   useEffect(() => {
     saved = { userId: user?.id, msgs, left };
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
-  }, [msgs, typing, user?.id, left]);
+  }, [msgs, typing, user?.id, left, asking]);
 
   async function send(input: string) {
     const q = input.trim();
@@ -111,7 +118,8 @@ function Talk() {
       setTimeout(() => router.push('/edit-routine'), 900);
     }
     else if (isStarter(q)) answer = local();
-    else if (!ai) answer = local('Real AI answers come with Plus. Here’s one from my notes:');
+    else if (!canAi) answer = local(SHOWS_PLANS ? 'Real AI answers come with Plus. Here’s one from my notes:' : undefined);
+    else if (!ai) answer = local();
     else {
       const today = dayKey();
       const res = await askCoach(
@@ -164,6 +172,7 @@ function Talk() {
             ) : null}
           </View>
         ))}
+        {asking ? <AiConsentCard onAnswer={setConsent} noLabel="No, use the coach’s notes" /> : null}
         {typing ? (
           <View style={[styles.bubble, styles.theirs]}>
             <ActivityIndicator color={colors.textMuted} size="small" />
@@ -198,13 +207,13 @@ function Talk() {
             <Ionicons name="arrow-up" size={20} color="#fff" />
           </Pressable>
         </View>
-        {!ai ? (
+        {!canAi && SHOWS_PLANS ? (
           <Pressable onPress={() => router.push('/plans')} accessibilityRole="button">
             <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
               Answers come from the coach’s notes. <Text style={{ color: colors.accent, fontWeight: '700' }}>Get the AI coach with Plus ›</Text>
             </Text>
           </Pressable>
-        ) : left !== undefined ? (
+        ) : ai && left !== undefined ? (
           <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]}>
             {left > 0 ? `${left} AI message${left === 1 ? '' : 's'} left today · topic chips are always free` : 'AI messages are used up for today · topic chips still work'}
           </Text>

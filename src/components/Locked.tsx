@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { FEATURE_NAME, FEATURE_PLAN, hasPaidPlan, inTrial, planInfo, trialDaysLeft, type Feature } from '../lib/access';
+import { FEATURE_NAME, FEATURE_PLAN, hasPaidPlan, inTrial, planInfo, SHOWS_PLANS, trialDaysLeft, type Feature } from '../lib/access';
 import { useStore } from '../lib/store';
 import { colors, gradients, radius, soft, space, type } from '../lib/theme';
 import { BackHeader, GradientCard, Header, Screen } from './ui';
@@ -32,13 +32,15 @@ export function LockedCard({ feature }: { feature: Feature }) {
       <Text style={[type.title, { color: '#fff', textAlign: 'center' }]}>{FEATURE_NAME[feature]}</Text>
       <Text style={[type.body, { color: 'rgba(255,255,255,0.9)', textAlign: 'center' }]}>{WHY[feature]}</Text>
       <Text style={[type.small, { color: 'rgba(255,255,255,0.85)', textAlign: 'center' }]}>
-        Part of {plan.name}, from ${plan.price}/month.
+        {SHOWS_PLANS ? `Part of ${plan.name}, from $${plan.price}/month.` : 'This isn’t part of your plan.'}
       </Text>
-      <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
-        <Pressable onPress={() => router.push('/plans')} style={styles.cta} accessibilityRole="button">
-          <Text style={styles.ctaText}>See plans</Text>
-        </Pressable>
-      </View>
+      {SHOWS_PLANS ? (
+        <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
+          <Pressable onPress={() => router.push('/plans')} style={styles.cta} accessibilityRole="button">
+            <Text style={styles.ctaText}>See plans</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </GradientCard>
   );
 }
@@ -57,7 +59,7 @@ export function LockedScreen({ feature, title, eyebrow, tab }: { feature: Featur
 export function PlanBanner() {
   const { access, user } = useStore();
   const trial = inTrial(access);
-  const ended = access.enabled && !trial && !hasPaidPlan(access) && !!access.trialEndsAt;
+  const ended = SHOWS_PLANS && access.enabled && !trial && !hasPaidPlan(access) && !!access.trialEndsAt;
 
   // The day the trial runs out, show the plans once.
   useEffect(() => {
@@ -70,7 +72,7 @@ export function PlanBanner() {
     });
   }, [ended, user]);
 
-  if (!access.enabled) return null;
+  if (!access.enabled || !SHOWS_PLANS) return null;
   if (!trial && !ended) return null;
   const days = trialDaysLeft(access);
   return (

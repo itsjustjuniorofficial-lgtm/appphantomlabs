@@ -3,10 +3,12 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Celebrations } from '../components/Celebration';
 import { CoachButton } from '../components/CoachButton';
+import { NewPassword } from '../components/NewPassword';
 import { Tour } from '../components/Tour';
 import { Button } from '../components/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNotificationRouting } from '../lib/notifications';
+import { openedRecovery } from '../lib/recovery';
 import { StoreProvider, useStore } from '../lib/store';
 import { colors } from '../lib/theme';
 
@@ -26,6 +28,8 @@ function RootNavigator() {
   const { stage, checkIn, retry } = useStore();
   const ready = stage === 'ready';
   useNotificationRouting(ready && !!checkIn);
+
+  if (openedRecovery) return <NewPassword recovery={openedRecovery} />;
 
   if (stage === 'offline') {
     return (
@@ -52,6 +56,8 @@ function RootNavigator() {
         <Stack.Screen name="oauth/consent" />
         {/* Open signed in or out. In a folder: a top-level route could become the screen a signed-out visitor lands on. */}
         <Stack.Screen name="legal/privacy" />
+        <Stack.Screen name="legal/terms" />
+        <Stack.Screen name="legal/support" />
         <Stack.Screen name="invite/[username]" />
         <Stack.Protected guard={stage === 'signed-out'}>
           <Stack.Screen name="sign-in" />
@@ -84,6 +90,7 @@ function RootNavigator() {
           <Stack.Screen name="edit-routine" options={{ presentation: 'modal' }} />
           <Stack.Screen name="connected-apps" />
           <Stack.Screen name="blocked" />
+          <Stack.Screen name="change-password" />
           <Stack.Screen name="moderate" />
           <Stack.Screen name="crew-chat" />
           <Stack.Screen name="challenges" />

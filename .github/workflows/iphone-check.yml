@@ -10,6 +10,12 @@ on:
     branches: [claude/stoic-cerf-gl2j4z, main]
     paths: [app.json, package-lock.json, .github/workflows/iphone-check.yml]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Which Mac to use
+        type: choice
+        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+        default: macos-26-intel
 
 permissions:
   contents: read
@@ -20,8 +26,9 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26
-    timeout-minutes: 60
+    # Intel by default: GitHub often has no Apple-chip Mac free and gives up after 15 minutes.
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +52,7 @@ jobs:
           set -o pipefail
           xcodebuild -workspace ios/PhantomLabs.xcworkspace -scheme PhantomLabs -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > xcodebuild.log 2>&1 \
+            CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO > xcodebuild.log 2>&1 \
             || { grep -nE "error:|fatal" xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
       - name: Open it
         run: |

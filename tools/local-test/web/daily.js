@@ -40,6 +40,7 @@ const aiCalls = [];
       return route.fulfill({ response: r });
     }
     if (u.pathname === '/functions/v1/coach') {
+      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
       aiCalls.push(JSON.parse(req.postData() || '{}'));
       if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
       if (aiMode === 'down') return json({ error: 'not found' }, 404);
@@ -136,6 +137,9 @@ const aiCalls = [];
   const fab = () => p.getByRole('button', { name: /^Phantom Coach/ }).locator('visible=true');
   await fab().click(); await p.waitForTimeout(1200);
   const ask = async (q) => { await p.getByLabel('Message the coach').fill(q); await p.getByRole('button', { name: 'Send to coach' }).click(); await p.waitForTimeout(1500); };
+  log('asked before anything is sent:', await has(/Turn on the AI coach\?/), await has(/Your first name, your age/), aiCalls.length === 0);
+  await shot('52-ai-consent');
+  await p.getByRole('button', { name: 'Yes, turn it on' }).click(); await p.waitForTimeout(500);
   await ask('how do i fix my posture');
   log('AI reply shown:', await has(/Posture fix, Phantom/));
   log('messages left shown:', await has(/19 AI messages left today/));

@@ -40,6 +40,7 @@ const aiCalls = [];
       return route.fulfill({ response: r });
     }
     if (u.pathname === '/functions/v1/coach') {
+      if (req.method() === 'GET') return json({ error: 'method' }, aiMode === 'missing' ? 404 : 405); // "is the coach set up?"
       aiCalls.push(JSON.parse(req.postData() || '{}'));
       if (aiMode === 'limit') return json({ error: 'limit', remaining: 0, limit: 20 }, 429);
       if (aiMode === 'down') return json({ error: 'not found' }, 404);

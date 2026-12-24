@@ -1,14 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, space, type } from '../../lib/theme';
+import { LegalPage, type LegalSection } from '../../components/LegalPage';
+import { SUPPORT_EMAIL } from '../../lib/contact';
 
-/** Fill this in once there's a support email (not a personal one). Empty hides it. */
-export const SUPPORT_EMAIL = '';
-export const PRIVACY_UPDATED = 'December 15, 2026';
-
-const SECTIONS: { title: string; lines: string[] }[] = [
+const SECTIONS: LegalSection[] = [
   {
     title: 'What we collect',
     lines: [
@@ -41,7 +34,8 @@ const SECTIONS: { title: string; lines: string[] }[] = [
   {
     title: 'The AI coach and face check',
     lines: [
-      'When the AI coach is on for your plan, your messages and a short summary of your plan (your goals, training, diet and skin answers, habits, rank and streak, and whether you’re under 18) are sent to Anthropic, the company that makes the Claude AI, to write a reply.',
+      'The AI coach is off until you turn it on. When it’s on, your coach messages, your first name, your age and a short summary of your plan (goals, training, injuries, diet, skin and hair answers, sleep, habits, rank and streak) are sent to Anthropic, the company that makes the Claude AI, to write a reply.',
+      'You can turn it off any time in You → Settings. Then nothing is sent, and the coach answers from its own notes.',
       'The face check sends your selfie to Anthropic the same way. We don’t save the photo.',
       'Under Anthropic’s terms for apps like this one, it doesn’t train its AI on what we send. Still, don’t put private details like your address in coach messages.',
     ],
@@ -64,6 +58,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     title: 'Teens',
     lines: [
       'You must be 13 or older to use Phantom Labs. If you’re under 18, it’s a good idea to go through the app with a parent or guardian.',
+      'In places where the law asks for it, Apple may tell the iPhone app your age group when you sign up. It’s only used to check the birthday you typed, and we don’t save it.',
       'Under-18s never get a looks score, and body photos are 18+ only.',
     ],
   },
@@ -78,45 +73,21 @@ const SECTIONS: { title: string; lines: string[] }[] = [
 /** The privacy policy. Opens signed in or signed out. */
 export default function Privacy() {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={{ alignSelf: 'flex-start', marginLeft: -6 }}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.text} />
-        </Pressable>
-        <Text style={type.label}>Phantom Labs</Text>
-        <Text style={type.title}>Privacy policy</Text>
-        <Text style={type.small}>Last updated {PRIVACY_UPDATED}</Text>
-        <Text style={type.body}>This is what Phantom Labs collects, why, and who can see it, in plain words.</Text>
-        {SECTIONS.map((s) => (
-          <View key={s.title} style={{ gap: space.sm }}>
-            <Text style={type.heading}>{s.title}</Text>
-            {s.lines.map((l) => (
-              <View key={l} style={{ flexDirection: 'row', gap: space.sm }}>
-                <Text style={type.body}>•</Text>
-                <Text style={[type.body, { flex: 1 }]}>{l}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
-        <View style={{ gap: space.sm }}>
-          <Text style={type.heading}>Questions</Text>
-          <Text style={type.body}>
-            {SUPPORT_EMAIL
+    <LegalPage
+      title="Privacy policy"
+      updated="December 24, 2026"
+      intro="This is what Phantom Labs collects, why, and who can see it, in plain words."
+      sections={[
+        ...SECTIONS,
+        {
+          title: 'Questions',
+          lines: [
+            SUPPORT_EMAIL
               ? `Email ${SUPPORT_EMAIL} with any question or request about your data.`
-              : 'A support email is coming soon. Until then you can see, change or delete your data any time in the app.'}
-          </Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+              : 'You can see, change or delete your data any time in the app.',
+          ],
+        },
+      ]}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  body: { padding: space.xl, gap: space.lg, paddingBottom: 60, maxWidth: 720, width: '100%', alignSelf: 'center' },
-});

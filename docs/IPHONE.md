@@ -103,14 +103,8 @@ testers get the new version in TestFlight.
 
 The website keeps updating by itself on every push, like now.
 
-## Before a public App Store release (later, not needed for TestFlight)
+## Going public on the App Store
 
-Still to do; Claude can help when you get here:
-- **Privacy policy**: the page is done (`<website>/legal/privacy`). It still
-  needs a support email (not your personal one) and an adult to read it
-  over. Then fill in the App Store "privacy nutrition label".
-- Community safety for Apple (apps with user posts need all of these):
-  reporting (done), filtering (done), blocking (done) and moderators (done).
-- Screenshots, a description, keywords and an age rating (13+ with user
-  chat).
-- In-app account deletion (done: Profile → Delete account).
+Once your friends have used the TestFlight build for a while, follow
+[APPSTORE.md](APPSTORE.md). It has the text to paste, the answers to Apple's
+questions and the order to do things in.
