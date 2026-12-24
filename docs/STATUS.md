@@ -12,12 +12,14 @@ where it says "no SQL". The owner has to run each file by hand (README →
 **Reasons to come back every day** (`20261226000000_daily.sql`, README steps 15 and 16; owner asked 2026-12-24)
 - **SQL run by the owner** (step 15; checked 2026-12-24: the tables and
   functions exist on the live project), so missions and gear are on.
-- **`push` isn't live yet** (step 16). The owner said it was deployed, but
-  `/functions/v1/push` returned 404 on 2026-12-24 while `mcp` answered. Likely
-  the function got another name: the address is set when it's created, so
-  renaming it doesn't help; deploy it again as `push`. To check without a
-  login: a GET should return 405 `{"error":"method"}`; 401 means Verify JWT is
-  still on. Until then reminders say "coming soon".
+- **The push function is live as `rapid-task`** (checked 2026-12-24: right code,
+  Verify JWT off). Supabase gave it a random name, which can't be changed, so
+  the app (`PUSH_FUNCTION` in `lib/api.ts`) and the clock in the SQL file point
+  at that name; a unit test checks they match. The folder is still
+  `supabase/functions/push`.
+- **The owner has to** run the short clock SQL given in chat (the same
+  `cron.schedule` as in the daily file; running the whole file again also
+  works), because the first run pointed the clock at `/push`. Not confirmed yet.
 - Owner's words: missions must be things like "drink water, do pushups", **never
   "text someone"**. Keep it that way, and nothing about eating less, weight or
   looks (`lib/missions.ts`, 18 of them; a unit test checks the wording).

@@ -8,5 +8,7 @@ verify_jwt = false
 
 # Reminders: the database's clock calls this with its own secret, and the app
 # asks for the public key. The function checks who's asking for the rest.
+# On the live project this one is called rapid-task (see README step 16), so
+# update it in the dashboard: deploying from here would make a second copy.
 [functions.push]
 verify_jwt = false

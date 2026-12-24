@@ -36,5 +36,7 @@ ok('wears anything', !wearsAnything(null) && !wearsAnything({ hat: null }) && we
 const fn = readFileSync(root + 'supabase/functions/push/index.ts', 'utf8');
 ok('reminders name the same bosses', BOSSES.every((b) => fn.includes(`'${b.name}'`)) && fn.includes(BOSSES.map((b) => `'${b.name}'`).join(', ')));
 const mondays = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(2026, 11, 28 + 7 * i)).toISOString());
+const pushName = readFileSync(root + 'src/lib/api.ts', 'utf8').match(/PUSH_FUNCTION = '([^']+)'/)?.[1];
+ok('the app and the clock call the same reminder function', !!pushName && sql.includes(`/functions/v1/${pushName}'`));
 ok('a new crew boss every week, then around again', new Set(mondays.slice(0, 5).map((d) => crewBoss(d).name)).size === CREW_BOSSES.length && crewBoss(mondays[5]) === crewBoss(mondays[0]));
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

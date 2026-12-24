@@ -1364,15 +1364,22 @@ export async function ghostsOf(ids: string[]): Promise<Record<string, Outfit>> {
   return Object.fromEntries((data ?? []).map(({ user_id, ...outfit }) => [user_id, outfit as Outfit]));
 }
 
+/**
+ * The reminder function's address on Supabase. The code is in
+ * supabase/functions/push; Supabase picked this name when it was created, and
+ * the address can't be changed. The clock in the daily SQL file calls it too.
+ */
+const PUSH_FUNCTION = 'rapid-task';
+
 /** The reminder function's public key, or null if it isn't set up yet. */
 export async function pushKey(): Promise<string | null> {
-  const { data, error } = await supabase.functions.invoke('push', { body: { action: 'key' } });
+  const { data, error } = await supabase.functions.invoke(PUSH_FUNCTION, { body: { action: 'key' } });
   return !error && typeof data?.key === 'string' ? data.key : null;
 }
 
 /** Sends one reminder to your own phone. */
 export async function pushTest(): Promise<'sent' | 'none' | 'wait' | 'failed'> {
-  const { data, error } = await supabase.functions.invoke('push', { body: { action: 'test' } });
+  const { data, error } = await supabase.functions.invoke(PUSH_FUNCTION, { body: { action: 'test' } });
   const res = (error as { context?: unknown } | null)?.context;
   if (res instanceof Response && res.status === 429) return 'wait';
   if (error) return 'failed';

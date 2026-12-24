@@ -487,7 +487,7 @@ begin
   create extension if not exists pg_net;
   perform cron.schedule('phantom-push', '*/10 * * * *', $job$
     select net.http_post(
-      url := 'https://accpgpaaidjbnftfgcrf.supabase.co/functions/v1/push',
+      url := 'https://accpgpaaidjbnftfgcrf.supabase.co/functions/v1/rapid-task',
       body := '{"action":"tick"}'::jsonb,
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', k.cron_secret),
       timeout_milliseconds := 30000)

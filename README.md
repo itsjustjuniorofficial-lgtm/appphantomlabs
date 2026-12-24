@@ -252,8 +252,12 @@ in the app or share it.
    the file again. If you ever re-run an older file, run this one again
    after it.
 16. **Phone reminders**: Supabase dashboard → **Edge Functions** → **Deploy a
-   new function** → **Via Editor**. Name it exactly `push`, replace all the code
-   with `supabase/functions/push/index.ts`, and deploy. Then open the
+   new function** → **Via Editor**. Replace all the code with
+   `supabase/functions/push/index.ts`, and deploy. On the live project its
+   address ends in `rapid-task` (Supabase picked the name, and it can't be
+   changed later), so to update it, edit that function. If you ever make a new
+   one with another name, change `PUSH_FUNCTION` in `src/lib/api.ts` and the
+   address in the daily SQL file to match. Then open the
    function's settings and turn **off** "Verify JWT". There's no key to copy: it
    makes its own signing keys the first time it runs. Test it: the website →
    You → Settings → Reminders → turn on → **Send me a test**.

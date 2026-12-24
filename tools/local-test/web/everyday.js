@@ -53,7 +53,7 @@ let pushLive = false; const pushCalls = [];
       const r = await route.fetch({ url: 'http://localhost:3999' + u.pathname.slice('/rest/v1'.length) + u.search, headers });
       return route.fulfill({ response: r });
     }
-    if (u.pathname === '/functions/v1/push') {
+    if (u.pathname === '/functions/v1/rapid-task') {
       const { action } = JSON.parse(req.postData() || '{}');
       pushCalls.push(action);
       if (!pushLive) return json({ code: 'NOT_FOUND' }, 404);
