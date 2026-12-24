@@ -10,12 +10,12 @@ where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
 **No AI, own workouts, short check-in, wake-up push-ups** (`20261227000000_workouts_pushups.sql`, README step 17; owner asked 2026-12-24)
-- **The owner has to run the SQL** (step 17). Until then finishing a workout still
-  asks for a photo, and push-ups count but give no XP.
+- **SQL run by the owner** (step 17; checked 2026-12-24: `log_pushups` exists on the live project).
 - **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
   Claude/ChatGPT connection and their functions. The scripted coach stays. Old sections
   below that mention them are history. The owner still has to delete the `mcp`
-  function and turn off the OAuth server in Supabase (README step 20).
+  function and turn off the OAuth server in Supabase (README step 20; both still on
+  when checked 2026-12-24).
 - Pro ($15) was the AI plan, so it's hidden on the plans page. The owner decides what it becomes.
 - **Check-in**: 6 questions (7 at home). Gym, diet and sleep details are asked on
   their own pages. Redoing it never touches someone's workouts.
