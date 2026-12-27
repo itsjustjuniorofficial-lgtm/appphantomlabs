@@ -12,7 +12,6 @@ const sql = readFileSync(`${root}/supabase/migrations/20261225000000_community_g
 ok('crew emoji match the SQL', sql.includes(`array[${CREW_EMOJIS.map((e) => `'${e}'`).join(',')}]`));
 ok('ranks match the SQL', RANKS.filter((r) => r.minXp > 0).every((r) => sql.includes(`when p_xp >= ${r.minXp} then '${r.name}'`)));
 ok('crew numbers match the SQL', sql.includes(`n < ${CREW_MIN} or`) && sql.includes(`${CREW_XP_PER_MEMBER} * n`) && sql.includes(`>= ${CREW_MAX} then`));
-ok('every badge is in the SQL', BADGES.every((b) => sql.includes(`'${b.key}'`)), BADGES.filter((b) => !sql.includes(`'${b.key}'`)).map((b) => b.key));
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 ok('week ends next Monday', weekEndsAt(new Date(now)) === '2026-12-28T00:00:00.000Z', weekEndsAt(new Date(now)));

@@ -1,9 +1,11 @@
+import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { badgeFor, type Badge } from '../lib/badges';
 import { dayKey } from '../lib/dates';
 import { bigWinFeel } from '../lib/feel';
 import { needText, unlockedGear, type GearItem } from '../lib/gear';
+import { LOCK_IN_XP } from '../lib/lockIn';
 import { rankFor, type Rank } from '../lib/ranks';
 import { useStore } from '../lib/store';
 import { colors, gradients, radius, space, type } from '../lib/theme';
@@ -14,11 +16,19 @@ import { RankIcon } from './RankIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, GradientCard } from './ui';
 
-type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge } | { kind: 'boss'; beaten: number } | { kind: 'gear'; gear: GearItem }) & {
+type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } | { kind: 'badge'; badge: Badge } | { kind: 'boss'; beaten: number } | { kind: 'gear'; gear: GearItem } | { kind: 'lockin' }) & {
   /** Badges and gear unlocked at the same moment, shown on the same card. */
   also?: Badge[];
   gearToo?: GearItem[];
 };
+
+/** The big ones come with a card to post. */
+function cardFor(win: Win): Href | null {
+  if (win.kind === 'rank') return '/recap?card=rank';
+  if (win.kind === 'boss') return `/recap?card=boss&n=${win.beaten}`;
+  if (win.kind === 'lockin') return '/recap?card=lockin';
+  return null;
+}
 
 /**
  * Watches for big moments anywhere in the app (every habit done today, a new
@@ -27,10 +37,12 @@ type Win = ({ kind: 'perfect'; streak: number } | { kind: 'rank'; rank: Rank } |
  * app never replays an old celebration.
  */
 export function Celebrations() {
-  const { habits, totalXp, streak, badges, user, ghost, wear } = useStore();
+  const { habits, totalXp, streak, badges, user, ghost, wear, lockIn } = useStore();
   const [queue, setQueue] = useState<Win[]>([]);
   const win = queue[0] ?? null;
   const close = () => setQueue((q) => q.slice(1));
+  // Sharing one win? The next pop-up waits until they're back.
+  const sharing = usePathname() === '/recap';
   const today = dayKey();
   const doneToday = habits.filter((h) => h.completions.includes(today)).length;
   const allDone = habits.length > 0 && doneToday === habits.length;
@@ -38,17 +50,19 @@ export function Celebrations() {
   const badgeKey = badges.join(',');
   // Null until gear has loaded, so loading it is never mistaken for unlocking it.
   const gearKey = ghost ? unlockedGear(ghost.counts).map((g) => g.id).join(',') : null;
+  const lockIns = lockIn?.finished ?? null;
 
   // What we saw last render. Compared during render (not in an effect) so a
   // change is noticed exactly once.
-  type Seen = { user?: string; allDone: boolean; rankTier: number; badges: string; gear: string | null };
+  type Seen = { user?: string; allDone: boolean; rankTier: number; badges: string; gear: string | null; lockIns: number | null };
   const [seen, setSeen] = useState<Seen | null>(null);
-  const now: Seen = { user: user?.id, allDone, rankTier: rank.tier, badges: badgeKey, gear: gearKey };
-  if (!seen || seen.user !== now.user || seen.allDone !== allDone || seen.rankTier !== rank.tier || seen.badges !== badgeKey || seen.gear !== gearKey) {
+  const now: Seen = { user: user?.id, allDone, rankTier: rank.tier, badges: badgeKey, gear: gearKey, lockIns };
+  if (!seen || seen.user !== now.user || seen.allDone !== allDone || seen.rankTier !== rank.tier || seen.badges !== badgeKey || seen.gear !== gearKey || seen.lockIns !== lockIns) {
     setSeen(now);
     // First load or new account: just remember.
     if (seen && seen.user === now.user) {
       const wins: Win[] = [];
+      if (lockIns !== null && seen.lockIns !== null && lockIns > seen.lockIns) wins.push({ kind: 'lockin' });
       if (rank.tier > seen.rankTier) wins.push({ kind: 'rank', rank });
       else if (allDone && !seen.allDone) wins.push({ kind: 'perfect', streak: streak.days });
       const had = seen.badges.split(',');
@@ -56,14 +70,14 @@ export function Celebrations() {
       if (fresh.length) {
         // One card per moment: new badges join a celebration that's already up
         // (badges arrive a moment after the win that earned them).
-        if (wins.length) wins[wins.length - 1].also = fresh;
+        if (wins.length) wins[0].also = fresh;
         else if (queue.length) setQueue((q) => q.map((w, i) => (i === q.length - 1 ? { ...w, also: [...(w.also ?? []), ...fresh] } : w)));
         else wins.push({ kind: 'badge', badge: fresh[0], also: fresh.slice(1) });
       }
       const hadGear = seen.gear?.split(',');
       const freshGear = ghost && hadGear ? unlockedGear(ghost.counts).filter((g) => !hadGear.includes(g.id)) : [];
       if (freshGear.length) {
-        if (wins.length) wins[wins.length - 1].gearToo = freshGear;
+        if (wins.length) wins[0].gearToo = freshGear;
         else if (queue.length) setQueue((q) => q.map((w, i) => (i === q.length - 1 ? { ...w, gearToo: [...(w.gearToo ?? []), ...freshGear] } : w)));
         else wins.push({ kind: 'gear', gear: freshGear[0], gearToo: freshGear.slice(1) });
       }
@@ -75,11 +89,12 @@ export function Celebrations() {
   useEffect(() => onBossBeaten((beaten) => setQueue((q) => [...q, { kind: 'boss', beaten }])), []);
 
   useEffect(() => {
-    if (win) bigWinFeel();
-  }, [win]);
+    if (win && !sharing) bigWinFeel();
+  }, [win, sharing]);
 
-  if (!win) return null;
+  if (!win || sharing) return null;
   const newGear = win.kind === 'gear' ? win.gear : win.gearToo?.[0];
+  const card = cardFor(win);
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close celebration">
@@ -104,6 +119,13 @@ export function Celebrations() {
                 <Text style={styles.kicker}>Boss beaten · +{BOSS_REWARD} XP</Text>
                 <Text style={styles.big}>You beat {bossAt(win.beaten - 1).name}!</Text>
                 <Text style={styles.body}>A new path is open. Next up: {bossAt(win.beaten).name}.</Text>
+              </>
+            ) : win.kind === 'lockin' ? (
+              <>
+                <Text style={{ fontSize: 64 }}>🔒</Text>
+                <Text style={styles.kicker}>Lock In finished · +{LOCK_IN_XP} XP</Text>
+                <Text style={styles.big}>30 for 30!</Text>
+                <Text style={styles.body}>Thirty days of doing what you said you’d do. That’s who you are now.</Text>
               </>
             ) : win.kind === 'gear' ? (
               <>
@@ -168,7 +190,17 @@ export function Celebrations() {
                   }}
                 />
               ) : null}
-              {newGear ? (
+              {card ? (
+                <Button
+                  label="Share it"
+                  icon="share-social"
+                  onPress={() => {
+                    close();
+                    router.push(card);
+                  }}
+                />
+              ) : null}
+              {newGear || card ? (
                 <Pressable onPress={close} style={styles.later} accessibilityRole="button" accessibilityLabel="Let’s go">
                   <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Let’s go</Text>
                 </Pressable>

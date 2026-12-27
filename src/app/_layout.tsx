@@ -92,6 +92,7 @@ function RootNavigator() {
           <Stack.Screen name="challenges" />
           <Stack.Screen name="ghost" />
           <Stack.Screen name="reminders" />
+          <Stack.Screen name="lock-in" />
           <Stack.Screen name="push-ups" />
           <Stack.Screen name="stats" />
         </Stack.Protected>

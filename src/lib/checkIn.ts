@@ -268,10 +268,11 @@ export const STRETCH_HABITS: HabitSeed[] = [
   { title: 'Wake up before 7am', icon: 'sunny-outline', difficulty: 'hard' },
   { title: '10 min of stretching', icon: 'body-outline', difficulty: 'easy' },
   { title: 'Read 10 pages', icon: 'book-outline', difficulty: 'medium' },
-  { title: 'No sugar today', icon: 'nutrition-outline', difficulty: 'hard' },
+  { title: 'No phone for the first hour', icon: 'phone-portrait-outline', difficulty: 'medium' },
+  { title: 'No scrolling after 10pm', icon: 'moon-outline', difficulty: 'hard' },
   { title: '10,000 steps', icon: 'footsteps-outline', difficulty: 'medium' },
   { title: 'Cold shower', icon: 'snow-outline', difficulty: 'medium' },
 ];
 
 /** Ideas shown on an empty Track tab. Tapping one only fills in the form. */
-export const HABIT_IDEAS = ['Drink 8 glasses of water', 'Go to the gym', 'In bed by 11pm', 'Read 10 pages', 'No phone for the first hour'];
+export const HABIT_IDEAS = ['Go to the gym', 'No phone for the first hour', 'Drink 8 glasses of water', '30-minute walk', 'No scrolling after 10pm', 'In bed by 11pm', 'Read 10 pages'];

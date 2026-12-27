@@ -131,7 +131,7 @@ const log = (...a) => console.log(...a);
 
   await p.goto('http://localhost:8765/profile'); await p.waitForTimeout(3000);
   const ptxt = await body();
-  log('profile badges count:', (ptxt.match(/\d+ of 28 unlocked/) || [''])[0], '| shortcuts:', /Friends/.test(ptxt) && /Progress/.test(ptxt) && /My week/.test(ptxt));
+  log('profile badges count:', (ptxt.match(/\d+ of 30 unlocked/) || [''])[0], '| shortcuts:', /Friends/.test(ptxt) && /Progress/.test(ptxt) && /My week/.test(ptxt));
   log('friend count 2:', /Friends\n2/.test(ptxt));
   await p.getByRole('button', { name: 'Badges', exact: true }).click(); await p.waitForTimeout(500);
   await p.getByLabel(/^Phantom badge, locked/).click(); await p.waitForTimeout(400);
@@ -167,11 +167,11 @@ const log = (...a) => console.log(...a);
 
   // Weekly recap.
   await p.goto('http://localhost:8765/recap'); await p.waitForTimeout(3000);
-  log('recap card:', await p.getByLabel('Your weekly recap card').count() > 0, await has(/^Share my week$/));
-  const rtxt = await p.getByLabel('Your weekly recap card').innerHTML();
+  log('recap card:', await p.getByLabel('Your card to share').count() > 0, await has(/^Share it$/));
+  const rtxt = await p.getByLabel('Your card to share').innerHTML();
   log('card has streak/badges/rank:', /4 days/.test(rtxt), /BADGES/.test(rtxt), /IRON|BRONZE/.test(rtxt));
   await shot('67-recap');
-  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.getByText('Share my week', { exact: true }).click()]);
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.getByRole('button', { name: 'Share it' }).click()]);
   const file = out + 'recap.png'; await dl.saveAs(file);
   const png = fs.readFileSync(file);
   log('download:', dl.suggestedFilename(), 'size', png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), png.length, 'bytes');

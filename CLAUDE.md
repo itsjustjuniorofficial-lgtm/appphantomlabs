@@ -9,7 +9,7 @@ session** so the next one can pick up where you left off.
 
 ## What this is
 
-Phantom Labs is a self-improvement and looksmaxxing app for teens and young
+Phantom Labs is a self-improvement and glow-up app for teens and young
 adults (13+). A short check-in builds a personal plan (diet, looks, sleep, and
 suggested workouts); people make their own workout week. You earn XP for habits, goals, workouts and weekly quests; climb
 10 ranks; compete on leaderboards; and chat with the community. There's
@@ -52,8 +52,9 @@ the owner's Supabase setup steps.
 - Don't put AI model names in commits or code comments.
 
 **Content safety (13+ audience)**
-- No harmful looksmaxxing: no mewing-as-surgery claims, bone smashing,
-  extreme dieting, steroids or SARMs. `README.md` and `src/lib/looks.ts` keep
+- No harmful looks trends: no mewing-as-surgery claims, bone smashing,
+  extreme dieting, steroids, SARMs or peptides, and no rating faces. Say "glow up" or
+  "lock in", never the "-maxxing" word (owner, 2026-12-27). `README.md` and `src/lib/looks.ts` keep
   a "skip these" list.
 - Crisis and self-harm messages in Community get the 988 Suicide & Crisis
   Lifeline (`helpFor` in `src/lib/safety.ts`; only the person who typed it sees it).

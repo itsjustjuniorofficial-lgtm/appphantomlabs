@@ -4,6 +4,7 @@ import { File } from 'expo-file-system';
 import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
+import type { LockInInfo } from './lockIn';
 import { supabase } from './supabase';
 import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
 import type { WorkoutLog } from './muscles';
@@ -386,12 +387,15 @@ export async function saveCheckIn(c: CheckIn, plan: Plan) {
 
 type NewHabit = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
 
-export async function addHabits(habits: NewHabit[]) {
-  if (!habits.length) return;
-  const { error } = await supabase
+/** Adds them and gives back their ids. */
+export async function addHabits(habits: NewHabit[]): Promise<string[]> {
+  if (!habits.length) return [];
+  const { data, error } = await supabase
     .from('habits')
-    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: h.difficulty, proof_prompt: h.proofPrompt ?? null })));
+    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: h.difficulty, proof_prompt: h.proofPrompt ?? null })))
+    .select('id');
   fail(error);
+  return (data ?? []).map((h) => h.id as string);
 }
 
 export async function archiveHabits(ids: string[]) {
@@ -838,12 +842,6 @@ export async function setReaction(messageId: string, emoji: Reaction, on: boolea
   if (error && /duplicate key/i.test(error.message)) return;
   safetyMissing(error);
   fail(error);
-}
-
-/** True if you've ever posted in Community (for the getting-started checklist). */
-export async function hasPosted(me: string): Promise<boolean> {
-  const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('user_id', me);
-  return (count ?? 0) > 0;
 }
 
 export async function blockUser(userId: string) {
@@ -1367,4 +1365,44 @@ export async function appStats(): Promise<AppStats> {
   dailyMissing(error);
   fail(error);
   return data as AppStats;
+}
+
+// ─────────────── The 30-day Lock In, and what your crew has been up to ───────────────
+// supabase/migrations/20261228000000_lock_in.sql
+
+const lockInMissing = (error: { message: string }) => /schema cache|does not exist|could not find/i.test(error.message);
+
+/** Your Lock In, or null if that SQL hasn't been run yet. Pass today's date on this phone. */
+export async function myLockIn(day: string): Promise<LockInInfo | null> {
+  const { data, error } = await supabase.rpc('my_lock_in', { p_day: day });
+  if (error && lockInMissing(error)) return null;
+  fail(error);
+  const r = data as { finished: number; now: { started_on: string; finished_at: string | null; habit_ids: string[]; days: string[] } | null };
+  return {
+    finished: Number(r.finished),
+    now: r.now && { startedOn: r.now.started_on, finishedAt: r.now.finished_at, habitIds: r.now.habit_ids, days: r.now.days },
+  };
+}
+
+/** Start one, or change the habits of the one that's on. */
+export async function setLockIn(habitIds: string[], day: string) {
+  const { error } = await supabase.rpc('set_lock_in', { p_habits: habitIds, p_day: day });
+  if (error && lockInMissing(error)) throw new ApiError('The Lock In isn’t switched on yet. Run the Lock In SQL file in Supabase (see the README).');
+  fail(error);
+}
+
+export async function stopLockIn() {
+  const { error } = await supabase.rpc('stop_lock_in');
+  fail(error);
+}
+
+export type CrewActivity = { workouts: number; lockDays: number; lockLast: string | null; lockFinished: boolean };
+
+/** Workouts this week and Lock In squares for everyone in your crew, by user id. Empty until that SQL is run. */
+export async function crewActivity(): Promise<Record<string, CrewActivity>> {
+  const { data, error } = await supabase.rpc('crew_activity');
+  if (error && lockInMissing(error)) return {};
+  fail(error);
+  const rows = (data ?? []) as { user_id: string; workouts: number; lock_days: number; lock_last: string | null; lock_finished: boolean }[];
+  return Object.fromEntries(rows.map((r) => [r.user_id, { workouts: r.workouts, lockDays: r.lock_days, lockLast: r.lock_last, lockFinished: r.lock_finished }]));
 }

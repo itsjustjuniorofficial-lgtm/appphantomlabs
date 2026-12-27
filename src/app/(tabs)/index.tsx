@@ -13,10 +13,12 @@ import {
 } from '../../components/ui';
 import { HabitEditor } from '../../components/EditSheets';
 import { FriendsToday, NudgeBanner } from '../../components/FriendsToday';
+import { LockInCard } from '../../components/LockIn';
 import { MissionRow } from '../../components/MissionRow';
 import { PhantomPath } from '../../components/PhantomPath';
 import { RemindersCard } from '../../components/Reminders';
 import { ThisWeek } from '../../components/ThisWeek';
+import { WorkoutRow } from '../../components/WorkoutRow';
 import { XpRing } from '../../components/XpRing';
 import { GettingStarted } from '../../components/GettingStarted';
 import { InviteWelcome } from '../../components/Invite';
@@ -129,6 +131,8 @@ export default function Track() {
         <PhantomPath />
         <HabitList habits={habits} setToast={setToast} adding={adding} setAdding={setAdding} />
 
+        <LockInCard />
+
         <RemindersCard />
 
         <GettingStarted onAddHabit={() => setAdding(true)} />
@@ -220,6 +224,7 @@ function HabitList({
   return (
     <View style={{ gap: space.sm }}>
       <MissionRow onResult={setToast} />
+      <WorkoutRow />
       {habits.length === 0 && !adding ? (
         <Card style={{ gap: space.md }}>
           <Text style={type.heading}>Build your own routine</Text>

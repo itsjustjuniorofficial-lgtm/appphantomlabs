@@ -14,7 +14,7 @@ import { CommunityGoalCard } from './Wins';
 
 /**
  * Track tab: this week's games in one place. The quest, challenges waiting on you, live
- * scoreboards, your crew's goal and the community goal. Each part hides
+ * scoreboards, your crew's boss (or a way to find a crew) and the community goal. Each part hides
  * itself if its plan feature is off or the SQL isn't run yet.
  */
 export function ThisWeek() {
@@ -138,27 +138,38 @@ export function ThisWeek() {
           </View>
           <ProgressBar value={1 - fraction(crew.weekXp, crew.goal)} color={colors.danger} />
         </Pressable>
+      ) : games && community ? (
+        <Pressable
+          onPress={() => router.navigate({ pathname: '/community', params: { tab: 'crew' } })}
+          style={[styles.crew, { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: soft(colors.sleep, 0.08) }]}
+          accessibilityRole="button"
+          accessibilityLabel="Join a crew"
+        >
+          <View>
+            <BossArt boss={boss} size={52} awake />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={type.heading}>Don’t train alone</Text>
+            <Text style={type.small}>Get a crew of 3 to 8 and take down {boss.name} this week. +50 XP each.</Text>
+          </View>
+          <Text style={{ color: colors.sleep, fontWeight: '800' }}>Join a crew</Text>
+        </Pressable>
       ) : null}
 
       {cc ? <CommunityGoalCard cc={cc} compact onPress={() => router.navigate({ pathname: '/community', params: { tab: 'wins' } })} /> : null}
 
-      {games && ((!crew && community) || (!live.length && !incoming.length && ranks)) ? (
+      {games && ((!live.length && !incoming.length && ranks) || can('recap')) ? (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {!crew && community ? (
-            <Pressable
-              onPress={() => router.navigate({ pathname: '/community', params: { tab: 'crew' } })}
-              style={styles.cta}
-              accessibilityRole="button"
-              accessibilityLabel="Join a crew"
-            >
-              <Ionicons name="people" size={16} color={colors.sleep} />
-              <Text style={[styles.ctaText, { color: colors.sleep }]}>Join a crew</Text>
-            </Pressable>
-          ) : null}
           {!live.length && !incoming.length && ranks ? (
             <Pressable onPress={() => router.push('/challenges')} style={styles.cta} accessibilityRole="button" accessibilityLabel="Challenge a friend">
               <Ionicons name="flash" size={16} color={colors.flame} />
               <Text style={[styles.ctaText, { color: colors.flame }]}>Challenge a friend</Text>
+            </Pressable>
+          ) : null}
+          {can('recap') ? (
+            <Pressable onPress={() => router.push('/recap')} style={styles.cta} accessibilityRole="button" accessibilityLabel="Share my week">
+              <Ionicons name="share-social" size={16} color={colors.gold} />
+              <Text style={[styles.ctaText, { color: colors.gold }]}>Share my week</Text>
             </Pressable>
           ) : null}
         </View>

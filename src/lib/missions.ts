@@ -30,6 +30,10 @@ export const MISSIONS: Mission[] = [
   { id: 'wallsit', title: 'Hold a 30-second wall sit', how: 'Back flat on the wall, knees bent.', icon: 'stopwatch', kind: 'move' },
   { id: 'fruit', title: 'Eat a piece of fruit', how: 'Any kind. Add it to a meal or snack.', icon: 'nutrition', kind: 'care' },
   { id: 'dance', title: 'Move to one whole song', how: 'Dance, shadowbox, whatever. Nobody’s watching.', icon: 'musical-notes', kind: 'move' },
+  { id: 'meal', title: 'Eat one meal with no phone', how: 'Face down or in another room. Just the food and whoever’s there.', icon: 'restaurant', kind: 'care' },
+  { id: 'quietwalk', title: 'Walk for 10 minutes, phone in your pocket', how: 'No music, no scrolling. Look around.', icon: 'trail-sign', kind: 'move' },
+  { id: 'morning', title: 'No phone for the next hour', how: 'Turn on Do Not Disturb and go do something else.', icon: 'notifications-off', kind: 'care' },
+  { id: 'calves', title: 'Do 25 calf raises', how: 'On a step if you have one. Slow on the way down.', icon: 'trending-up', kind: 'move' },
 ];
 
 /** The mission for a day (YYYY-MM-DD). `swapped` gives the other kind, for people who can't do that one today. */

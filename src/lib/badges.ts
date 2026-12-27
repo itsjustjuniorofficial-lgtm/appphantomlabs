@@ -35,6 +35,8 @@ export const BADGES: Badge[] = [
   { key: 'challenge_5', title: 'On a Roll', how: 'Win 5 friend challenges', icon: 'flame', color: '#FF5C5C' },
   { key: 'community_1', title: 'Team Player', how: 'Help the community hit its weekly goal', icon: 'globe', color: '#3DDC97' },
   { key: 'community_4', title: 'Pillar', how: 'Help hit 4 community goals', icon: 'earth', color: '#3DDC97' },
+  { key: 'lockin_1', title: 'Locked In', how: 'Finish a 30-day Lock In', icon: 'lock-closed', color: '#43D2F5' },
+  { key: 'lockin_3', title: 'No Days Wasted', how: 'Finish 3 Lock Ins', icon: 'key', color: '#B58CFF' },
   { key: 'boss_1', title: 'Boss Slayer', how: 'Beat your first boss', icon: 'skull-outline', color: '#FF5C5C' },
   { key: 'boss_10', title: 'Final Form', how: 'Beat 10 bosses', icon: 'flash', color: '#B58CFF' },
   { key: 'rank_gold', title: 'Golden', how: 'Reach Gold rank', icon: 'medal', color: '#F0C23B' },

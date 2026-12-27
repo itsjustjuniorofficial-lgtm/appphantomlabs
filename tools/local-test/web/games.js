@@ -181,7 +181,7 @@ const log = (...a) => console.log(...a);
   log('share toggle shown:', await sw.count() === 1);
   await sw.click(); await p.waitForTimeout(1500);
   log('share_wins off:', sql(`select share_wins from public.private_profiles where id='${SUB}'`));
-  log('badges count 28:', /of 28 unlocked/.test(await body()));
+  log('badges count 30:', /of 30 unlocked/.test(await body()));
 
   // Leave the crew.
   await p.goto('http://localhost:8765/community?tab=crew'); await p.waitForTimeout(3500);

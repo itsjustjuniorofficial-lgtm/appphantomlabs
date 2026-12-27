@@ -70,6 +70,8 @@ export function winText(kind: string, key: string): { text: string; icon: IconNa
       return { text: `won a 7-day ${challengeKind(key).short} challenge`, icon: 'flash', color: colors.flame, emoji: '⚔️' };
     case 'crew_goal':
       return { text: `led ${key || 'their crew'} to beat the crew boss`, icon: 'people', color: colors.sleep, emoji: '👥' };
+    case 'lockin':
+      return { text: 'finished a 30-day Lock In', icon: 'lock-closed', color: colors.sleep, emoji: '🔒' };
     case 'boss': {
       const boss = bossAt((Number(key) || 1) - 1);
       return { text: `beat ${boss.name}`, icon: 'skull-outline', color: boss.color, emoji: '💀' };

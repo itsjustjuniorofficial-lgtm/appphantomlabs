@@ -71,5 +71,6 @@ export const COMMUNITY_GUIDELINES = [
   'Lift people up. No insults, slurs or bullying.',
   'No phone numbers, emails or links. Handles are fine.',
   'No sexual content, no spam, no selling.',
+  'No rating faces or bodies, and no steroids, peptides or crash diets.',
   'Talking about self-harm? Please reach out: call or text 988 (US).',
 ];

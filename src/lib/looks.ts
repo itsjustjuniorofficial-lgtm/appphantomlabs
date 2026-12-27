@@ -3,7 +3,7 @@ import { list, str, type Answers } from './plan/answers';
 /**
  * Looks: evidence-based appearance guidance. Every tip that makes a claim
  * points at a study or a dermatology / dental body in SOURCES. Nothing here
- * pushes risky "looksmaxxing" (see AVOID), and prescription-only or adult-only
+ * pushes risky trends (see AVOID), and prescription-only or adult-only
  * treatments are marked so teens are sent to a doctor instead.
  */
 
@@ -195,8 +195,8 @@ export const AVOID: Tip[] = [
     body: 'There is no evidence it reshapes bone. It can fracture bones and damage nerves and teeth.',
   },
   {
-    title: 'Steroids, SARMs and “research chemicals”',
-    body: 'They can shut down your own hormone production, cause acne, hair loss and heart problems, and are illegal without a prescription.',
+    title: 'Steroids, SARMs, peptides and “research chemicals”',
+    body: 'They can shut down your own hormone production, cause acne, hair loss and heart problems, and are illegal without a prescription. Peptides sold online for looks or muscle aren’t approved or checked, so nobody can tell you what’s in the vial.',
   },
   {
     title: 'Crash diets to get a sharper jaw',

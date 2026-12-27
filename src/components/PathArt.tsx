@@ -11,10 +11,19 @@ import { colors } from '../lib/theme';
  * wearing the gear you've earned (see lib/gear.ts). All drawn here, original art.
  */
 export function Ghost({ size = 40, color, outfit }: { size?: number; color: string; outfit?: Outfit | null }) {
-  const { hat, face, cape, aura, trail } = outfit ?? {};
   return (
     // Room around the ghost for hats, auras and trails.
     <Svg width={size} height={size} viewBox="-10 -18 120 120">
+      <GhostShape color={color} outfit={outfit} />
+    </Svg>
+  );
+}
+
+/** The ghost without its frame, to draw inside another picture (0 to 100). */
+export function GhostShape({ color, outfit }: { color: string; outfit?: Outfit | null }) {
+  const { hat, face, cape, aura, trail } = outfit ?? {};
+  return (
+    <G>
       <Aura id={aura} color={color} />
       <Trail id={trail} />
       <Cape id={cape} />
@@ -35,7 +44,7 @@ export function Ghost({ size = 40, color, outfit }: { size?: number; color: stri
       ) : null}
       <Face id={face} />
       <Hat id={hat} color={color} />
-    </Svg>
+    </G>
   );
 }
 
@@ -227,10 +236,19 @@ export function MiniGhost({ userId, xp, size = 26 }: { userId: string; xp: numbe
 
 /** A boss. Asleep it's dimmed with closed eyes; awake it's angry. */
 export function BossArt({ boss, size = 64, awake }: { boss: Boss; size?: number; awake: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <BossShape boss={boss} awake={awake} />
+    </Svg>
+  );
+}
+
+/** A boss without its frame, to draw inside another picture (0 to 100). */
+export function BossShape({ boss, awake }: { boss: Boss; awake: boolean }) {
   const c = boss.color;
   const dark = colors.bg;
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
+    <G>
       <Ellipse cx="50" cy="92" rx="32" ry="5" fill="#000" opacity={0.3} />
       <G opacity={awake ? 1 : 0.55}>
         {boss.shape === 'horns' ? (
@@ -266,6 +284,6 @@ export function BossArt({ boss, size = 64, awake }: { boss: Boss; size?: number;
           </G>
         )}
       </G>
-    </Svg>
+    </G>
   );
 }

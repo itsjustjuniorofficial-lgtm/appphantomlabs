@@ -13,16 +13,18 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
   const { user, checkIn, habits, workouts, can } = useStore();
   const [hidden, setHidden] = useState<boolean | null>(null);
   const [friends, setFriends] = useState(0);
-  const [posted, setPosted] = useState(false);
+  // Until this has loaded, don't show the step as undone.
+  const [inCrew, setInCrew] = useState(true);
   const [open, setOpen] = useState(false);
   const me = user?.id;
+  const community = can('community');
 
   useFocusEffect(
     useCallback(() => {
       if (!me) return;
       let alive = true;
       checklistHidden(me).then((h) => alive && setHidden(h));
-      api.hasPosted(me).then((p) => alive && setPosted(p)).catch(() => {});
+      if (community) api.myCrew().then((c) => alive && setInCrew(!!c)).catch(() => {});
       api
         .friendsOverview()
         .then((f) => alive && setFriends(f.filter((x) => x.status === 'friend').length))
@@ -30,7 +32,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
       return () => {
         alive = false;
       };
-    }, [me])
+    }, [me, community])
   );
 
   if (!me || hidden !== false) return null;
@@ -40,7 +42,7 @@ export function GettingStarted({ onAddHabit }: { onAddHabit: () => void }) {
     dietDone: checkIn?.weight !== undefined,
     workouts: workouts.length,
     friends,
-    posted,
+    inCrew,
   });
   if (list.finished) return null;
 

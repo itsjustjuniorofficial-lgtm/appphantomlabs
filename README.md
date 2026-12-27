@@ -57,6 +57,15 @@ Also:
   (drink a glass of water, 10 push-ups, a 10-minute walk…), +15 XP, one step on
   the path, and it keeps your streak. Swap it if you can't do that one today
   (`src/lib/missions.ts`).
+- **30-day Lock In** (Track, `/lock-in`): pick 1 to 5 habits (or phone-free,
+  gym and everyday ideas). Every day you finish them all fills one of 30
+  squares. A missed day costs nothing and never starts you over. Square 30 pays
+  +300 XP, a badge and a win in the feed. Your crew sees how many squares you
+  have, never which habits (`src/lib/lockIn.ts`).
+- **Cards to post** (`/recap`): tall pictures (1080 × 1920) for TikTok, Reels and
+  Stories: your week, your rank, a beaten boss, your Lock In. Offered on the
+  pop-up when you rank up, beat a boss or finish a Lock In, and under Track →
+  This week (`src/components/ShareCard.tsx`).
 - **Wake-up push-ups** (You → Wake-up push-ups, `/push-ups`): pick 10, 15 or 20.
   Phone flat on the floor, and the Phantom Coach counts real reps with the
   front camera (or nose taps), out loud. +15 XP once a day. With **Morning
@@ -264,14 +273,18 @@ in the app or share it.
    for wake-up push-ups. Until it's run, the Gym page still asks for a photo
    and push-ups count but give no XP. If you ever re-run step 5, run
    this one again after it.
-18. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+18. New query again: paste `supabase/migrations/20261228000000_lock_in.sql` and
+   click **Run**. It turns on the 30-day Lock In, and shows crews each other's
+   workouts and Lock In squares. Until it's run, the Lock In stays hidden. If
+   you ever re-run step 14, run this one again after it.
+19. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
-19. **Password reset emails**: they only go out once Supabase has an email
+20. **Password reset emails**: they only go out once Supabase has an email
    account to send from. Steps in `docs/APPSTORE.md` (step 1).
-20. **Turn off the old AI parts** (only on a project that had them):
+21. **Turn off the old AI parts** (only on a project that had them):
    **Edge Functions** → `mcp` (and `coach`, if it's there) → delete it. Then
    **Authentication** → **OAuth Server** → turn it off.
 

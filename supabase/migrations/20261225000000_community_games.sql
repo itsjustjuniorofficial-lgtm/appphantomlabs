@@ -355,7 +355,8 @@ create table if not exists public.wins (
 );
 alter table public.wins drop constraint if exists wins_kind_check;
 alter table public.wins add constraint wins_kind_check
-  check (kind in ('rank', 'badge', 'goal', 'challenge', 'crew_goal', 'boss'));
+  -- 'lockin' comes from 20261228000000_lock_in.sql. It's here so running this file again still works.
+  check (kind in ('rank', 'badge', 'goal', 'challenge', 'crew_goal', 'boss', 'lockin'));
 create index if not exists wins_recent on public.wins (created_at desc) where shown;
 alter table public.wins enable row level security;
 drop policy if exists "people see shared wins" on public.wins;

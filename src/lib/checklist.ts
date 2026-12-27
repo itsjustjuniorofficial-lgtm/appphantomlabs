@@ -6,13 +6,13 @@ import type { Feature } from './access';
  * by doing. It goes away once every step is done, or when the person hides it.
  */
 
-export type StepId = 'habit' | 'check' | 'diet' | 'workout' | 'friend' | 'community';
+export type StepId = 'habit' | 'check' | 'diet' | 'workout' | 'friend' | 'crew';
 
 export type ChecklistStep = {
   id: StepId;
   title: string;
   /** Where the step's button goes. */
-  path: '/' | '/check-in?part=diet' | '/gym' | '/friends' | '/community';
+  path: '/' | '/check-in?part=diet' | '/gym' | '/friends' | '/community?tab=crew';
   needs?: Feature;
 };
 
@@ -22,7 +22,7 @@ export const CHECKLIST: ChecklistStep[] = [
   { id: 'diet', title: 'Get your diet numbers', path: '/check-in?part=diet', needs: 'diet' },
   { id: 'workout', title: 'Finish a workout', path: '/gym' },
   { id: 'friend', title: 'Add a friend', path: '/friends', needs: 'ranks' },
-  { id: 'community', title: 'Say hi in Community', path: '/community', needs: 'community' },
+  { id: 'crew', title: 'Join or start a crew', path: '/community?tab=crew', needs: 'community' },
 ];
 
 export type ChecklistFacts = {
@@ -32,7 +32,7 @@ export type ChecklistFacts = {
   dietDone: boolean;
   workouts: number;
   friends: number;
-  posted: boolean;
+  inCrew: boolean;
 };
 
 const DONE: Record<StepId, (f: ChecklistFacts) => boolean> = {
@@ -41,7 +41,7 @@ const DONE: Record<StepId, (f: ChecklistFacts) => boolean> = {
   diet: (f) => f.dietDone,
   workout: (f) => f.workouts > 0,
   friend: (f) => f.friends > 0,
-  community: (f) => f.posted,
+  crew: (f) => f.inCrew,
 };
 
 export function checklistFor(can: (f: Feature) => boolean, facts: ChecklistFacts) {

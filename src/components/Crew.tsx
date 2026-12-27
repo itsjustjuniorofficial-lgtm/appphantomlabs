@@ -7,6 +7,7 @@ import { confirmAsk } from '../lib/confirm';
 import { bigWinFeel, tapFeel, winFeel } from '../lib/feel';
 import { crewBoss, CREW_EMOJIS, CREW_MAX, CREW_MIN, CREW_XP_PER_MEMBER, fraction, timeLeft, tidyCrewCode, tidyCrewName, weekEndsAt } from '../lib/games';
 import { shareText } from '../lib/invite';
+import { LOCK_IN_DAYS } from '../lib/lockIn';
 import { rankFor } from '../lib/ranks';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
@@ -18,13 +19,15 @@ export function CrewPanel() {
   const { user } = useStore();
   const [crew, setCrew] = useState<api.MyCrew | null | undefined>(undefined);
   const [board, setBoard] = useState<api.CrewRow[]>([]);
+  const [activity, setActivity] = useState<Record<string, api.CrewActivity>>({});
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [c, b] = await Promise.all([api.myCrew(), api.crewBoard()]);
+      const [c, b, a] = await Promise.all([api.myCrew(), api.crewBoard(), api.crewActivity().catch(() => ({}))]);
       setCrew(c);
+      setActivity(a);
       setBoard(b);
       setError('');
     } catch (e) {
@@ -57,13 +60,14 @@ export function CrewPanel() {
       keyboardShouldPersistTaps="handled"
     >
       {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
-      {crew ? <MyCrewView crew={crew} me={user?.id ?? ''} reload={load} /> : <NoCrew board={board} reload={load} />}
+      {crew ? <MyCrewView crew={crew} activity={activity} me={user?.id ?? ''} reload={load} /> : <NoCrew board={board} reload={load} />}
       <CrewBoard board={board} />
     </ScrollView>
   );
 }
 
-function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload: () => Promise<void> }) {
+function MyCrewView({ crew, activity, me, reload }: { crew: api.MyCrew; activity: Record<string, api.CrewActivity>; me: string; reload: () => Promise<void> }) {
+  const { lockIn } = useStore();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -73,6 +77,8 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
   // The boss's health is the weekly goal: every XP anyone earns is a hit.
   const left = Math.max(0, crew.goal - crew.weekXp);
   const down = left === 0;
+  const workouts = Object.values(activity).reduce((n, a) => n + a.workouts, 0);
+  const lockedIn = crew.members.filter((m) => activity[m.id]?.lockDays).length;
 
   async function share() {
     tapFeel();
@@ -124,6 +130,21 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
         <Button label="Crew chat" icon="chatbubbles" onPress={() => router.push('/crew-chat')} />
       </View>
 
+      {lockIn ? (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Pressable onPress={() => router.push('/gym')} style={[styles.tile, { borderColor: soft(colors.gym, 0.4) }]} accessibilityRole="button" accessibilityLabel={`Crew workouts this week: ${workouts}. Open the gym page`}>
+            <Text style={[type.title, { color: colors.gym }]}>💪 {workouts}</Text>
+            <Text style={[type.small, { fontSize: 12 }]}>crew workout{workouts === 1 ? '' : 's'} this week</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/lock-in')} style={[styles.tile, { borderColor: soft(colors.sleep, 0.4) }]} accessibilityRole="button" accessibilityLabel={`${lockedIn} of ${crew.members.length} locked in. Open the Lock In`}>
+            <Text style={[type.title, { color: colors.sleep }]}>
+              🔒 {lockedIn}/{crew.members.length}
+            </Text>
+            <Text style={[type.small, { fontSize: 12 }]}>{lockIn.now && !lockIn.now.finishedAt ? 'on the 30-day Lock In' : 'locked in. Join them ›'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <View style={{ gap: space.sm }}>
         <SectionLabel>Damage this week</SectionLabel>
         {crew.members.map((m, i) => (
@@ -136,7 +157,9 @@ function MyCrewView({ crew, me, reload }: { crew: api.MyCrew; me: string; reload
                 {m.leader ? ' 👑' : ''}
                 {top && m.id === top.id && m.weekXp > 0 && crew.members.length > 1 ? ' 🔥' : ''}
               </Text>
-              <Text style={[type.small, { fontSize: 12 }]}>{rankFor(m.totalXp).name}</Text>
+              <Text style={[type.small, { fontSize: 12 }]} numberOfLines={1}>
+                {[rankFor(m.totalXp).name, activity[m.id]?.workouts ? `💪 ${activity[m.id].workouts}` : '', activity[m.id]?.lockDays ? `🔒 ${activity[m.id].lockDays}/${LOCK_IN_DAYS}` : ''].filter(Boolean).join(' · ')}
+              </Text>
             </View>
             <MiniGhost userId={m.id} xp={m.totalXp} size={32} />
             <Text style={styles.xp}>{m.weekXp.toLocaleString()} XP</Text>
@@ -236,8 +259,8 @@ function NoCrew({ board, reload }: { board: api.CrewRow[]; reload: () => Promise
         <Text style={{ fontSize: 40 }}>👥</Text>
         <Text style={type.title}>Find your crew</Text>
         <Text style={type.small}>
-          Team up in a crew of {CREW_MIN} to {CREW_MAX}. Fight a giant boss together every week: every XP you earn is a hit. Beat it and everyone gets
-          +50 XP. You also get your own crew chat and a spot on the crew leaderboard.
+          Train with a crew of {CREW_MIN} to {CREW_MAX}. See each other’s workouts and Lock In squares, and fight a giant boss every week: every XP you earn
+          is a hit. Beat it and everyone gets +50 XP. You also get your own crew chat.
         </Text>
       </View>
 
@@ -432,6 +455,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, backgroundColor: colors.surface, borderRadius: radius.md },
   rowMe: { borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  tile: { flex: 1, gap: 2, padding: space.md, borderRadius: radius.md, borderWidth: 1, backgroundColor: colors.surface },
   place: { width: 22, color: colors.textMuted, fontWeight: '800' },
   xp: { color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, justifyContent: 'space-between' },

@@ -69,18 +69,18 @@ In App Store Connect → your app.
 
 **Name** (30 max): `Phantom Labs` (if taken: `Phantom Labs: Habits & XP`)
 
-**Subtitle** (30 max): `Habits, XP and boss fights`
+**Subtitle** (30 max): `Habits, gym crews, boss fights`
 
 **Category**: Health & Fitness. Second: Lifestyle.
 
 **Promotional text** (170 max):
 
-> Do your habits, move your ghost, beat the boss. A daily mission, a plan built around you, and a crew that keeps you going.
+> New: the 30-day Lock In. Pick a few habits, fill 30 squares, alone or with your crew. Miss a day? You never start over.
 
 **Keywords** (100 max):
 
 ```
-habit tracker,self improvement,glow up,gym,workout,routine,streak,goals,skincare,motivation,sleep
+habit tracker,self improvement,glow up,lock in,workout,routine,streak,goals,skincare,gym log,sleep
 ```
 
 **Description**:
@@ -90,17 +90,24 @@ Phantom Labs turns getting better into a game.
 
 Every habit you check off moves your ghost down the path. At the end there's a boss: The Snoozer, Doomscroll, The Excuse Ogre. Have a strong day and you beat it.
 
+LOCK IN FOR 30 DAYS
+Pick a few habits. Every day you finish them fills a square. Miss a day and your squares stay: you never start over.
+
+TRAIN WITH A CREW
+• Make your own workouts or start from a suggested week
+• Crews of up to 8 see each other's workouts and take down a giant boss every week
+• Rank up every muscle
+
 A PLAN BUILT AROUND YOU
-Answer a few questions and get a gym routine, food ideas, a sleep plan and a skin and hair routine that fit your goals, your equipment and your schedule.
+Answer a few questions and get workout ideas, food ideas, a sleep plan and a skin and hair routine that fit your goals, your equipment and your schedule.
 
 A REASON TO COME BACK
-• One small mission a day, like a glass of water or 10 push-ups
-• 10 ranks to climb and 28 badges
+• One small mission a day, like 10 push-ups or a meal with no phone
+• 10 ranks to climb and 30 badges
 • 18 pieces of gear for your ghost, earned and never sold
 • A weekly streak freeze, because everyone has an off day
 
 BETTER WITH FRIENDS
-• Crews of up to 8 that take down a giant boss every week
 • Friend challenges and leaderboards
 • A community that celebrates wins
 

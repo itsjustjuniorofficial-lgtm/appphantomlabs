@@ -6,6 +6,7 @@ import { mergeAnswers, STRETCH_HABITS, suggestProof } from './checkIn';
 import { ageOn, dayKey, streakOf, type Streak } from './dates';
 import type { Outfit, Slot } from './gear';
 import { rememberGhost } from './ghosts';
+import type { LockInIdea, LockInInfo } from './lockIn';
 import type { WorkoutLog } from './muscles';
 import { rebuildPlan } from './plan';
 import type { Answers } from './plan/answers';
@@ -38,6 +39,8 @@ type State = {
   missions: { day: string; id: string }[] | null;
   /** Your ghost's gear, or null until that SQL is run. */
   ghost: api.MyGhost | null;
+  /** The 30-day Lock In, or null until that SQL is run. */
+  lockIn: LockInInfo | null;
   /** Badge keys you've earned (see lib/badges). */
   badges: string[];
   /** You, your friends and pending requests. */
@@ -62,6 +65,7 @@ const EMPTY: State = {
   quest: null,
   missions: null,
   ghost: null,
+  lockIn: null,
   badges: [],
   friends: [],
   access: NO_ACCESS_INFO,
@@ -107,6 +111,9 @@ type Store = State & {
   /** Put gear on your ghost, or take a slot off (null). */
   wear: (slot: Slot, item: string | null) => Promise<void>;
   addHabit: (title: string, difficulty: Difficulty, proofPrompt?: string) => Promise<void>;
+  /** Start a Lock In (or change its habits) with habits you have, plus ideas that become new habits. */
+  setLockIn: (habitIds: string[], ideas: LockInIdea[]) => Promise<void>;
+  stopLockIn: () => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
   editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
@@ -168,15 +175,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Badges and friends are extras: if they fail (or the social SQL isn't
     // run yet) the app still works without them.
-    const [data, badges, friends, access, ghost, wake] = await Promise.all([
+    const [data, badges, friends, access, ghost, wake, lockIn] = await Promise.all([
       api.loadMyData(s.user.id),
       api.badgesOf(s.user.id),
       api.friendsOverview().catch(() => [] as api.Friend[]),
       api.loadAccess(s.user.id),
       api.myGhost().catch(() => null),
       loadWakeUp(s.user.id),
+      api.myLockIn(dayKey()).catch(() => undefined),
     ]);
-    setState({ ...me, ...data, badges, friends, access, ghost, wake });
+    // A Lock In that didn't load this time (bad connection) stays as it was.
+    setState((old) => ({ ...me, ...data, badges, friends, access, ghost, wake, lockIn: lockIn === undefined ? (old.user?.id === me.user?.id ? old.lockIn : null) : lockIn }));
     if (ghost) rememberGhost(s.user.id, ghost.outfit);
     setStage('ready');
   }, []);
@@ -346,6 +355,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await api.addHabits([
         { title: title.trim(), icon: proofPrompt ? 'camera-outline' : 'checkmark-circle-outline', difficulty, proofPrompt },
       ]);
+      await refresh();
+    },
+
+    async setLockIn(habitIds, ideas) {
+      const added = await api.addHabits(ideas);
+      try {
+        await api.setLockIn([...habitIds, ...added], dayKey());
+      } catch (e) {
+        // Don't leave half a Lock In behind as loose habits.
+        await api.archiveHabits(added).catch(() => {});
+        throw e;
+      }
+      await refresh();
+    },
+
+    async stopLockIn() {
+      await api.stopLockIn();
       await refresh();
     },
 

@@ -1,53 +1,81 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LockedScreen } from '../components/Locked';
-import { File, Paths } from 'expo-file-system';
-import { router } from 'expo-router';
-import * as Sharing from 'expo-sharing';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { RankArt } from '../components/RankIcon';
-import { Button, Screen } from '../components/ui';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import type Svg from 'react-native-svg';
+import { LockedScreen } from '../components/Locked';
+import { CARD_H, CARD_SCALE, CARD_W, ShareCard, type CardData } from '../components/ShareCard';
+import { Button, Chip, Screen } from '../components/ui';
 import { addDays, dayKey } from '../lib/dates';
 import { winFeel } from '../lib/feel';
+import { lockInView } from '../lib/lockIn';
+import { bossAt } from '../lib/path';
 import { rankFor } from '../lib/ranks';
+import { sharePng } from '../lib/shareImage';
 import { useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
 import { weekStats } from '../lib/weekly';
 
-// The card is drawn on a 360 × 450 grid (4:5, the shape Instagram likes) and
-// saved at 3× that.
-const W = 360;
-const H = 450;
-const SCALE = 3;
-// On the web, SVG text doesn't pick up the app's font by itself.
-const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif' : undefined;
+const shortDay = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-function shortDay(d: Date) {
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
+const TITLES: Record<CardData['card'], string> = { week: 'Your week', rank: 'Your rank', boss: 'Boss beaten', lockin: 'Your Lock In' };
+const CAPTIONS: Record<CardData['card'], string> = {
+  week: 'My week on Phantom Labs 🔥',
+  rank: 'Ranked up on Phantom Labs 🏅',
+  boss: 'Boss beaten on Phantom Labs 💀',
+  lockin: 'Locked in with Phantom Labs 🔒',
+};
 
-/** A good-looking card of your last 7 days, to save or share. */
-function RecapScreenUnlocked() {
-  const { user, habits, xpLog, workouts, quest, streak, badges, totalXp } = useStore();
-  const { width: screenW } = useWindowDimensions();
+/**
+ * A tall card for TikTok, Reels and Stories. /recap is your week;
+ * /recap?card=rank, ?card=lockin and ?card=boss&n=3 (your 3rd boss) are the wins.
+ */
+export default function ShareScreen() {
+  const params = useLocalSearchParams<{ card?: string; n?: string }>();
+  const { user, habits, xpLog, workouts, quest, streak, badges, totalXp, ghost, lockIn, can } = useStore();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const svg = useRef<Svg>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle');
 
   const today = new Date();
+  const lock = lockInView(lockIn, habits, dayKey(today));
+  const boss = Math.max(1, Number(params.n) || 0);
+  const asked = params.card === 'rank' || params.card === 'boss' || (params.card === 'lockin' && lock.state !== 'none') ? params.card : 'week';
+  // Which one is up. You can switch between the ones that are yours right now.
+  const [picked, setPicked] = useState<CardData['card']>(asked);
+
+  if (picked === 'week' && !can('recap')) return <LockedScreen feature="recap" title="Your week" />;
+
   const from = dayKey(addDays(today, -6));
   const stats = weekStats(habits, xpLog, today);
-  const workoutCount = workouts.filter((w) => w.day >= from).length;
-  const questDone = !!quest?.completedAt && dayKey(new Date(quest.completedAt)) >= from;
-  const rank = rankFor(totalXp);
-  const shown = Math.min(screenW - space.xl * 2, 380);
-
-  const tiles: { label: string; value: string; color: string }[] = [
-    { label: 'STREAK', value: `${streak.days} ${streak.days === 1 ? 'day' : 'days'}`, color: colors.flame },
-    { label: 'HABITS DONE', value: habits.length ? `${Math.round(stats.completionRate * 100)}%` : '–', color: colors.diet },
-    { label: 'WORKOUTS', value: String(workoutCount), color: colors.gym },
-    { label: 'BADGES', value: String(badges.length), color: colors.gold },
+  const data: CardData =
+    picked === 'rank'
+      ? { card: 'rank', totalXp, fresh: params.card === 'rank' }
+      : picked === 'boss'
+        ? { card: 'boss', boss: bossAt(boss - 1), beaten: boss }
+        : picked === 'lockin'
+          ? { card: 'lockin', filled: lock.filled }
+          : {
+              card: 'week',
+              week: {
+                dates: `${shortDay(addDays(today, -6))} – ${shortDay(today)}`,
+                xp: stats.xp,
+                streak: streak.days,
+                habitsPct: habits.length ? Math.round(stats.completionRate * 100) : null,
+                workouts: workouts.filter((w) => w.day >= from).length,
+                badges: badges.length,
+                questDone: !!quest?.completedAt && dayKey(new Date(quest.completedAt)) >= from,
+              },
+            };
+  const choices: { card: CardData['card']; label: string }[] = [
+    ...(params.card === 'boss' ? [{ card: 'boss' as const, label: 'Boss' }] : []),
+    ...(can('recap') ? [{ card: 'week' as const, label: 'My week' }] : []),
+    { card: 'rank', label: 'My rank' },
+    ...(lock.state !== 'none' ? [{ card: 'lockin' as const, label: 'Lock In' }] : []),
   ];
+
+  // The whole card and the button fit on the screen together.
+  const shown = Math.min(screenW - space.xl * 2, 380, ((screenH - 330) * CARD_W) / CARD_H);
 
   function share() {
     if (!svg.current) return;
@@ -55,7 +83,7 @@ function RecapScreenUnlocked() {
     svg.current.toDataURL(
       async (base64) => {
         try {
-          await sharePng(base64, user?.username ?? 'me');
+          await sharePng(base64, `phantom-${picked}-${user?.username ?? 'me'}.png`, CAPTIONS[picked]);
           winFeel();
           setState('done');
         } catch (e) {
@@ -63,132 +91,53 @@ function RecapScreenUnlocked() {
           setState(e instanceof Error && e.name === 'AbortError' ? 'idle' : 'Couldn’t share the image. Try a screenshot instead.');
         }
       },
-      { width: W * SCALE, height: H * SCALE }
+      { width: CARD_W * CARD_SCALE, height: CARD_H * CARD_SCALE }
     );
   }
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={[type.title, { flex: 1 }]}>Your week</Text>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/profile'))} hitSlop={12} accessibilityLabel="Close">
+        <Text style={[type.title, { flex: 1 }]}>{TITLES[picked]}</Text>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/profile'))} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
       </View>
 
+      {choices.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {choices.map((c) => (
+            <Chip
+              key={c.card}
+              label={c.label}
+              selected={picked === c.card}
+              onPress={() => {
+                setPicked(c.card);
+                setState('idle');
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+
       <View style={{ alignItems: 'center' }}>
         <View style={styles.cardShadow}>
           <View style={{ borderRadius: 24, overflow: 'hidden' }}>
-            <Svg ref={svg} width={shown} height={(shown * H) / W} viewBox={`0 0 ${W} ${H}`} accessibilityLabel="Your weekly recap card">
-              <Defs>
-                <LinearGradient id="recapBg" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor="#101B4A" />
-                  <Stop offset="0.55" stopColor="#23308A" />
-                  <Stop offset="1" stopColor="#4B2A9C" />
-                </LinearGradient>
-                <RadialGradient id="recapGlow" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor={rank.color} stopOpacity={0.45} />
-                  <Stop offset="1" stopColor={rank.color} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Rect x="0" y="0" width={W} height={H} fill="url(#recapBg)" />
-              <Circle cx="300" cy="96" r="110" fill="url(#recapGlow)" />
-
-              <SvgText fontFamily={FONT} x="24" y="38" fill="#FFFFFF" fillOpacity={0.75} fontSize="11" fontWeight="700" letterSpacing="2.5">
-                PHANTOM LABS
-              </SvgText>
-              <SvgText fontFamily={FONT} x="24" y="84" fill="#FFFFFF" fontSize="30" fontWeight="800">
-                My week
-              </SvgText>
-              <SvgText fontFamily={FONT} x="24" y="106" fill="#FFFFFF" fillOpacity={0.7} fontSize="13">
-                {`@${user?.username ?? ''} · ${shortDay(addDays(today, -6))} – ${shortDay(today)}`}
-              </SvgText>
-
-              <G transform="translate(256 46) scale(0.88)">
-                <RankArt rank={rank} />
-              </G>
-              <SvgText fontFamily={FONT} x="300" y="152" fill={rank.color} fontSize="13" fontWeight="800" textAnchor="middle">
-                {rank.name.toUpperCase()}
-              </SvgText>
-
-              <SvgText fontFamily={FONT} x="24" y="186" fill="#FFFFFF" fontSize="52" fontWeight="800">
-                {`+${stats.xp.toLocaleString()}`}
-              </SvgText>
-              <SvgText fontFamily={FONT} x="24" y="208" fill="#FFFFFF" fillOpacity={0.7} fontSize="13" fontWeight="600" letterSpacing="1.5">
-                XP EARNED
-              </SvgText>
-
-              {tiles.map((t, i) => {
-                const x = 24 + (i % 2) * 162;
-                const y = 228 + Math.floor(i / 2) * 82;
-                return (
-                  <G key={t.label}>
-                    <Rect x={x} y={y} width="150" height="70" rx="14" fill="#FFFFFF" fillOpacity={0.09} />
-                    <Rect x={x} y={y + 14} width="4" height="42" rx="2" fill={t.color} />
-                    <SvgText fontFamily={FONT} x={x + 16} y={y + 26} fill="#FFFFFF" fillOpacity={0.65} fontSize="10" fontWeight="700" letterSpacing="1.2">
-                      {t.label}
-                    </SvgText>
-                    <SvgText fontFamily={FONT} x={x + 16} y={y + 54} fill="#FFFFFF" fontSize="24" fontWeight="800">
-                      {t.value}
-                    </SvgText>
-                  </G>
-                );
-              })}
-
-              <Rect x="24" y="394" width="312" height="32" rx="16" fill={questDone ? colors.gold : '#FFFFFF'} fillOpacity={questDone ? 0.95 : 0.09} />
-              <SvgText fontFamily={FONT} x="180" y="415" fill={questDone ? '#1A1305' : '#FFFFFF'} fillOpacity={questDone ? 1 : 0.75} fontSize="13" fontWeight="800" textAnchor="middle">
-                {questDone ? 'WEEKLY QUEST COMPLETE' : 'Next week I go harder.'}
-              </SvgText>
-            </Svg>
+            <ShareCard key={picked} ref={svg} data={data} username={user?.username ?? ''} rank={rankFor(totalXp)} outfit={ghost?.outfit} width={shown} />
           </View>
         </View>
       </View>
 
-      <Button label={state === 'busy' ? 'Getting it ready…' : 'Share my week'} icon="share-social" disabled={state === 'busy'} onPress={share} />
+      <Button label={state === 'busy' ? 'Getting it ready…' : 'Share it'} icon="share-social" disabled={state === 'busy'} onPress={share} />
       {state === 'done' ? (
         <Text style={[type.small, { textAlign: 'center', color: colors.success }]}>Shared. Tag your friends and make them keep up 🔥</Text>
       ) : state !== 'idle' && state !== 'busy' ? (
         <Text style={[type.small, { textAlign: 'center', color: colors.danger }]}>{state}</Text>
       ) : (
-        <Text style={[type.small, { textAlign: 'center' }]}>
-          Covers your last 7 days. It shows XP, streak, habits, workouts and badges, never your weight or photos.
-        </Text>
+        <Text style={[type.small, { textAlign: 'center' }]}>Made for TikTok, Reels and Stories. It never shows your weight, your photos or your habits’ names.</Text>
       )}
     </Screen>
   );
-}
-
-/** Save the PNG and open the share sheet (or download it on the web). */
-async function sharePng(base64: string, username: string) {
-  const name = `phantom-week-${username}.png`;
-  if (Platform.OS === 'web') {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const blob = new Blob([bytes], { type: 'image/png' });
-    const file = new globalThis.File([blob], name, { type: 'image/png' });
-    const nav = globalThis.navigator as Navigator | undefined;
-    if (nav?.canShare?.({ files: [file] })) {
-      try {
-        await nav.share({ files: [file], text: 'My week on Phantom Labs 🔥' });
-        return;
-      } catch (e) {
-        if (e instanceof Error && e.name === 'AbortError') throw e;
-        // Not allowed here (e.g. desktop browser): download it instead.
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return;
-  }
-  const f = new File(Paths.cache, name);
-  if (f.exists) f.delete();
-  f.create();
-  f.write(base64, { encoding: 'base64' });
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing isn’t available on this device.');
-  await Sharing.shareAsync(f.uri, { mimeType: 'image/png', dialogTitle: 'Share your week', UTI: 'public.png' });
 }
 
 const styles = StyleSheet.create({
@@ -201,9 +150,3 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
 });
-
-/** Locked on plans without recap. */
-export default function RecapScreen() {
-  const { can } = useStore();
-  return can('recap') ? <RecapScreenUnlocked /> : <LockedScreen feature="recap" title="Your week" />;
-}

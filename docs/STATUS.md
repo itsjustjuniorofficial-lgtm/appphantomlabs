@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-24 (no more AI, own workouts, wake-up push-ups). Update this file at the end of every session:
+_Last updated: 2026-12-27 (30-day Lock In, cards to post). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -9,12 +9,37 @@ Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
+**30-day Lock In, cards to post, more gym and crews** (`20261228000000_lock_in.sql`, README step 18; owner asked 2026-12-27)
+- **The owner has to run the SQL** (step 18). Until then `my_lock_in` is missing, `lockIn`
+  in the store is null, and the Lock In and the crew tiles are simply hidden.
+- Came from a look at social media trends (winter arc / lock in, share cards, gym and
+  crews, less phone). The owner said "do all of the adds and changes".
+- Lock In (`lib/lockIn.ts`, `components/LockIn.tsx`, `/lock-in`): 1 to 5 habits, 30
+  squares. **Missing a day never costs a square and there's no deadline** (on purpose).
+  A trigger on `habit_completions` fills the squares; clients can't. Finish = +300 XP
+  once, badges Locked In / No Days Wasted, win kind `lockin`. `badges_of` is now
+  defined in this file.
+- `crew_activity()` gives crews workouts this week and squares per member: numbers only,
+  never habit names.
+- Share cards are 9:16 (`components/ShareCard.tsx`, `lib/shareImage.ts`, page `/recap` with
+  `?card=rank|boss&n=|lockin`). "Share it" is on the pop-up for a rank, boss or Lock In;
+  "Share my week" is under This week. They show @username, never habit names, weight or photos.
+- Gym: today's workout is a row on Track (`components/WorkoutRow.tsx`; the "make your week"
+  version can be closed). Crews: a bigger "Don't train alone" card, and Getting started ends with
+  "Join or start a crew" instead of "Say hi".
+- Phone-free: habit ideas, 4 more missions (22 now). "No sugar today" is gone from the
+  weekly check-in's ideas (food limits don't belong here); people who added it keep it.
+- **Stay away from** (owner agreed): the "-maxxing" word anywhere people see it, rating faces or
+  bodies, peptides, extreme diets, and photo sharing between users. A check found none of them
+  in the app; Community rules now say so, and the Looks "skip these" list warns about peptides.
+- Tests: `db/test15-lockin.sql`, `unit/lockin.test.ts`, web `lockin.js`.
+
 **No AI, own workouts, short check-in, wake-up push-ups** (`20261227000000_workouts_pushups.sql`, README step 17; owner asked 2026-12-24)
 - **SQL run by the owner** (step 17; checked 2026-12-24: `log_pushups` exists on the live project).
 - **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
   Claude/ChatGPT connection and their functions. Old sections below that mention them are
   history. The owner still has to delete the `mcp`
-  function and turn off the OAuth server in Supabase (README step 20; both still on
+  function and turn off the OAuth server in Supabase (README step 21; both still on
   when checked 2026-12-24).
 - **The coach chat is gone too** (owner, 2026-12-24: "i thought i said get rid of the ai its still
   there the phantom coach"). It was scripted, but it looked like AI. Removed: the floating
@@ -89,7 +114,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
   works), because the first run pointed the clock at `/push`. Not confirmed yet.
 - Owner's words: missions must be things like "drink water, do pushups", **never
   "text someone"**. Keep it that way, and nothing about eating less, weight or
-  looks (`lib/missions.ts`, 18 of them; a unit test checks the wording).
+  looks (`lib/missions.ts`, 22 of them; a unit test checks the wording).
 - Mission: one a day, +15 XP, on trust. Counts as an active day (streak, SQL
   `active_days`) and a path step (`my_adventure`, now defined in this file).
   Not part of the perfect-day bonus.
@@ -411,7 +436,7 @@ Its SQL stays (harmless, and later files build on it). Restore from git if it's 
 **Social round** (`20261219000000_social.sql`)
 - Friends with a friends leaderboard.
 - Weekly streak freeze.
-- 22 badges (30 now; 2 goal ones are retired).
+- 22 badges (32 now; 2 goal ones are retired).
 - Private progress photos with a before/after slider (physique 18+ only).
 - Shareable weekly recap card.
 

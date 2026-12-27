@@ -38,6 +38,7 @@ export default function Profile() {
     setWeeklyReminder,
     badges,
     ghost,
+    lockIn,
     wake,
     friends,
     streak,
@@ -202,6 +203,7 @@ export default function Profile() {
       </View>
 
       {can('ranks') ? <InviteButton variant="ghost" showCount /> : null}
+      {lockIn ? <Button label="30-day Lock In" variant="ghost" icon="lock-closed-outline" onPress={() => router.push('/lock-in')} /> : null}
       <Button label={wake.set.on ? 'Wake-up push-ups: on' : 'Wake-up push-ups'} variant="ghost" icon="alarm-outline" onPress={() => router.push('/push-ups')} />
 
       <Dropdown title="Badges" icon="ribbon" color={colors.gold} summary={`${badges.length} of ${badgesFor(badges).length} unlocked`} open={open === 'Badges'} onToggle={() => toggle('Badges')}>
