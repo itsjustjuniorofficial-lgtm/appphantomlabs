@@ -63,9 +63,9 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - The owner wanted the whole **phone** locked. A website can't; an iPhone app can block
   chosen apps with Apple's permission. What it takes is at the end of `docs/IPHONE.md`.
 - `@mediapipe/tasks-vision` is pinned to 0.10.21 on purpose: 1.x reports usage to Google.
-- **Not tested on a real phone:** the camera counter (only a pretend camera in Chromium), the
-  coach's voice, and the iPhone Shortcuts steps. Ask the owner how the first try went; the
-  numbers to tune are `DOWN`/`UP` at the top of `lib/pushups.ts`.
+- **The camera counter works on the owner's phone** (2026-12-27: "work amazing"). Leave
+  `DOWN`/`UP` at the top of `lib/pushups.ts` alone unless someone says it miscounts. Not
+  confirmed: the iPhone Shortcuts steps.
 - If prizes come back: workouts and push-ups are on trust, so decide how they count.
 - Tests: `unit/custom.test.ts`, `unit/pushups.test.ts`, `unit/safety.test.ts`, `db/test3.sql`, web `maker.js` and
   `pushups.js`. `db/reset.sh <name>` builds a separate database, so SQL tests can run side by side.
@@ -136,9 +136,9 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - App numbers (`/stats`, moderators): active today / 7 days, came back the next
   day, 14 days, whether the reminder clock runs. Look here to see if a change
   helped.
-- **Not tested:** a real push arriving on a phone, and pg_cron/pg_net (not in the
-  test kit). The first check is "Send me a test" on the live site, then App
-  numbers → "The clock last ran".
+- **A real push arrives on the owner's phone** (2026-12-27, "Send me a test"). That doesn't
+  use pg_cron/pg_net (not in the test kit), so the automatic reminders still need one
+  look: App numbers → "The clock last ran".
 - Ideas that were left out on purpose: punishing missed days, paid mystery boxes.
 - Tests: `db/test14-daily.sql`, `unit/daily.test.ts`, web `everyday.js`,
   `push-fn/run.sh`.
