@@ -10,8 +10,9 @@ where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
 **30-day Lock In, cards to post, more gym and crews** (`20261228000000_lock_in.sql`, README step 18; owner asked 2026-12-27)
-- **The owner has to run the SQL** (step 18). Until then `my_lock_in` is missing, `lockIn`
-  in the store is null, and the Lock In and the crew tiles are simply hidden.
+- **SQL run by the owner** (step 18; checked 2026-12-27: `lock_ins`, `my_lock_in` and
+  `crew_activity` exist on the live project). Without it `lockIn` in the store is null, and the
+  Lock In and the crew tiles are simply hidden.
 - Came from a look at social media trends (winter arc / lock in, share cards, gym and
   crews, less phone). The owner said "do all of the adds and changes".
 - Lock In (`lib/lockIn.ts`, `components/LockIn.tsx`, `/lock-in`): 1 to 5 habits, 30
