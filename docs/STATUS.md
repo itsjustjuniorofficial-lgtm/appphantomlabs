@@ -39,9 +39,8 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - **SQL run by the owner** (step 17; checked 2026-12-24: `log_pushups` exists on the live project).
 - **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
   Claude/ChatGPT connection and their functions. Old sections below that mention them are
-  history. The owner still has to delete the `mcp`
-  function and turn off the OAuth server in Supabase (README step 21; both still on
-  when checked 2026-12-24).
+  history. The owner deleted the `mcp` function and turned off the OAuth server in Supabase
+  (README step 21; both confirmed gone 2026-12-27).
 - **The coach chat is gone too** (owner, 2026-12-24: "i thought i said get rid of the ai its still
   there the phantom coach"). It was scripted, but it looked like AI. Removed: the floating
   button, "Just talk", the workout-editing chat (`/edit-routine`), and the chat look of the
