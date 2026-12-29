@@ -18,8 +18,9 @@ What came before friend challenges is in `docs/HISTORY.md` (not loaded automatic
 - How it works: README → "What's in it". Rules live in the SQL (`settle_challenge` works XP out again from the logs every time).
 - Kept: groups are the old `crews` tables, chat is `messages` with `crew_id`. The camera push-up counter is now a
   way to add to a push-up challenge.
-- **Still to decide with the owner** (told twice, no answer yet): under-18s and adults can't be in one group, so friends of 17 and 18 can't
-  play together. Changing it means an adult could be in a private chat with a teen, so think it through with them.
+- **Under-18s and adults stay in separate groups** (asked 2026-12-29: no problem for the owner's group now). On someone's 18th
+  birthday `my_group()` takes them out of an under-18 group without telling them why. If people start hitting that, decide with the owner
+  what should happen; at least the app should explain it.
 - Not tested: live chat updates on the real Supabase (no realtime server in the test kit; the group itself refreshes every 15 s).
 
 ## Decisions
