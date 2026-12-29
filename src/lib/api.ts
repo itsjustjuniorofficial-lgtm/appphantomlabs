@@ -1,13 +1,8 @@
-import type { GearCounts, Outfit, Slot } from './gear';
-import { sinceMidnight, type Adventure } from './path';
 import { File } from 'expo-file-system';
-import { lockedMessage, NO_ACCESS_INFO, type Access, type PlanKey } from './access';
 import { Platform } from 'react-native';
-import { addDays, dayKey } from './dates';
-import type { LockInInfo } from './lockIn';
+import type { Challenge, Group, GroupPeek, LogResult, NewChallenge } from './group';
 import { supabase } from './supabase';
-import type { ChatMessage, CheckIn, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
-import type { WorkoutLog } from './muscles';
+import type { ChatMessage, PublicProfile, User } from './types';
 import { uid } from './uid';
 
 /**
@@ -21,9 +16,15 @@ export class ApiError extends Error {}
 function fail(error: { message: string } | null): never | void {
   if (!error) return;
   if (/rate limit/i.test(error.message)) throw new ApiError('Too many emails were sent in the last hour. Please try again a bit later.');
-  const locked = lockedMessage(error.message);
-  if (locked) throw new ApiError(locked);
+  if (/failed to fetch|network request failed|load failed|networkerror/i.test(error.message)) throw new ApiError('No connection. Check your internet and try again.');
   throw new ApiError(error.message);
+}
+
+/** A table or function isn't there yet: the owner still has to run that SQL file. */
+function missing(error: { message: string } | null, what: string) {
+  if (error && /schema cache|does not exist|could not find/i.test(error.message)) {
+    throw new ApiError(`${what} aren’t switched on yet. Run the newest SQL file in Supabase (see the README).`);
+  }
 }
 
 // ─────────────────────────────── Accounts ───────────────────────────────
@@ -139,10 +140,10 @@ function toPublic(p: ProfileRow): PublicProfile {
 }
 
 /** Your own profile, or null if it hasn't been created yet. */
-export async function loadMe(userId: string, email: string): Promise<{ user: User; totalXp: number; weeklyReminder: boolean } | null> {
+export async function loadMe(userId: string, email: string): Promise<{ user: User; totalXp: number } | null> {
   const [{ data: p, error: e1 }, { data: priv, error: e2 }] = await Promise.all([
     supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle<ProfileRow>(),
-    supabase.from('private_profiles').select('birthdate, weekly_reminder').eq('id', userId).maybeSingle(),
+    supabase.from('private_profiles').select('birthdate').eq('id', userId).maybeSingle(),
   ]);
   fail(e1);
   fail(e2);
@@ -159,19 +160,7 @@ export async function loadMe(userId: string, email: string): Promise<{ user: Use
       joined: p.created_at,
     },
     totalXp: p.total_xp,
-    weeklyReminder: priv.weekly_reminder,
   };
-}
-
-/** Your plan and trial. Everything stays unlocked until the plans SQL is run. */
-export async function loadAccess(userId: string): Promise<Access> {
-  const { data, error } = await supabase
-    .from('private_profiles')
-    .select('plan, plan_expires_at, trial_ends_at')
-    .eq('id', userId)
-    .maybeSingle<{ plan: PlanKey; plan_expires_at: string | null; trial_ends_at: string }>();
-  if (error || !data) return NO_ACCESS_INFO;
-  return { plan: data.plan, planExpiresAt: data.plan_expires_at ?? undefined, trialEndsAt: data.trial_ends_at, enabled: true };
 }
 
 export async function getProfileByUsername(username: string): Promise<PublicProfile | null> {
@@ -182,11 +171,6 @@ export async function getProfileByUsername(username: string): Promise<PublicProf
 
 export async function updateBio(userId: string, bio: string) {
   const { error } = await supabase.from('profiles').update({ bio }).eq('id', userId);
-  fail(error);
-}
-
-export async function setWeeklyReminder(userId: string, on: boolean) {
-  const { error } = await supabase.from('private_profiles').update({ weekly_reminder: on }).eq('id', userId);
   fail(error);
 }
 
@@ -203,16 +187,11 @@ function contentType(uri: string): string {
   return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
 }
 
-async function upload(bucket: 'avatars' | 'proofs', userId: string, uri: string, folder?: string): Promise<string> {
-  const type = contentType(uri);
-  const path = `${userId}/${folder ? folder + '/' : ''}${uid()}.${type.split('/')[1]}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, await readBytes(uri), { contentType: type });
-  fail(error);
-  return path;
-}
-
 export async function uploadAvatar(userId: string, uri: string): Promise<string> {
-  const path = await upload('avatars', userId, uri);
+  const type = contentType(uri);
+  const path = `${userId}/${uid()}.${type.split('/')[1]}`;
+  const up = await supabase.storage.from('avatars').upload(path, await readBytes(uri), { contentType: type });
+  fail(up.error);
   const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
   const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
   fail(error);
@@ -224,277 +203,134 @@ export async function removeAvatar(userId: string) {
   fail(error);
 }
 
-// ─────────────────────────────── Your data ───────────────────────────────
+// ─────────────────────────────── Your group ───────────────────────────────
+// supabase/migrations/20261230000000_friend_challenges.sql
 
-export type MyData = {
-  checkIn: CheckIn | null;
-  plan: Plan | null;
-  habits: Habit[];
-  goals: Goal[];
-  xpLog: XpEvent[];
-  weeklyReviews: WeeklyReview[];
-  workouts: WorkoutLog[];
-  quest: Quest | null;
-  /** Daily missions you did, or null until the daily SQL file is run. */
-  missions: { day: string; id: string }[] | null;
+type ChallengeRow = Omit<Challenge, 'createdAt' | 'endsAt' | 'people' | 'logs'> & {
+  created_at: string;
+  ends_at: string;
+  people: { id: string; total: number; finished_at: string | null }[];
+  logs: (Omit<Challenge['logs'][number], 'id'> & { id: number })[];
+};
+type GroupRow = {
+  id: string;
+  name: string;
+  code: string;
+  teen: boolean;
+  leader: string;
+  members: { id: string; username: string; avatar_url: string | null; total_xp: number; week_xp: number }[];
+  last_week: { id: string; xp: number } | null;
+  live: ChallengeRow[];
+  past: ChallengeRow[];
+  finished: number;
+  firsts: number;
 };
 
-const HISTORY_DAYS = 120;
+const toChallenge = ({ created_at, ends_at, people, logs, ...c }: ChallengeRow): Challenge => ({
+  ...c,
+  createdAt: created_at,
+  endsAt: ends_at,
+  people: people.map((p) => ({ id: p.id, total: p.total, finishedAt: p.finished_at })),
+  logs: logs.map((l) => ({ ...l, id: String(l.id) })),
+});
 
-export async function loadMyData(userId: string): Promise<MyData> {
-  const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
-  const [checkIns, habits, completions, goals, xp, reviews, workouts, quests, missions] = await Promise.all([
-    supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
-    supabase.from('habits').select('id, title, icon, proof_prompt, created_at').is('archived_at', null).order('created_at'),
-    supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
-    supabase.from('goals').select('id, title, why, created_at, completed_at, milestones(id, title, done, position)').order('created_at'),
-    supabase
-      .from('xp_events')
-      .select('id, amount, reason, ref, created_at')
-      .gte('created_at', addDays(new Date(), -HISTORY_DAYS).toISOString())
-      .order('created_at'),
-    supabase.from('weekly_reviews').select('*').order('week_key'),
-    // All of them: muscle ranks add up every workout ever logged (one per day at most).
-    supabase.from('workout_logs').select('day, focus, primary_muscles, secondary_muscles').order('day'),
-    supabase.from('quests').select(QUEST_COLUMNS).order('week_key', { ascending: false }).limit(1),
-    supabase.from('mission_log').select('day, mission').gte('day', since).order('day'),
-  ]);
-  for (const r of [checkIns, habits, completions, goals, xp, reviews]) fail(r.error);
-
-  // Signed links (valid a week) so your proof photos can be shown.
-  const paths = (completions.data ?? []).map((c) => c.proof_path).filter((p): p is string => !!p);
-  const signed: Record<string, string> = {};
-  if (paths.length) {
-    const { data } = await supabase.storage.from('proofs').createSignedUrls(paths.slice(-60), 60 * 60 * 24 * 7);
-    for (const s of data ?? []) if (s.path && s.signedUrl) signed[s.path] = s.signedUrl;
-  }
-
-  const last = checkIns.data?.[0];
+/** Everything about your group, or null when you're not in one. */
+export async function myGroup(): Promise<Group | null> {
+  const { data, error } = await supabase.rpc('my_group');
+  missing(error, 'Groups');
+  fail(error);
+  const g = data as GroupRow | null;
+  if (!g) return null;
   return {
-    checkIn: last ? { ...(last.answers as Omit<CheckIn, 'completedAt'>), completedAt: last.created_at } : null,
-    plan: (last?.plan as Plan) ?? null,
-    habits: (habits.data ?? []).map((h) => {
-      const mine = (completions.data ?? []).filter((c) => c.habit_id === h.id);
-      const proofs: Record<string, string> = {};
-      for (const c of mine) if (c.proof_path && signed[c.proof_path]) proofs[c.day] = signed[c.proof_path];
-      return {
-        id: h.id,
-        title: h.title,
-        icon: h.icon,
-        proofPrompt: h.proof_prompt ?? undefined,
-        createdAt: h.created_at,
-        completions: mine.map((c) => c.day),
-        proofs,
-      };
-    }),
-    goals: (goals.data ?? []).map((g) => ({
-      id: g.id,
-      title: g.title,
-      why: g.why ?? undefined,
-      createdAt: g.created_at,
-      completedAt: g.completed_at ?? undefined,
-      milestones: [...(g.milestones ?? [])]
-        .sort((a, b) => a.position - b.position)
-        .map((m) => ({ id: m.id, title: m.title, done: m.done })),
-    })),
-    xpLog: (xp.data ?? []).map((e) => ({ id: String(e.id), ts: e.created_at, amount: e.amount, reason: e.reason, ref: e.ref })),
-    weeklyReviews: (reviews.data ?? []).map((r) => ({
-      id: r.id,
-      weekKey: r.week_key,
-      completedAt: r.created_at,
-      feeling: r.feeling,
-      adjustment: r.adjustment,
-      note: r.note ?? undefined,
-      xpThisWeek: r.xp_this_week,
-      completionRate: r.completion_rate,
-      removedHabits: r.removed_habits,
-      addedHabits: r.added_habits,
-    })),
-    // Missing table = the workouts migration hasn't been run yet; the Gym page still works without ranks.
-    workouts: workouts.error
-      ? []
-      : (workouts.data ?? []).map((w) => ({ day: w.day, focus: w.focus, primary: w.primary_muscles, secondary: w.secondary_muscles })),
-    // Same for quests: no table yet means no quests.
-    quest: quests.error || !quests.data?.[0] ? null : toQuest(quests.data[0]),
-    missions: missions.error ? null : (missions.data ?? []).map((m) => ({ day: m.day, id: m.mission })),
+    id: g.id,
+    name: g.name,
+    code: g.code,
+    teen: g.teen,
+    leader: g.leader,
+    // Most XP this week first.
+    members: g.members
+      .map((m) => ({ id: m.id, username: m.username, avatarUri: m.avatar_url ?? undefined, totalXp: m.total_xp, weekXp: m.week_xp }))
+      .sort((a, b) => b.weekXp - a.weekXp || a.username.localeCompare(b.username)),
+    lastWeek: g.last_week,
+    live: g.live.map(toChallenge),
+    past: g.past.map(toChallenge),
+    finished: g.finished,
+    firsts: g.firsts,
   };
 }
 
-// ─────────────────────────────── Quests ───────────────────────────────
-
-export type Quest = {
-  key: string;
-  title: string;
-  /** Monday the quest's week starts (UTC). */
-  weekKey: string;
-  startedAt: string;
-  expiresAt: string;
-  swapped: boolean;
-  completedAt?: string;
-};
-
-const QUEST_COLUMNS = 'quest_key, title, week_key, started_at, expires_at, swapped, completed_at';
-type QuestRow = { quest_key: string; title: string; week_key: string; started_at: string; expires_at: string; swapped: boolean; completed_at: string | null };
-
-function toQuest(r: QuestRow): Quest {
-  return {
-    key: r.quest_key,
-    title: r.title,
-    weekKey: r.week_key,
-    startedAt: r.started_at,
-    expiresAt: r.expires_at,
-    swapped: r.swapped,
-    completedAt: r.completed_at ?? undefined,
-  };
-}
-
-function questsMissing(error: { message: string } | null) {
-  if (error && /quest|schema cache/i.test(error.message)) {
-    throw new ApiError('Quests aren’t switched on yet. Run the quests SQL file in Supabase (see the README).');
-  }
-}
-
-export async function startQuest(): Promise<Quest> {
-  const { data, error } = await supabase.rpc('start_quest');
-  questsMissing(error);
+/** Whose group a code belongs to, before joining. */
+export async function peekGroup(code: string): Promise<GroupPeek> {
+  const { data, error } = await supabase.rpc('peek_group', { p_code: code });
+  missing(error, 'Groups');
   fail(error);
-  return toQuest(data as QuestRow);
+  const p = data as { state: GroupPeek['state']; teen?: boolean; name?: string; people?: { username: string; avatar_url: string | null }[] };
+  return { state: p.state, teen: p.teen, name: p.name ?? '', people: (p.people ?? []).map((x) => ({ username: x.username, avatarUri: x.avatar_url ?? undefined })) };
 }
 
-export async function swapQuest(): Promise<Quest> {
-  const { data, error } = await supabase.rpc('swap_quest');
-  questsMissing(error);
-  fail(error);
-  return toQuest(data as QuestRow);
-}
-
-export type QuestResult = 'done' | 'needs-photo' | 'expired' | 'already' | 'none';
-
-export async function completeQuest(userId: string, photoUri: string): Promise<QuestResult> {
-  const proofPath = await upload('proofs', userId, photoUri);
-  const { data, error } = await supabase.rpc('complete_quest', { p_proof_path: proofPath });
-  questsMissing(error);
-  fail(error);
-  return data as QuestResult;
-}
-
-export async function saveCheckIn(c: CheckIn, plan: Plan) {
-  const { completedAt: _ignored, ...answers } = c;
-  const { error } = await supabase.from('check_ins').insert({ answers, plan });
+export async function createGroup(name: string) {
+  const { error } = await supabase.rpc('create_crew', { p_name: name, p_emoji: '👻', p_open: false });
+  missing(error, 'Groups');
   fail(error);
 }
 
-type NewHabit = { title: string; icon: string; proofPrompt?: string };
-
-/** Adds them and gives back their ids. */
-export async function addHabits(habits: NewHabit[]): Promise<string[]> {
-  if (!habits.length) return [];
-  const { data, error } = await supabase
-    .from('habits')
-    // The table still has a difficulty column from when people picked one. It changes nothing.
-    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: 'medium', proof_prompt: h.proofPrompt ?? null })))
-    .select('id');
+export async function joinGroup(code: string) {
+  const { data, error } = await supabase.rpc('join_crew', { p_code: code });
+  missing(error, 'Groups');
   fail(error);
-  return (data ?? []).map((h) => h.id as string);
+  if (!data) throw new ApiError('No group has that code. Check it with your friend.');
 }
 
-export async function archiveHabits(ids: string[]) {
-  if (!ids.length) return;
-  const { error } = await supabase.from('habits').update({ archived_at: new Date().toISOString() }).in('id', ids);
-  fail(error);
+export async function leaveGroup() {
+  fail((await supabase.rpc('leave_crew')).error);
 }
 
-/** 'done-no-xp': it counts, but it's past the first few habits that pay XP today. */
-export type ToggleResult = 'done' | 'done-no-xp' | 'undone' | 'needs-photo' | 'too-many';
-
-export async function toggleHabit(userId: string, habitId: string, day: string, photoUri?: string): Promise<ToggleResult> {
-  const proofPath = photoUri ? await upload('proofs', userId, photoUri) : null;
-  const { data, error } = await supabase.rpc('toggle_habit', { p_habit_id: habitId, p_day: day, p_proof_path: proofPath });
-  fail(error);
-  return data as ToggleResult;
+/** Leader only. */
+export async function renameGroup(name: string) {
+  fail((await supabase.rpc('update_crew', { p_name: name, p_emoji: '👻', p_open: false })).error);
 }
 
-export type WorkoutResult = 'done' | 'already' | 'needs-photo';
+/** Leader only. They can't rejoin. */
+export async function kickFromGroup(userId: string) {
+  fail((await supabase.rpc('kick_from_crew', { p_user: userId })).error);
+}
 
-export async function logWorkout(
-  userId: string,
-  w: { day: string; focus: string; primary: string[]; secondary: string[] },
-  photoUri?: string
-): Promise<WorkoutResult> {
-  // Only until the no-photo SQL is run: until then the server asks for one ('needs-photo').
-  const proofPath = photoUri ? await upload('proofs', userId, photoUri) : null;
-  const { data, error } = await supabase.rpc('log_workout', {
-    p_day: w.day,
-    p_focus: w.focus,
-    p_primary: w.primary,
-    p_secondary: w.secondary,
-    p_proof_path: proofPath,
+/** Gives back the new challenge's id. */
+export async function startChallenge(c: NewChallenge): Promise<string> {
+  const { data, error } = await supabase.rpc('start_challenge', {
+    p_preset: 'preset' in c ? c.preset : null,
+    p_title: 'title' in c ? c.title : null,
+    p_unit: 'unit' in c ? c.unit : null,
+    p_target: 'target' in c ? c.target : null,
+    p_days: c.days,
+    p_people: c.people,
   });
-  if (error && /log_workout|schema cache/i.test(error.message)) {
-    throw new ApiError('Workout logging isn’t switched on yet. Run the workouts SQL files in Supabase (see the README).');
-  }
+  missing(error, 'Challenges');
   fail(error);
-  return data as WorkoutResult;
+  return data as string;
 }
 
-export async function updateHabit(id: string, h: { title: string; proofPrompt: string | null; icon: string }) {
-  const { error } = await supabase
-    .from('habits')
-    .update({ title: h.title, proof_prompt: h.proofPrompt, icon: h.icon })
-    .eq('id', id);
+export async function cancelChallenge(id: string) {
+  fail((await supabase.rpc('cancel_group_challenge', { p_id: id })).error);
+}
+
+/** `day` is today on this phone. `camera`: the push-up counter counted them. */
+export async function logChallenge(id: string, amount: number, day: string, camera = false): Promise<LogResult> {
+  const { data, error } = await supabase.rpc('log_challenge', { p_id: id, p_amount: amount, p_day: day, p_camera: camera });
   fail(error);
+  return data as LogResult;
 }
 
-export async function submitWeeklyReview(r: {
-  weekKey: string;
-  feeling: string;
-  adjustment: string;
-  note?: string;
-  completionRate: number;
-  removed: string[];
-  added: string[];
-}) {
-  const { error } = await supabase.rpc('submit_weekly_review', {
-    p_week_key: r.weekKey,
-    p_feeling: r.feeling,
-    p_adjustment: r.adjustment,
-    p_note: r.note ?? '',
-    p_completion_rate: r.completionRate,
-    p_removed: r.removed,
-    p_added: r.added,
-  });
-  fail(error);
+export async function undoLog(logId: string) {
+  fail((await supabase.rpc('undo_log', { p_log: Number(logId) })).error);
 }
 
-// ─────────────────────────────── Leaderboard ───────────────────────────────
-
-export type Period = 'day' | 'week' | 'month';
-export type BoardEntry = { place: number; userId: string; username: string; avatarUri?: string; totalXp: number; xp: number };
-
-export async function leaderboard(period: Period): Promise<{ list: BoardEntry[]; myPlace: number; myXp: number }> {
-  const [board, mine] = await Promise.all([
-    supabase.rpc('leaderboard', { p_period: period }),
-    supabase.rpc('my_place', { p_period: period }).single<{ place: number; xp: number }>(),
-  ]);
-  fail(board.error);
-  fail(mine.error);
-  return {
-    list: (board.data ?? []).map(
-      (r: { place: number; user_id: string; username: string; avatar_url: string | null; total_xp: number; xp: number }) => ({
-        place: Number(r.place),
-        userId: r.user_id,
-        username: r.username,
-        avatarUri: r.avatar_url ?? undefined,
-        totalXp: r.total_xp,
-        xp: Number(r.xp),
-      })
-    ),
-    myPlace: Number(mine.data?.place ?? 1),
-    myXp: Number(mine.data?.xp ?? 0),
-  };
+/** true = legit, false = no way, null = take your vote back. */
+export async function voteLog(logId: string, legit: boolean | null) {
+  fail((await supabase.rpc('vote_log', { p_log: Number(logId), p_legit: legit })).error);
 }
 
-// ─────────────────────────────── Community ───────────────────────────────
+// ─────────────────────────────── Group chat ───────────────────────────────
 
 const MESSAGE_COLUMNS = 'id, body, created_at, user_id, author:profiles!messages_user_id_fkey(username, avatar_url, total_xp)';
 
@@ -519,49 +355,21 @@ function toMessage(r: MessageRow, me: string): ChatMessage {
   };
 }
 
-// Crew chats share the messages table (crew_id set). The public room only
-// shows messages without a crew. Before the community games SQL is run there's
-// no crew_id column, so the public room loads everything (all public anyway).
-let crewColumn = true;
-
-async function inRoom<T extends { error: { message: string } | null }>(crewId: string | null, query: (useCrew: boolean) => PromiseLike<T>): Promise<T> {
-  if (!crewColumn && !crewId) return query(false);
-  const res = await query(true);
-  if (res.error && /crew_id/.test(res.error.message) && !crewId) {
-    crewColumn = false;
-    return query(false);
-  }
-  if (res.error && crewId) gamesMissing(res.error);
-  return res;
-}
-
-/** The latest 100 messages in a room: the public chat, or a crew's chat. */
-export async function loadMessages(me: string, crewId: string | null = null): Promise<ChatMessage[]> {
-  const { data, error } = await inRoom(crewId, (useCrew) => {
-    let q = supabase.from('messages').select(MESSAGE_COLUMNS);
-    if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
-    return q.order('created_at', { ascending: false }).limit(100).returns<MessageRow[]>();
-  });
+/** The latest 100 messages in your group's chat. */
+export async function loadMessages(me: string, groupId: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select(MESSAGE_COLUMNS)
+    .eq('crew_id', groupId)
+    .order('created_at', { ascending: false })
+    .limit(100)
+    .returns<MessageRow[]>();
   fail(error);
   return (data ?? []).reverse().map((r) => toMessage(r, me));
 }
 
-export async function loadMessage(id: number, me: string, crewId: string | null = null): Promise<ChatMessage | null> {
-  const { data } = await inRoom(crewId, (useCrew) => {
-    let q = supabase.from('messages').select(MESSAGE_COLUMNS).eq('id', id);
-    if (useCrew) q = crewId ? q.eq('crew_id', crewId) : q.is('crew_id', null);
-    return q.maybeSingle<MessageRow>();
-  });
-  return data ? toMessage(data, me) : null;
-}
-
-export async function postMessage(body: string, me: string, crewId: string | null = null): Promise<ChatMessage> {
-  const { data, error } = await supabase
-    .from('messages')
-    .insert(crewId ? { body, crew_id: crewId } : { body })
-    .select(MESSAGE_COLUMNS)
-    .single<MessageRow>();
-  if (crewId) gamesMissing(error);
+export async function postMessage(body: string, me: string, groupId: string): Promise<ChatMessage> {
+  const { data, error } = await supabase.from('messages').insert({ body, crew_id: groupId }).select(MESSAGE_COLUMNS).single<MessageRow>();
   fail(error);
   return toMessage(data!, me);
 }
@@ -570,247 +378,22 @@ export async function reportMessage(id: string, reason = 'other') {
   fail((await supabase.from('message_reports').insert({ message_id: Number(id), reason })).error);
 }
 
-/** Calls `onNew` with each new message in a room. Returns a function that stops listening. */
-export function subscribeToMessages(me: string, onNew: (m: ChatMessage) => void, crewId: string | null = null): () => void {
+/** Calls `onNew` with each new message. Returns a function that stops listening. */
+export function subscribeToMessages(me: string, groupId: string, onNew: (m: ChatMessage) => void): () => void {
   const channel = supabase
-    .channel(crewId ? `crew:${crewId}` : 'community')
-    .on(
-      'postgres_changes',
-      crewId
-        ? { event: 'INSERT', schema: 'public', table: 'messages', filter: `crew_id=eq.${crewId}` }
-        : { event: 'INSERT', schema: 'public', table: 'messages' },
-      async (payload) => {
-        const row = payload.new as { id: number; crew_id?: string | null };
-        if (!crewId && row.crew_id) return;
-        const m = await loadMessage(row.id, me, crewId);
-        if (m) onNew(m);
-      }
-    )
+    .channel(`crew:${groupId}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `crew_id=eq.${groupId}` }, async (payload) => {
+      const id = (payload.new as { id: number }).id;
+      const { data } = await supabase.from('messages').select(MESSAGE_COLUMNS).eq('id', id).maybeSingle<MessageRow>();
+      if (data) onNew(toMessage(data, me));
+    })
     .subscribe();
   return () => {
     supabase.removeChannel(channel);
   };
 }
 
-// ─────────────────────── Friends, badges, progress photos ───────────────────────
-
-/** Friendly message when the social SQL file hasn't been run yet. */
-function socialMissing(error: { message: string } | null) {
-  if (error && /friend|badges_of|progress_photos|schema cache/i.test(error.message)) {
-    throw new ApiError('Friends, badges and progress photos aren’t switched on yet. Run the social SQL file in Supabase (see the README).');
-  }
-}
-
-export type FriendStatus = 'me' | 'friend' | 'incoming' | 'outgoing' | 'none';
-export type Friend = {
-  userId: string;
-  username: string;
-  name: string;
-  avatarUri?: string;
-  totalXp: number;
-  /** Only for friends and you. */
-  weekXp?: number;
-  streak?: number;
-  freezeReady?: boolean;
-  status: Exclude<FriendStatus, 'none'>;
-};
-
-export async function friendsOverview(): Promise<Friend[]> {
-  const { data, error } = await supabase.rpc('friends_overview');
-  socialMissing(error);
-  fail(error);
-  return (
-    (data ?? []) as {
-      user_id: string;
-      username: string;
-      display_name: string;
-      avatar_url: string | null;
-      total_xp: number;
-      week_xp: number | null;
-      streak: number | null;
-      freeze_ready: boolean | null;
-      status: Friend['status'];
-    }[]
-  ).map((r) => ({
-    userId: r.user_id,
-    username: r.username,
-    name: r.display_name,
-    avatarUri: r.avatar_url ?? undefined,
-    totalXp: r.total_xp,
-    weekXp: r.week_xp ?? undefined,
-    streak: r.streak ?? undefined,
-    freezeReady: r.freeze_ready ?? undefined,
-    status: r.status,
-  }));
-}
-
-export type FriendRequestResult = 'sent' | 'accepted' | 'already' | 'pending' | 'not-found' | 'self' | 'limit';
-
-export async function friendRequest(username: string): Promise<FriendRequestResult> {
-  const { data, error } = await supabase.rpc('friend_request', { p_username: username });
-  socialMissing(error);
-  fail(error);
-  return data as FriendRequestResult;
-}
-
-export async function friendRespond(userId: string, accept: boolean) {
-  const { error } = await supabase.rpc('friend_respond', { p_user: userId, p_accept: accept });
-  socialMissing(error);
-  fail(error);
-}
-
-export async function friendRemove(userId: string) {
-  const { error } = await supabase.rpc('friend_remove', { p_user: userId });
-  socialMissing(error);
-  fail(error);
-}
-
-/** Never throws: 'none' if it can't be checked. */
-export async function friendStatus(userId: string): Promise<FriendStatus> {
-  const { data, error } = await supabase.rpc('friend_status', { p_user: userId });
-  return error ? 'none' : (data as FriendStatus);
-}
-
-/** Badge keys someone has earned (see lib/badges.ts). Empty if badges aren't set up yet. */
-export async function badgesOf(userId: string): Promise<string[]> {
-  const { data, error } = await supabase.rpc('badges_of', { p_user: userId });
-  return error ? [] : ((data as string[] | null) ?? []);
-}
-
-export type ProgressKind = 'face' | 'physique' | 'other';
-export type ProgressPhoto = { id: string; day: string; kind: ProgressKind; path: string; uri: string };
-
-export async function loadProgressPhotos(): Promise<ProgressPhoto[]> {
-  const { data, error } = await supabase.from('progress_photos').select('id, day, kind, path').order('day').order('created_at');
-  socialMissing(error);
-  fail(error);
-  const rows = (data ?? []) as { id: string; day: string; kind: ProgressKind; path: string }[];
-  if (!rows.length) return [];
-  const { data: signed } = await supabase.storage.from('proofs').createSignedUrls(
-    rows.map((r) => r.path),
-    60 * 60
-  );
-  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
-  return rows.filter((r) => urls.get(r.path)).map((r) => ({ ...r, uri: urls.get(r.path)! }));
-}
-
-export async function addProgressPhoto(userId: string, uri: string, kind: ProgressKind) {
-  const path = await upload('proofs', userId, uri, 'progress');
-  const { error } = await supabase.from('progress_photos').insert({ day: dayKey(), kind, path });
-  if (error) {
-    await supabase.storage.from('proofs').remove([path]);
-    if (/row-level security/i.test(error.message)) {
-      throw new ApiError(
-        kind === 'physique' ? 'Couldn’t save it. Body photos are 18+ only, and you can add 3 photos a day.' : 'That’s 3 progress photos today already. Come back tomorrow.'
-      );
-    }
-    socialMissing(error);
-    fail(error);
-  }
-}
-
-/** Deletes the photo file and its entry for good. */
-export async function deleteProgressPhoto(p: ProgressPhoto) {
-  await supabase.storage.from('proofs').remove([p.path]);
-  const { error } = await supabase.from('progress_photos').delete().eq('id', p.id);
-  fail(error);
-}
-
-// ───────────────────────── Editing your routine ─────────────────────────
-
-function liftsMissing(error: { message: string } | null) {
-  if (error && /lift_records|schema cache|permission denied for table check_ins/i.test(error.message)) {
-    throw new ApiError('Routine editing isn’t switched on yet. Run the lifts SQL file in Supabase (see the README).');
-  }
-}
-
-/** Saves an edited plan over your latest check-in's plan (no new check-in). */
-export async function savePlan(plan: Plan) {
-  const { data, error } = await supabase.from('check_ins').select('id').order('created_at', { ascending: false }).limit(1);
-  fail(error);
-  const id = data?.[0]?.id;
-  if (!id) throw new ApiError('Finish your check-in first.');
-  const res = await supabase.from('check_ins').update({ plan }).eq('id', id);
-  liftsMissing(res.error);
-  fail(res.error);
-}
-
-// ──────────────── Friends today, nudges, reactions, blocking, moderators ────────────────
-
-/** Friendly message when the friends & safety SQL file hasn't been run yet. */
-function safetyMissing(error: { message: string } | null) {
-  if (error && /friends_today|nudge|message_reactions|block|my_blocks|mod_|is_moderator|schema cache|does not exist/i.test(error.message)) {
-    throw new ApiError('This isn’t switched on yet. Run the friends & safety SQL file in Supabase (see the README).');
-  }
-}
-
-export type FriendToday = {
-  userId: string;
-  username: string;
-  name: string;
-  avatarUri?: string;
-  habitsDone: number;
-  workedOut: boolean;
-  streak: number;
-  /** Days in a row you were both active. */
-  together: number;
-  nudged: boolean;
-};
-
-/** Your friends today. Empty (never throws) if the SQL isn't run or friends are locked. */
-export async function friendsToday(day = dayKey()): Promise<FriendToday[]> {
-  const { data, error } = await supabase.rpc('friends_today', { p_day: day });
-  if (error) return [];
-  return (
-    (data ?? []) as {
-      user_id: string;
-      username: string;
-      display_name: string;
-      avatar_url: string | null;
-      habits_done: number;
-      worked_out: boolean;
-      streak: number;
-      together: number;
-      nudged: boolean;
-    }[]
-  ).map((r) => ({
-    userId: r.user_id,
-    username: r.username,
-    name: r.display_name,
-    avatarUri: r.avatar_url ?? undefined,
-    habitsDone: r.habits_done,
-    workedOut: r.worked_out,
-    streak: r.streak,
-    together: r.together,
-    nudged: r.nudged,
-  }));
-}
-
-export async function nudgeFriend(userId: string, day = dayKey()): Promise<'sent' | 'already' | 'not-friend'> {
-  const { data, error } = await supabase.rpc('nudge_friend', { p_user: userId, p_day: day });
-  safetyMissing(error);
-  fail(error);
-  return data as 'sent' | 'already' | 'not-friend';
-}
-
-export type Nudge = { id: string; fromUser: string; username: string; avatarUri?: string; ts: string };
-
-/** Nudges you haven't seen. Empty (never throws) if the SQL isn't run. */
-export async function myNudges(): Promise<Nudge[]> {
-  const { data, error } = await supabase.rpc('my_nudges');
-  if (error) return [];
-  return ((data ?? []) as { id: number; from_user: string; username: string; avatar_url: string | null; created_at: string }[]).map((r) => ({
-    id: String(r.id),
-    fromUser: r.from_user,
-    username: r.username,
-    avatarUri: r.avatar_url ?? undefined,
-    ts: r.created_at,
-  }));
-}
-
-export async function nudgesSeen() {
-  await supabase.rpc('nudges_seen');
-}
+// ─────────────────────── Reactions, blocking, moderators ───────────────────────
 
 export const REACTIONS = ['🔥', '💪', '😂', '👻'] as const;
 export type Reaction = (typeof REACTIONS)[number];
@@ -841,19 +424,16 @@ export async function setReaction(messageId: string, emoji: Reaction, on: boolea
     ? await supabase.from('message_reactions').insert({ message_id: Number(messageId), emoji })
     : await supabase.from('message_reactions').delete().eq('message_id', Number(messageId)).eq('emoji', emoji);
   if (error && /duplicate key/i.test(error.message)) return;
-  safetyMissing(error);
   fail(error);
 }
 
 export async function blockUser(userId: string) {
   const { error } = await supabase.rpc('block_user', { p_user: userId });
-  safetyMissing(error);
   fail(error);
 }
 
 export async function unblockUser(userId: string) {
   const { error } = await supabase.rpc('unblock_user', { p_user: userId });
-  safetyMissing(error);
   fail(error);
 }
 
@@ -861,7 +441,6 @@ export type BlockedPerson = { userId: string; username: string; avatarUri?: stri
 
 export async function myBlocks(): Promise<BlockedPerson[]> {
   const { data, error } = await supabase.rpc('my_blocks');
-  safetyMissing(error);
   fail(error);
   return ((data ?? []) as { user_id: string; username: string; avatar_url: string | null }[]).map((r) => ({
     userId: r.user_id,
@@ -891,7 +470,6 @@ export type ReportedMessage = {
 
 export async function modQueue(): Promise<ReportedMessage[]> {
   const { data, error } = await supabase.rpc('mod_queue');
-  safetyMissing(error);
   fail(error);
   return (
     (data ?? []) as {
@@ -929,7 +507,6 @@ export type BannedPerson = { userId: string; username: string; bannedAt: string 
 
 export async function modBans(): Promise<BannedPerson[]> {
   const { data, error } = await supabase.rpc('mod_bans');
-  safetyMissing(error);
   fail(error);
   return ((data ?? []) as { user_id: string; username: string; banned_at: string }[]).map((r) => ({
     userId: r.user_id,
@@ -943,363 +520,7 @@ export async function modUnban(userId: string) {
   fail(error);
 }
 
-export type InviteResult = 'joined' | 'friends' | 'already' | 'not-found' | 'self' | 'blocked' | 'limit' | 'locked';
-
-/** Accept a friend's invite: you become friends (and maybe both get XP). */
-export async function acceptInvite(username: string): Promise<InviteResult> {
-  const { data, error } = await supabase.rpc('accept_invite', { p_username: username });
-  if (error && /accept_invite|schema cache|does not exist/i.test(error.message)) {
-    throw new ApiError('Invites aren’t switched on yet. Run the invites SQL file in Supabase (see the README).');
-  }
-  fail(error);
-  return data as InviteResult;
-}
-
-/** How many people joined with your link. 0 (never throws) if the SQL isn't run. */
-export async function invitesJoined(me: string): Promise<number> {
-  const { count, error } = await supabase.from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', me);
-  return error ? 0 : (count ?? 0);
-}
-
-// ──────────────────────────── Community games ────────────────────────────
-// Crews, the wins feed, friend challenges and the weekly community challenge
-// (supabase/migrations/20261225000000_community_games.sql).
-
-/** Friendly message when the community games SQL file hasn't been run yet. */
-function gamesMissing(error: { message: string } | null) {
-  // Only "missing table / function / column" errors: the game rules' own
-  // messages ("You're already in a crew") mention crews too.
-  if (error && /schema cache|does not exist|could not find/i.test(error.message)) {
-    throw new ApiError('Crews, wins and challenges aren’t switched on yet. Run the community games SQL file in Supabase (see the README).');
-  }
-}
-
-export type CrewMember = { id: string; username: string; avatarUri?: string; totalXp: number; weekXp: number; leader: boolean };
-export type MyCrew = {
-  id: string;
-  name: string;
-  emoji: string;
-  code: string;
-  isOpen: boolean;
-  isLeader: boolean;
-  weekXp: number;
-  goal: number;
-  goalHit: boolean;
-  place: number;
-  members: CrewMember[];
-};
-export type CrewRow = { id: string; name: string; emoji: string; isOpen: boolean; members: number; weekXp: number; place: number; mine: boolean };
-
-/** Your crew, or null if you're not in one. Also pays the weekly goal bonus when it's reached. */
-export async function myCrew(): Promise<MyCrew | null> {
-  const { data, error } = await supabase.rpc('my_crew');
-  gamesMissing(error);
-  fail(error);
-  const r = ((data ?? []) as Record<string, unknown>[])[0];
-  if (!r) return null;
-  const members = ((r.members ?? []) as { id: string; username: string; avatar_url: string | null; total_xp: number; week_xp: number; leader: boolean }[])
-    .map((m) => ({
-      id: m.id,
-      username: m.username,
-      avatarUri: m.avatar_url ?? undefined,
-      totalXp: Number(m.total_xp),
-      weekXp: Number(m.week_xp),
-      leader: !!m.leader,
-    }))
-    .sort((a, b) => b.weekXp - a.weekXp);
-  return {
-    id: String(r.id),
-    name: String(r.name),
-    emoji: String(r.emoji),
-    code: String(r.code),
-    isOpen: !!r.is_open,
-    isLeader: !!r.is_leader,
-    weekXp: Number(r.week_xp),
-    goal: Number(r.goal),
-    goalHit: !!r.goal_hit,
-    place: Number(r.place),
-    members,
-  };
-}
-
-/** Crews in your age group, most XP this week first. */
-export async function crewBoard(): Promise<CrewRow[]> {
-  const { data, error } = await supabase.rpc('crew_board');
-  gamesMissing(error);
-  fail(error);
-  return ((data ?? []) as { id: string; name: string; emoji: string; is_open: boolean; members: number; week_xp: number; place: number; mine: boolean }[]).map(
-    (r) => ({ id: r.id, name: r.name, emoji: r.emoji, isOpen: r.is_open, members: Number(r.members), weekXp: Number(r.week_xp), place: Number(r.place), mine: r.mine })
-  );
-}
-
-export async function createCrew(name: string, emoji: string, open: boolean): Promise<string> {
-  const { data, error } = await supabase.rpc('create_crew', { p_name: name, p_emoji: emoji, p_open: open });
-  gamesMissing(error);
-  fail(error);
-  return String(data);
-}
-
-export async function joinCrew(by: { code: string } | { id: string }): Promise<string> {
-  const { data, error } = await supabase.rpc('join_crew', 'code' in by ? { p_code: by.code } : { p_crew: by.id });
-  gamesMissing(error);
-  fail(error);
-  return String(data);
-}
-
-export async function leaveCrew() {
-  const { error } = await supabase.rpc('leave_crew');
-  gamesMissing(error);
-  fail(error);
-}
-
-export async function kickFromCrew(userId: string) {
-  const { error } = await supabase.rpc('kick_from_crew', { p_user: userId });
-  gamesMissing(error);
-  fail(error);
-}
-
-export async function updateCrew(name: string, emoji: string, open: boolean) {
-  const { error } = await supabase.rpc('update_crew', { p_name: name, p_emoji: emoji, p_open: open });
-  gamesMissing(error);
-  fail(error);
-}
-
-export type Win = { id: string; userId: string; username: string; avatarUri?: string; totalXp: number; kind: string; key: string; ts: string; mine: boolean };
-
-/** The latest wins from everyone (people you blocked are left out by the database). */
-export async function loadWins(me: string): Promise<Win[]> {
-  const { data, error } = await supabase
-    .from('wins')
-    .select('id, kind, key, created_at, user_id, author:profiles!wins_user_id_fkey(username, avatar_url, total_xp)')
-    .order('created_at', { ascending: false })
-    .limit(60);
-  gamesMissing(error);
-  fail(error);
-  return (
-    (data ?? []) as unknown as {
-      id: number;
-      kind: string;
-      key: string;
-      created_at: string;
-      user_id: string;
-      author: { username: string; avatar_url: string | null; total_xp: number } | null;
-    }[]
-  ).map((r) => ({
-    id: String(r.id),
-    userId: r.user_id,
-    username: r.author?.username ?? 'someone',
-    avatarUri: r.author?.avatar_url ?? undefined,
-    totalXp: r.author?.total_xp ?? 0,
-    kind: r.kind,
-    key: r.key,
-    ts: r.created_at,
-    mine: r.user_id === me,
-  }));
-}
-
-/** Reactions on these wins, by win id. Empty (never throws) if the SQL isn't run. */
-export async function loadWinReactions(winIds: string[], me: string): Promise<Record<string, ReactionCount[]>> {
-  if (!winIds.length) return {};
-  const { data, error } = await supabase
-    .from('win_reactions')
-    .select('win_id, emoji, user_id')
-    .in('win_id', winIds.map(Number));
-  if (error) return {};
-  const out: Record<string, ReactionCount[]> = {};
-  for (const r of (data ?? []) as { win_id: number; emoji: Reaction; user_id: string }[]) {
-    const list = (out[String(r.win_id)] ??= []);
-    const hit = list.find((x) => x.emoji === r.emoji);
-    if (hit) {
-      hit.count += 1;
-      hit.mine ||= r.user_id === me;
-    } else list.push({ emoji: r.emoji, count: 1, mine: r.user_id === me });
-  }
-  for (const k of Object.keys(out)) out[k].sort((a, b) => REACTIONS.indexOf(a.emoji) - REACTIONS.indexOf(b.emoji));
-  return out;
-}
-
-export async function setWinReaction(winId: string, emoji: Reaction, on: boolean) {
-  const { error } = on
-    ? await supabase.from('win_reactions').insert({ win_id: Number(winId), emoji })
-    : await supabase.from('win_reactions').delete().eq('win_id', Number(winId)).eq('emoji', emoji);
-  if (error && /duplicate/i.test(error.message)) return;
-  gamesMissing(error);
-  fail(error);
-}
-
-/** Whether your wins are posted. null when the SQL isn't run yet. */
-export async function loadShareWins(me: string): Promise<boolean | null> {
-  const { data, error } = await supabase.from('private_profiles').select('share_wins').eq('id', me).maybeSingle<{ share_wins: boolean }>();
-  if (error || !data) return null;
-  return data.share_wins;
-}
-
-export async function setShareWins(on: boolean) {
-  const { error } = await supabase.rpc('set_share_wins', { p_on: on });
-  gamesMissing(error);
-  fail(error);
-}
-
-export type Challenge = {
-  id: string;
-  kind: string;
-  status: 'pending' | 'active' | 'declined' | 'cancelled' | 'finished';
-  /** You sent it. */
-  mineSent: boolean;
-  otherId: string;
-  otherUsername: string;
-  otherAvatar?: string;
-  myScore: number | null;
-  otherScore: number | null;
-  startsAt: string | null;
-  endsAt: string | null;
-  won: boolean;
-  draw: boolean;
-};
-
-/** Your friend challenges (wraps up any that just ended, paying the winner). */
-export async function myChallenges(): Promise<Challenge[]> {
-  const { data, error } = await supabase.rpc('my_challenges');
-  gamesMissing(error);
-  fail(error);
-  return (
-    (data ?? []) as {
-      id: string;
-      kind: string;
-      status: Challenge['status'];
-      mine_sent: boolean;
-      other_id: string;
-      other_username: string;
-      other_avatar: string | null;
-      my_score: number | null;
-      other_score: number | null;
-      starts_at: string | null;
-      ends_at: string | null;
-      won: boolean;
-      draw: boolean;
-    }[]
-  ).map((r) => ({
-    id: r.id,
-    kind: r.kind,
-    status: r.status,
-    mineSent: r.mine_sent,
-    otherId: r.other_id,
-    otherUsername: r.other_username,
-    otherAvatar: r.other_avatar ?? undefined,
-    myScore: r.my_score == null ? null : Number(r.my_score),
-    otherScore: r.other_score == null ? null : Number(r.other_score),
-    startsAt: r.starts_at,
-    endsAt: r.ends_at,
-    won: !!r.won,
-    draw: !!r.draw,
-  }));
-}
-
-export async function challengeFriend(userId: string, kind: string) {
-  const { error } = await supabase.rpc('challenge_friend', { p_user: userId, p_kind: kind });
-  gamesMissing(error);
-  fail(error);
-}
-
-export async function answerChallenge(id: string, accept: boolean) {
-  const { error } = await supabase.rpc('challenge_respond', { p_id: id, p_accept: accept });
-  gamesMissing(error);
-  fail(error);
-}
-
-export async function cancelChallenge(id: string) {
-  const { error } = await supabase.rpc('challenge_cancel', { p_id: id });
-  gamesMissing(error);
-  fail(error);
-}
-
-export type CommunityChallenge = { kind: string; target: number; progress: number; helpers: number; mine: number; completed: boolean; endsAt: string };
-
-/** This week's community challenge (also pays everyone who helped once it's reached). */
-export async function communityChallenge(): Promise<CommunityChallenge | null> {
-  const { data, error } = await supabase.rpc('community_challenge');
-  gamesMissing(error);
-  fail(error);
-  const r = ((data ?? []) as { kind: string; target: number; progress: number; helpers: number; mine: number; completed: boolean; ends_at: string }[])[0];
-  if (!r) return null;
-  return {
-    kind: r.kind,
-    target: Number(r.target),
-    progress: Number(r.progress),
-    helpers: Number(r.helpers),
-    mine: Number(r.mine),
-    completed: !!r.completed,
-    endsAt: r.ends_at,
-  };
-}
-
-// ─────────────────────────── The Phantom's path ───────────────────────────
-export async function myAdventure(): Promise<Adventure> {
-  const { data, error } = await supabase.rpc('my_adventure', { p_since: sinceMidnight() });
-  gamesMissing(error);
-  fail(error);
-  const r = ((data ?? []) as { state: Adventure['state']; steps: number; path: number; hp: number; damage: number; beaten: number; just_won: boolean }[])[0];
-  if (!r) throw new ApiError('Couldn’t load your path. Try again.');
-  return {
-    state: r.state,
-    steps: Number(r.steps),
-    path: Number(r.path),
-    hp: Number(r.hp),
-    damage: Number(r.damage),
-    beaten: Number(r.beaten),
-    justWon: !!r.just_won,
-  };
-}
-
-// ─────────────── Every day: missions, ghost gear, reminders, numbers ───────────────
-// supabase/migrations/20261226000000_daily.sql and the `push` Edge Function.
-
-function dailyMissing(error: { message: string } | null) {
-  if (error && /schema cache|does not exist|could not find/i.test(error.message)) {
-    throw new ApiError('This isn’t switched on yet. Run the daily SQL file in Supabase (see the README).');
-  }
-}
-
-/** True if it counted, false if today's was already done. */
-export async function completeMission(day: string, id: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc('complete_mission', { p_day: day, p_mission: id });
-  dailyMissing(error);
-  fail(error);
-  return !!data;
-}
-
-/** True if it paid XP, false if today's already did, null until the push-ups SQL is run. */
-export async function logPushups(day: string, reps: number): Promise<boolean | null> {
-  const { data, error } = await supabase.rpc('log_pushups', { p_day: day, p_reps: reps });
-  if (error && /log_pushups|schema cache/i.test(error.message)) return null;
-  fail(error);
-  return !!data;
-}
-
-export type MyGhost = { counts: GearCounts; outfit: Outfit };
-
-/** Your gear, or null until the SQL is run. */
-export async function myGhost(): Promise<MyGhost | null> {
-  const { data, error } = await supabase.rpc('my_ghost');
-  const r = error ? null : ((data ?? []) as (GearCounts & Outfit)[])[0];
-  if (!r) return null;
-  return {
-    counts: { perfect: Number(r.perfect), bosses: Number(r.bosses), crew: Number(r.crew), missions: Number(r.missions) },
-    outfit: { hat: r.hat, face: r.face, cape: r.cape, aura: r.aura, trail: r.trail },
-  };
-}
-
-export async function setGhost(slot: Slot, item: string | null) {
-  const { error } = await supabase.rpc('set_ghost', { p_slot: slot, p_item: item });
-  dailyMissing(error);
-  fail(error);
-}
-
-export async function ghostsOf(ids: string[]): Promise<Record<string, Outfit>> {
-  const { data, error } = await supabase.from('ghosts').select('user_id, hat, face, cape, aura, trail').in('user_id', ids);
-  fail(error);
-  return Object.fromEntries((data ?? []).map(({ user_id, ...outfit }) => [user_id, outfit as Outfit]));
-}
+// ─────────────────────────────── Reminders ───────────────────────────────
 
 /**
  * The reminder function's address on Supabase. The code is in
@@ -1325,7 +546,6 @@ export async function pushTest(): Promise<'sent' | 'none' | 'wait' | 'failed'> {
 
 export async function pushOn(endpoint: string, p256dh: string, auth: string, tz: string) {
   const { error } = await supabase.rpc('push_on', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_tz: tz });
-  dailyMissing(error);
   fail(error);
 }
 
@@ -1338,14 +558,12 @@ export type PushPrefs = { hour: number; daily: boolean; friends: boolean };
 
 export async function pushPrefs(): Promise<PushPrefs> {
   const { data, error } = await supabase.from('push_prefs').select('hour, daily, friends').maybeSingle();
-  dailyMissing(error);
   fail(error);
   return data ?? { hour: 18, daily: true, friends: true };
 }
 
 export async function setPushPrefs(p: PushPrefs) {
   const { error } = await supabase.rpc('push_set', { p_hour: p.hour, p_daily: p.daily, p_friends: p.friends });
-  dailyMissing(error);
   fail(error);
 }
 
@@ -1363,47 +581,6 @@ export type AppStats = {
 /** Moderators only: totals, no names. */
 export async function appStats(): Promise<AppStats> {
   const { data, error } = await supabase.rpc('app_stats');
-  dailyMissing(error);
   fail(error);
   return data as AppStats;
-}
-
-// ─────────────── The 30-day Lock In, and what your crew has been up to ───────────────
-// supabase/migrations/20261228000000_lock_in.sql
-
-const lockInMissing = (error: { message: string }) => /schema cache|does not exist|could not find/i.test(error.message);
-
-/** Your Lock In, or null if that SQL hasn't been run yet. Pass today's date on this phone. */
-export async function myLockIn(day: string): Promise<LockInInfo | null> {
-  const { data, error } = await supabase.rpc('my_lock_in', { p_day: day });
-  if (error && lockInMissing(error)) return null;
-  fail(error);
-  const r = data as { finished: number; now: { started_on: string; finished_at: string | null; habit_ids: string[]; days: string[] } | null };
-  return {
-    finished: Number(r.finished),
-    now: r.now && { startedOn: r.now.started_on, finishedAt: r.now.finished_at, habitIds: r.now.habit_ids, days: r.now.days },
-  };
-}
-
-/** Start one, or change the habits of the one that's on. */
-export async function setLockIn(habitIds: string[], day: string) {
-  const { error } = await supabase.rpc('set_lock_in', { p_habits: habitIds, p_day: day });
-  if (error && lockInMissing(error)) throw new ApiError('The Lock In isn’t switched on yet. Run the Lock In SQL file in Supabase (see the README).');
-  fail(error);
-}
-
-export async function stopLockIn() {
-  const { error } = await supabase.rpc('stop_lock_in');
-  fail(error);
-}
-
-export type CrewActivity = { workouts: number; lockDays: number; lockLast: string | null; lockFinished: boolean };
-
-/** Workouts this week and Lock In squares for everyone in your crew, by user id. Empty until that SQL is run. */
-export async function crewActivity(): Promise<Record<string, CrewActivity>> {
-  const { data, error } = await supabase.rpc('crew_activity');
-  if (error && lockInMissing(error)) return {};
-  fail(error);
-  const rows = (data ?? []) as { user_id: string; workouts: number; lock_days: number; lock_last: string | null; lock_finished: boolean }[];
-  return Object.fromEntries(rows.map((r) => [r.user_id, { workouts: r.workouts, lockDays: r.lock_days, lockLast: r.lock_last, lockFinished: r.lock_finished }]));
 }

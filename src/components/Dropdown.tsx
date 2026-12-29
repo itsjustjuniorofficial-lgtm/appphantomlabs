@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, soft, space, type } from '../lib/theme';
+import { colors, radius, space, type } from '../lib/theme';
 import type { IconName } from './ui';
 
 /** A card whose header opens and closes it. Closed, it shows a one-line summary. */
@@ -9,20 +9,15 @@ export function Dropdown({
   title,
   summary,
   icon,
-  color = colors.accent,
   open,
   onToggle,
-  flush,
   children,
 }: {
   title: string;
   summary?: string;
   icon: IconName;
-  color?: string;
   open: boolean;
   onToggle: () => void;
-  /** No padding inside (for lists with their own row padding). */
-  flush?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -35,8 +30,8 @@ export function Dropdown({
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
       >
-        <View style={[styles.icon, { backgroundColor: soft(color, 0.14) }]}>
-          <Ionicons name={icon} size={18} color={color} />
+        <View style={[styles.icon, { backgroundColor: colors.surfaceRaised }]}>
+          <Ionicons name={icon} size={18} color={colors.text} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>{title}</Text>
@@ -48,7 +43,7 @@ export function Dropdown({
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
       </Pressable>
-      {open ? <View style={[styles.body, flush && { padding: 0, paddingTop: 0 }]}>{children}</View> : null}
+      {open ? <View style={styles.body}>{children}</View> : null}
     </View>
   );
 }

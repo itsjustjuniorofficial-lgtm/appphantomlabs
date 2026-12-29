@@ -1,8 +1,7 @@
-// Crisis help: who gets it, and the coach being gone for good.
+// Crisis help: who gets it, and nothing in the app that talks back.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { helpFor } from '../../../src/lib/safety';
-import { QUESTIONS, PART_TEXT } from '../../../src/lib/checkIn';
 
 let bad = 0;
 const ok = (name: string, cond: boolean, extra: unknown = '') => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FAIL ') + name, cond ? '' : extra); };
@@ -14,10 +13,12 @@ for (const t of ['day 3 done, lets go', 'that leg day killed me', 'cutting for s
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const src = process.cwd() + '/../../src';
-const named = walk(src).filter((f) => /phantom coach|ask the coach|coachTalk|['"/]coach['"]/i.test(readFileSync(f, 'utf8')) && !/push-ups\.tsx$/.test(f));
-ok('the coach only counts push-ups', named.length === 0, named);
-const words = [...QUESTIONS.map((q) => q.prompt('Phantom', {} as never)), ...Object.values(PART_TEXT).flatMap((t) => [t.hello, t.done])];
-ok('the check-in doesn’t talk like a person', !words.some((w) => /\bI\b|I’(m|ll|ve)|\bme\b/.test(w)), words.filter((w) => /\bI\b|I’(m|ll|ve)|\bme\b/.test(w)));
+const read = (f: string) => readFileSync(f, 'utf8');
+const named = walk(src).filter((f) => /phantom coach|coachTalk|['"/]coach['"]/i.test(read(f)));
+ok('no coach left', named.length === 0, named);
+// Every place where someone types words of their own has to check them (names of groups and challenges, chat).
+const typed = ['app/start.tsx', 'app/group.tsx', 'app/challenge/new.tsx', 'components/ChatRoom.tsx'].filter((f) => !/helpFor\(/.test(read(join(src, f))));
+ok('typed words get the 988 check', typed.length === 0, typed);
 
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
 if (bad) process.exit(1);

@@ -75,5 +75,5 @@ do that.
 ## Check it
 
 - Open `https://your-domain`: the app loads.
-- Open `https://your-domain/gym` directly: it loads too (deep links work).
+- Open `https://your-domain/legal/terms` directly: it loads too (deep links work).
 - Sign up with a test email: the confirmation link lands on the new domain.

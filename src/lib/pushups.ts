@@ -1,15 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { dayKey } from './dates';
-
 /**
- * Wake-up push-ups: pick 10, 15 or 20, and the app stays locked in the morning
- * until they're done. The phone lies on the floor under your face; the front
- * camera sees your face get bigger on the way down and smaller on the way up.
- * It all happens on the phone. Without a camera, you tap the screen with your
- * nose on every rep.
+ * Counting push-ups for a challenge. The phone lies on the floor under your
+ * face; the front camera sees your face get bigger on the way down and smaller
+ * on the way up. It all happens on the phone. Without a camera, you tap the
+ * screen with your nose on every rep.
  */
-export const REP_CHOICES = [10, 15, 20] as const;
-export const PUSHUP_XP = 15;
 
 /** What the camera saw: how wide the face is (0 to 1 of the picture), or null for no face. */
 export type Look = { size: number | null; flat: boolean; t: number };
@@ -122,51 +116,11 @@ export function tapCounter() {
   };
 }
 
-/** What the coach says at each rep. Short, so it's easy to hear. */
-export function cheer(reps: number, goal: number): string {
-  const left = goal - reps;
-  if (left <= 0) return `${reps}. Done. You’re up.`;
-  if (left === 1) return 'One more!';
-  if (left === 3) return `${reps}. Three to go.`;
-  if (reps === Math.ceil(goal / 2)) return `${reps}. Halfway.`;
+/** What you hear at each rep. `left`: how many the challenge still needed when you got down. */
+export function cheer(reps: number, left: number): string {
+  if (reps === left) return `${reps}. That’s the challenge. Done.`;
+  if (left - reps === 1) return 'One more!';
+  if (left - reps === 3) return `${reps}. Three to go.`;
+  if (reps % 10 === 0) return `${reps}. Keep going.`;
   return String(reps);
-}
-
-// ── The morning lock ──
-
-export type WakeUp = { on: boolean; reps: number };
-export const WAKE_OFF: WakeUp = { on: false, reps: 10 };
-
-/** Morning is 4am to noon on the phone's clock. */
-export function isMorning(now = new Date()): boolean {
-  return now.getHours() >= 4 && now.getHours() < 12;
-}
-
-/** The app is locked: it's on, it's morning, and today's aren't done or skipped. */
-export function isLocked(w: WakeUp, doneDay: string | null, now = new Date()): boolean {
-  return w.on && isMorning(now) && doneDay !== dayKey(now);
-}
-
-const setKey = (user: string) => `phantom.wakeUp.${user}`;
-const dayOf = (user: string) => `phantom.wakeUpDay.${user}`;
-
-/** Saved on this device, per account. */
-export async function loadWakeUp(user: string): Promise<{ set: WakeUp; doneDay: string | null }> {
-  const [raw, doneDay] = await Promise.all([AsyncStorage.getItem(setKey(user)), AsyncStorage.getItem(dayOf(user))]).catch(() => [null, null]);
-  let set = WAKE_OFF;
-  try {
-    const v = JSON.parse(raw ?? 'null');
-    if (v && REP_CHOICES.includes(v.reps)) set = { on: v.on === true, reps: v.reps };
-  } catch {
-    // Unreadable: off.
-  }
-  return { set, doneDay };
-}
-
-export function saveWakeUp(user: string, w: WakeUp) {
-  return AsyncStorage.setItem(setKey(user), JSON.stringify(w)).catch(() => {});
-}
-/** Done, or skipped: either way the app is open until tomorrow. */
-export function saveWakeUpDay(user: string, day: string) {
-  return AsyncStorage.setItem(dayOf(user), day).catch(() => {});
 }

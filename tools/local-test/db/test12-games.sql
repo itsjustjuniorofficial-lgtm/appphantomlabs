@@ -25,7 +25,6 @@ select 'seeded wins are hidden (0 shown): ' || count(*) from public.wins where s
 set role authenticated;
 set request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 select 'bad name (error):'; select public.create_crew('fuck crew', '🔥', true);
-select 'bad emoji (error):'; select public.create_crew('Night Shift', '💩', true);
 select 'link in name (error):'; select public.create_crew('join site.com', '🔥', true);
 select 'alpha makes Night Shift: ' || (public.create_crew('  Night   Shift ', '🔥', true) is not null);
 select 'second crew (error):'; select public.create_crew('Another', '🔥', true);
@@ -60,14 +59,13 @@ select 'teen board shows only teen crews (Rookies): ' || string_agg(name, ',') f
 
 set request.jwt.claim.sub = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 select 'echo (blocked by alpha) joins (can''t join):'; select public.join_crew(current_setting('test.code'));
-select 'adult board shows Night Shift with 2: ' || string_agg(name || ' ' || members, ',') from public.crew_board();
+select 'groups are by code only now, so nothing on the board (0): ' || count(*) from public.crew_board();
 
 set request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 select 'codes can''t be read directly (error):'; select code from public.crews;
 select 'alpha reads crew chat (1): ' || count(*) from public.messages where crew_id is not null;
-select 'emoji not on the list (error):'; select public.update_crew('Night Owls', '🦉', false);
 select public.update_crew('Night Owls', '🐺', false);
-select 'renamed: ' || name || ' ' || emoji || ' open=' || is_open from public.crews where not teen;
+select 'renamed, always the ghost, never open: ' || name || ' ' || emoji || ' open=' || is_open from public.crews where not teen;
 reset role;
 
 -- Two people never get the bonus; with a third the goal is 900.
@@ -235,7 +233,7 @@ reset role;
 update public.private_profiles set trial_ends_at = now() - interval '1 minute' where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 set role authenticated;
 set request.jwt.claim.sub = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
-select 'free: create crew (locked:community):'; select public.create_crew('Free Crew', '🔥', true);
+select 'free: groups are for everyone: ' || (public.create_crew('Free Crew', '🔥', true) is not null);
 select 'free: community challenge (locked:community):'; select * from public.community_challenge();
 select 'free: challenges (locked:ranks):'; select * from public.my_challenges();
 select 'free: wins hidden (0): ' || count(*) from public.wins;

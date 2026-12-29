@@ -11,28 +11,36 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    title: 'Community: zero tolerance',
+    title: 'Groups and chat: zero tolerance',
     lines: [
       'There is no tolerance for objectionable content or abusive people. That means no bullying, hate, threats, sexual content, nudity, drugs, self-harm content, scams or spam.',
       'Don’t rate or insult anyone’s looks. Don’t share private details, yours or anyone else’s.',
       'Messages go through a filter. You can report any message and block anyone by tapping their message.',
-      'We aim to review reports within 24 hours. Messages that break these rules get removed, and people who break them can lose Community or their account.',
+      'We aim to review reports within 24 hours. Messages that break these rules get removed, and people who break them can lose the chat or their account.',
       'What you post is yours. You let us show it to other people in the app until you or a moderator remove it.',
+    ],
+  },
+  {
+    title: 'Challenges',
+    lines: [
+      'Don’t challenge anyone to something dangerous, illegal or unhealthy: nothing about skipping food or sleep, losing weight, drinking, drugs, holding your breath or getting hurt.',
+      'Nobody has to accept a challenge. Go at your own pace.',
+      'Run, ride and walk where it’s safe, and watch for cars.',
     ],
   },
   {
     title: 'This isn’t medical advice',
     lines: [
-      'Plans, calorie numbers and tips are general information for healthy people. Talk to a doctor before starting a new workout or diet, and before making any medical decision, especially if you’re under 18, injured or have a condition.',
+      'Challenges are for healthy people. Talk to a doctor before hard exercise, especially if you’re under 18, injured or have a condition.',
       'Stop and get help if something hurts or feels wrong.',
       'If you’re thinking about hurting yourself, call or text 988 (US) or your local emergency number right now.',
     ],
   },
   {
-    title: 'XP, ranks and gear',
+    title: 'XP and ranks',
     lines: [
-      'XP, ranks, badges and ghost gear are for fun. They have no cash value and can’t be sold or traded.',
-      'Faking check-ins, using bots or using someone else’s photos can get your XP or account removed.',
+      'XP and ranks are for fun. They have no cash value and can’t be sold or traded.',
+      'Adding things you didn’t do, or using bots, can get your XP or account removed.',
     ],
   },
   {
@@ -51,7 +59,7 @@ export default function Terms() {
   return (
     <LegalPage
       title="Terms of use"
-      updated="December 24, 2026"
+      updated="December 29, 2026"
       intro="The rules for using Phantom Labs, in plain words. By making an account, you agree to them."
       sections={SUPPORT_EMAIL ? [...SECTIONS, { title: 'Contact', lines: [`Email ${SUPPORT_EMAIL}.`] }] : SECTIONS}
     />

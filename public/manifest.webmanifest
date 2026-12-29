@@ -1,7 +1,7 @@
 {
   "name": "Phantom Labs",
   "short_name": "Phantom Labs",
-  "description": "Build habits, beat bosses and level up with your crew.",
+  "description": "Challenge your friends. Most XP wins.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -63,14 +63,14 @@ It asks you to:
 - log in with the **parent's Apple ID** (Apple sends a code to their phone);
 - let Expo create the signing certificates (say yes to everything it offers).
 
-If it asks about **push notifications**, "No" is fine for now. The daily and
-Sunday reminders are scheduled on the phone and still work.
+If it asks about **push notifications**, "No" is fine for now. The evening
+reminder is scheduled on the phone and still works.
 
 It then builds the app in the cloud (about 15 to 30 minutes) and uploads it to
 App Store Connect. Apple processes it for another 10 to 15 minutes.
 
 - **If it says the app name "Phantom Labs" is taken on the App Store:** pick
-  a slightly different store name (like "Phantom Labs: Glow Up"). The name
+  a slightly different store name (like "Phantom Labs: Challenges"). The name
   under the icon can stay "Phantom Labs".
 - **After it finishes:** the command added an Expo project ID to `app.json`.
   Commit and push that change (or ask Claude to).
@@ -108,21 +108,3 @@ The website keeps updating by itself on every push, like now.
 Once your friends have used the TestFlight build for a while, follow
 [APPSTORE.md](APPSTORE.md). It has the text to paste, the answers to Apple's
 questions and the order to do things in.
-
-## Later: locking the whole phone until the push-ups are done
-
-Today the morning lock covers Phantom Labs only. A website can't lock a phone,
-and no app may block calls or the lock screen. What an iPhone app *can* do is
-block the apps you pick (TikTok, Instagram, games) until the push-ups are done:
-
-1. The iPhone app has to exist first (steps above).
-2. The parent's developer account asks Apple for the **Family Controls
-   (Distribution)** permission:
-   https://developer.apple.com/documentation/familycontrols . Apple reviews it by
-   hand, and people report waiting weeks.
-3. Then a coding session adds the blocking (Apple's Screen Time API) and a
-   push-up counter for the phone app, which so far counts nose taps only.
-
-Not known yet: whether someone under 18 can turn it on without a parent's
-approval on their own iPhone. Test that before promising it to anyone. Don't add
-the permission to `app.json` before Apple says yes: the build would stop signing.

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MiniGhost } from './PathArt';
 import { Avatar } from './ui';
 import { checkMessage } from '../lib/moderation';
 import { rankFor } from '../lib/ranks';
@@ -13,11 +12,10 @@ import { colors, radius, space, type } from '../lib/theme';
 import type { ChatMessage } from '../lib/types';
 
 /**
- * A live chat room: the public Community chat (no crewId) or a crew's chat.
- * The server filters every message, slows down spam and hides people you
- * blocked; here you can react, report and block.
+ * Your group's live chat. The server filters every message, slows down spam and
+ * hides people you blocked; here you can react, report and block.
  */
-export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: string | null; placeholder: string; empty: string }) {
+export function ChatRoom({ groupId, placeholder, empty }: { groupId: string; placeholder: string; empty: string }) {
   const { user } = useStore();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +76,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
         .then(() => setMessages((prev) => prev.filter((x) => x.userId !== m.userId)))
         .catch((e) => setError(errorText(e)));
     };
-    const text = `You won’t see messages from ${m.author} anymore, and you won’t be friends. You can unblock them from the You tab.`;
+    const text = `You won’t see their messages anymore. They aren’t told. You can unblock them in Settings.`;
     if (Platform.OS === 'web') {
       if (globalThis.confirm?.(`Block ${m.author}? ${text}`)) doBlock();
       return;
@@ -94,16 +92,16 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
     if (!me) return;
     let alive = true;
     api
-      .loadMessages(me, crewId)
+      .loadMessages(me, groupId)
       .then((m) => alive && setMessages(m))
       .catch((e) => alive && setError(errorText(e)))
       .finally(() => alive && setLoading(false));
-    const stop = api.subscribeToMessages(me, (m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])), crewId);
+    const stop = api.subscribeToMessages(me, groupId, (m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])));
     return () => {
       alive = false;
       stop();
     };
-  }, [me, crewId]);
+  }, [me, groupId]);
 
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: false }), 50);
@@ -120,7 +118,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
     }
     setSending(true);
     try {
-      const m = await api.postMessage(text.trim(), me, crewId);
+      const m = await api.postMessage(text.trim(), me, groupId);
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setText('');
       setError(null);
@@ -160,7 +158,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
           return (
             <View style={styles.msgRow}>
               <Pressable onPress={openProfile} accessibilityLabel={`Open ${item.author}'s profile`}>
-                <Avatar uri={item.avatarUri} name={item.author} size={34} />
+                <Avatar uri={item.avatarUri} name={item.author} size={34} me={item.mine} />
               </Pressable>
               <Pressable
                 onPress={() => setOpenId(openId === item.id ? null : item.id)}
@@ -172,7 +170,6 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
                   <Text onPress={openProfile} style={[styles.author, item.mine && { color: colors.accent }]}>
                     {item.mine ? 'You' : item.author}
                   </Text>
-                  <MiniGhost userId={item.userId} xp={item.xp} size={24} />
                   <Text style={styles.rank}>{rankFor(item.xp).name}</Text>
                   <Text style={styles.time}>{timeAgo(item.ts)}</Text>
                 </View>
@@ -223,7 +220,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
       <View style={styles.composer}>
         {help ? (
           <View style={styles.help} accessibilityRole="alert">
-            <Ionicons name="heart" size={18} color={colors.gold} />
+            <Ionicons name="heart" size={18} color={colors.primary} />
             <Text style={[type.body, { flex: 1 }]}>{help}</Text>
             <Pressable onPress={() => setHelp(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close help">
               <Ionicons name="close" size={18} color={colors.textMuted} />
@@ -264,7 +261,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
   );
 }
 
-export function timeAgo(iso: string): string {
+function timeAgo(iso: string): string {
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
   if (mins < 1) return 'now';
   if (mins < 60) return `${mins}m`;
@@ -308,7 +305,7 @@ const styles = StyleSheet.create({
   actionText: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 4 },
   actionLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   composer: { paddingHorizontal: space.xl, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border, gap: space.sm },
-  help: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gold, padding: space.md },
+  help: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, padding: space.md },
   error: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: 10 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   input: {

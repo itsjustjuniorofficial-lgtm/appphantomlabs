@@ -22,7 +22,7 @@ const errs = [];
     const btn = (n, exact = true) => p.getByRole('button', { name: n, exact });
     const has = async (t) => (await p.getByText(t).filter({ visible: true }).count()) > 0;
     const wait = async (ms = 700) => { await p.clock.runFor(ms); await p.waitForTimeout(80); };
-    const open = async (path = '') => { await p.goto(SITE + '/regimen' + path); await p.waitForTimeout(500); await wait(); };
+    const open = async (path = '') => { await p.goto(SITE + '/regimen' + path); for (let i = 0; i < 60 && (await p.locator('body').innerText()).trim().length < 20; i++) await wait(100); await p.waitForTimeout(300); await wait(); };
     const press = async (n) => { await btn(n).click(); await wait(); };
     const pick = async (n, role = 'radio') => { await p.getByRole(role, { name: n, exact: true }).click(); await wait(200); };
     const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('regimen.preview.v1')));

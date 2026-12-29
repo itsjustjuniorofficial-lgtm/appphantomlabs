@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ageBlock, BirthdayInput, cleanUsername, Field, parseBirthdate } from '../components/forms';
-import { Ghost } from '../components/PathArt';
+import { Ghost } from '../components/Ghost';
 import { Button, Segmented } from '../components/ui';
 import { NOT_CONFIRMED, resendConfirmation, sendPasswordReset } from '../lib/api';
 import { storeAge } from '../lib/ageCheck';
 import { ageOn } from '../lib/dates';
-import { pendingInvite, siteBase } from '../lib/invite';
+import { savedCode, siteBase } from '../lib/group';
 import { errorText, useStore } from '../lib/store';
 import { colors, space, type } from '../lib/theme';
 import { MIN_AGE } from '../lib/types';
@@ -29,14 +29,14 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [invitedBy, setInvitedBy] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
 
   useEffect(() => {
     ageBlock
       .get()
       .then(setBlocked)
       .catch(() => {});
-    pendingInvite().then(setInvitedBy);
+    savedCode().then(setCode);
   }, []);
 
   const handle = cleanUsername(username);
@@ -102,11 +102,11 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <Ghost size={104} color={colors.accent} />
-            <Text style={[type.display, { fontSize: 34 }]}>Phantom Labs</Text>
-            <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>Build better habits. Earn XP. Climb the ranks.</Text>
-            {invitedBy ? (
-              <Text style={[type.body, { color: colors.accent, textAlign: 'center' }]}>👻 @{invitedBy} invited you. Sign up to join them.</Text>
+            <Ghost size={84} />
+            <Text style={[type.display, { fontSize: 34, marginTop: space.sm }]}>Phantom Labs</Text>
+            <Text style={[type.small, { fontSize: 15, textAlign: 'center' }]}>Challenge your friends. Most XP wins.</Text>
+            {code ? (
+              <Text style={[type.body, { color: colors.accent, textAlign: 'center' }]}>Your code is {code}. Sign up to use it.</Text>
             ) : null}
           </View>
 
@@ -138,7 +138,7 @@ export default function SignIn() {
                   onChangeText={setUsername}
                   placeholder="og.phantom"
                   autoCapitalize="none"
-                  hint="This is what the community sees. Don't use your full name."
+                  hint="This is what your friends see. Don't use your full name."
                 />
               </>
             ) : null}

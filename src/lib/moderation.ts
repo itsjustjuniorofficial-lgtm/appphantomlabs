@@ -50,7 +50,7 @@ function common(text: string, maxLen: number): ModerationResult {
   if (EMAIL.test(trimmed) || PHONE.test(trimmed)) {
     return { ok: false, reason: "For everyone's safety, don't share phone numbers or emails." };
   }
-  if (hasBlockedWord(trimmed)) return { ok: false, reason: 'That breaks the community guidelines. Keep it respectful.' };
+  if (hasBlockedWord(trimmed)) return { ok: false, reason: 'That breaks the chat rules. Keep it respectful.' };
   if (/(.)\1{9,}/.test(trimmed)) return { ok: false, reason: 'Please avoid spam.' };
   return { ok: true };
 }

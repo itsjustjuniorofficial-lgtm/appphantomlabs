@@ -1,6 +1,5 @@
-// Wake-up push-ups: counting real reps, and when the app is locked.
-import { cheer, isLocked, pushupCounter, PUSHUP_XP, tapCounter, type Look } from '../../../src/lib/pushups';
-import { readFileSync } from 'fs';
+// Counting push-ups for a challenge: only real reps.
+import { cheer, pushupCounter, tapCounter, type Look } from '../../../src/lib/pushups';
 
 let bad = 0;
 const ok = (name: string, cond: boolean, extra: unknown = '') => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FAIL ') + name, cond ? '' : extra); };
@@ -47,15 +46,7 @@ let last = tap(0);
 for (const t of [100, 200, 300, 1000, 1100, 2000]) last = tap(t);
 ok('fast finger taps don’t count', last.reps === 3, last);
 
-ok('coach lines', [cheer(5, 10), cheer(7, 10), cheer(9, 10), cheer(4, 10)].join('|') === '5. Halfway.|7. Three to go.|One more!|4' && /You’re up/.test(cheer(10, 10)));
-
-const at = (h: number) => new Date(2026, 11, 24, h, 5);
-const on = { on: true, reps: 10 };
-ok('locked in the morning only', isLocked(on, null, at(7)) && !isLocked(on, null, at(3)) && !isLocked(on, null, at(12)) && !isLocked({ on: false, reps: 10 }, null, at(7)));
-ok('open once done, locked again the next day', !isLocked(on, '2026-12-24', at(7)) && isLocked(on, '2026-12-23', at(7)));
-
-const sql = readFileSync(process.cwd().replace(/\/tools\/local-test.*$/, '') + '/supabase/migrations/20261227000000_workouts_pushups.sql', 'utf8');
-ok('XP matches the SQL', sql.includes(`award_xp(me, ${PUSHUP_XP}, p_reps`));
+ok('what you hear', [cheer(5, 36), cheer(10, 36), cheer(33, 36), cheer(35, 36), cheer(36, 36), cheer(37, 36)].join('|') === '5|10. Keep going.|33. Three to go.|One more!|36. That’s the challenge. Done.|37');
 
 console.log(bad ? `${bad} failed` : 'ALL PASSED');
 if (bad) process.exit(1);

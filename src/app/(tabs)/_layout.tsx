@@ -6,10 +6,9 @@ import type { IconName } from '../../components/ui';
 import { colors } from '../../lib/theme';
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'index', title: 'Track', icon: 'checkmark-circle-outline', iconActive: 'checkmark-circle' },
-  { name: 'plan', title: 'My Plan', icon: 'layers-outline', iconActive: 'layers' },
-  { name: 'ranks', title: 'Ranks', icon: 'trophy-outline', iconActive: 'trophy' },
-  { name: 'community', title: 'Community', icon: 'people-outline', iconActive: 'people' },
+  { name: 'index', title: 'Group', icon: 'people-outline', iconActive: 'people' },
+  { name: 'challenges', title: 'Challenges', icon: 'flash-outline', iconActive: 'flash' },
+  { name: 'chat', title: 'Chat', icon: 'chatbubble-outline', iconActive: 'chatbubble' },
   { name: 'profile', title: 'You', icon: 'person-circle-outline', iconActive: 'person-circle' },
 ];
 

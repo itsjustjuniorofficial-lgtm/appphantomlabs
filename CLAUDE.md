@@ -9,12 +9,12 @@ session** so the next one can pick up where you left off.
 
 ## What this is
 
-Phantom Labs is a self-improvement and glow-up app for teens and young
-adults (13+). A short check-in builds a personal plan (diet, looks, sleep, and
-suggested workouts); people make their own workout week. You earn XP for habits, goals, workouts and weekly quests; climb
-10 ranks; compete on leaderboards; and chat with the community. There's
-**no AI and no coach to chat with**; the Phantom Coach only counts push-ups. See `README.md` for the full feature list and
-the owner's Supabase setup steps.
+Phantom Labs is an app for teens and young adults (13+) where friends challenge each other. You join a
+group with a friend's code (up to 8 people), send challenges like 100 pull-ups or run 5 miles, add what you
+did, and friends vote if it's legit. Most XP this week is on top, and there are 10 ranks to climb. Tabs:
+Group, Challenges, Chat, You. There's **no AI and nothing that chats back**. It was a habit, workout and looks
+app until 2026-12-29 (`docs/HISTORY.md`; last commit with all of it: `9cb3f5b`). See `README.md` for the full
+feature list and the owner's Supabase setup steps.
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (`src/app`), TypeScript.
   Backend: Supabase (Postgres + RLS, Storage, one Edge Function: `push`).
@@ -54,51 +54,38 @@ the owner's Supabase setup steps.
 **Content safety (13+ audience)**
 - No harmful looks trends: no mewing-as-surgery claims, bone smashing,
   extreme dieting, steroids, SARMs or peptides, and no rating faces. Say "glow up" or
-  "lock in", never the "-maxxing" word (owner, 2026-12-27). `README.md` and `src/lib/looks.ts` keep
-  a "skip these" list.
-- Crisis and self-harm messages in Community get the 988 Suicide & Crisis
+  "lock in", never the "-maxxing" word (owner, 2026-12-27).
+- Crisis and self-harm messages get the 988 Suicide & Crisis
   Lifeline (`helpFor` in `src/lib/safety.ts`; only the person who typed it sees it).
-  Any new place to type free text to the app needs it too.
-- Body/physique photos are 18+ only, and the database enforces it.
-- Under-18s never get a looks score or number.
+  Any new place to type free text to the app needs it too (`unit/safety.test.ts` lists them).
+- No challenge may be about skipping food or sleep, losing weight, drinking or getting hurt: `isUnsafe` in
+  `src/lib/challenges.ts` and `challenge_unsafe()` in SQL refuse them.
+- No looks scores, and no photos shared between people except profile pictures.
+- Under-18s and adults are never in the same group (the owner may decide otherwise, see STATUS).
 - The minimum age is 13, enforced in `create_profile`.
 
 ## How the code fits together
 
-- `src/lib/store.tsx`: the one app-wide store (`useStore()`). It loads
-  everything with `api.loadMyData` and exposes the actions.
-- `src/lib/api.ts`: every Supabase call. Each feature has a `xxxMissing(error)`
-  helper that turns "table doesn't exist" into "run the X SQL file (see the
-  README)", so the app keeps working before the owner runs new SQL.
-- **No AI in the app** (owner's call, 2026-12-24: "remove all of it"). No AI company
-  gets anything; `unit/store.test.ts` checks the code for it.
-- `src/lib/plan/`: rule-based plan builder; `workout.ts` holds the exercise
-  `LIBRARY` and the muscle-group lists. `custom.ts` is for the
-  workouts people make (`/workout`). **`plan.workout` is the person's own week:
-  nothing may overwrite it** (`rebuildPlan` keeps it); the built week is only a
-  suggestion, worked out when the Gym page opens (`suggestedWeek`).
-- `src/lib/pushups.ts` (counting and the morning lock's hours), `RepCamera.web.tsx`
-  (camera + face finder), `WakeLock.tsx`: wake-up push-ups. **Keep
-  `@mediapipe/tasks-vision` at 0.10.21**: from 1.0 on it reports usage to Google,
+- `src/lib/store.tsx`: the one app-wide store (`useStore()`): you, your XP and your group (`group` is null until
+  you're in one, and `_layout.tsx` only opens the tabs then). `useLiveGroup()` refreshes it every 15 s on open screens.
+- `src/lib/api.ts`: every Supabase call. `missing()` turns "table doesn't exist" into "aren't switched on yet, run the newest
+  SQL file", so the app says what's wrong before the owner runs new SQL.
+- `src/lib/challenges.ts`: the 16 ready-made challenges, amounts, what's refused, and the words on cards. `PRESETS`, `OWN_XP` and the refused
+  list **must match** the newest SQL (`unit/challenges.test.ts` checks).
+- `src/lib/group.ts`: codes, the message people send friends, links (`/join/<code>`), and the shapes `my_group()` returns.
+- SQL: groups are the `crews` tables, challenges are `group_challenges` + `group_logs` + `group_votes`.
+  `settle_challenge()` is the only thing that gives challenge XP, worked out again from the logs each time.
+- `src/lib/pushups.ts`, `RepCamera.web.tsx` (camera + face finder), `/challenge/count`: counting push-ups for a challenge. The owner says it
+  "work amazing": leave `DOWN`/`UP` alone. **Keep `@mediapipe/tasks-vision` at 0.10.21**: from 1.0 on it reports usage to Google,
   and the app promises nothing is sent (`tools/pwa.mjs` stops the build if it does).
-- `src/lib/checkIn.ts` + `CheckInForm.tsx`: the check-in, one plain question at a
-  time (6 questions, plus gym, diet and sleep parts asked on their own pages).
-- `src/lib/access.ts`: plans and features. `FEATURE_PLAN` **must match**
-  `feature_level()` (latest in `supabase/migrations/20261222000000_connector.sql`).
+- `src/components/ui.tsx` and `src/lib/theme.ts`: all black, white for the thing to press, no other colors except ranks and errors.
 - `supabase/functions/push/index.ts`: phone reminders for the website. Who gets
   one and when is decided in SQL (`push_claim()`); the function only words and
   sends them. `src/lib/push.ts` and `public/sw.js` are the browser side.
-- App Store rules the code already follows, keep them: no prices or plan names on
-  phones (`SHOWS_PLANS` in `src/lib/access.ts`), no "coming soon" screens, delete account,
+- App Store rules the code already follows, keep them: no prices, no "coming soon" screens, delete account,
   report and block. `.github/workflows/iphone-check.yml` builds the real iPhone
   app and starts it in a simulator when the native setup changes.
-- `src/lib/gear.ts` must match `gear_items` in the daily SQL file, and `BOSSES`
-  in `push/index.ts` must match `src/lib/path.ts` (a unit test checks both).
-- Screens behind a plan use the pattern
-  `can(f) ? <XUnlocked/> : <LockedScreen feature=… />` (see `src/components/Locked.tsx`).
-- `src/regimen/` and `src/app/regimen/`: the redesign, a preview at `/regimen` that nothing links to and that
-  keeps everything on the phone. Built in phases, each waiting for the owner's go-ahead: read `docs/REGIMEN.md` first.
-- Badges are computed by `badges_of()` in SQL and listed in `src/lib/badges.ts`.
+- `src/regimen/` and `src/app/regimen/`: a redesign the owner didn't like. A preview at `/regimen` that nothing links to. Don't build on it.
 
 **Database rules**
 - Migrations live in `supabase/migrations/`, one numbered file per feature
@@ -110,8 +97,7 @@ the owner's Supabase setup steps.
   can't insert XP.
 - Every table has RLS. Grants are explicit; newer Supabase projects grant
   nothing by default.
-- Plan locks are enforced in the database (RLS / triggers raising
-  `locked:<feature>`), not just hidden in the UI.
+- `plans.sql` is from the old app and must not be run on the live project.
 
 **Lint rules** (`react-hooks`) that keep coming up:
 - No `setState` inside `useEffect` (compare during render instead).

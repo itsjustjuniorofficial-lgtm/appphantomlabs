@@ -74,7 +74,7 @@ export default function FinishProfile() {
               onChangeText={setUsername}
               placeholder="og.phantom"
               autoCapitalize="none"
-              hint="This is what the community sees. Don't use your full name."
+              hint="This is what your friends see. Don't use your full name."
             />
             <BirthdayInput {...birth} onChange={(part, value) => setBirth((b) => ({ ...b, [part]: value }))} />
             {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}

@@ -5,9 +5,6 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-const WEEKLY_ID = 'weekly-review';
-export const WEEKLY_ROUTE = '/weekly-review';
-
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -20,63 +17,21 @@ if (Platform.OS !== 'web') {
 }
 
 /**
- * Every Sunday at 6pm: "How did this week go?" Tapping it opens the weekly
- * review. These are local notifications scheduled on the phone, so they work
- * without a server.
+ * One reminder a day in the phone app, scheduled on the phone itself, so it works
+ * without a server. The website uses web push instead (lib/push.ts).
  */
-export async function scheduleWeeklyReview(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  try {
-    const perm = await Notifications.requestPermissionsAsync();
-    if (!perm.granted) return false;
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('weekly', {
-        name: 'Weekly check-in',
-        importance: AndroidImportance.DEFAULT,
-      });
-    }
-    await Notifications.cancelScheduledNotificationAsync(WEEKLY_ID).catch(() => {});
-    await Notifications.scheduleNotificationAsync({
-      identifier: WEEKLY_ID,
-      content: {
-        title: 'How did this week go?',
-        body: 'Take 1 minute to look back, adjust your plan and earn +50 XP.',
-        data: { url: WEEKLY_ROUTE },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-        weekday: 1, // Sunday
-        hour: 18,
-        minute: 0,
-        channelId: 'weekly',
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function cancelWeeklyReview() {
-  if (Platform.OS === 'web') return;
-  await Notifications.cancelScheduledNotificationAsync(WEEKLY_ID).catch(() => {});
-}
-
-// ─────────────────────────── Daily nudge ───────────────────────────
-
 const NUDGE_KEY = 'phantom.dailyNudgeHour';
 const NUDGE_ID = (weekday: number) => `daily-nudge-${weekday}`;
-export const NUDGE_HOURS = [8, 12, 17, 19, 21];
 
-/** One line per weekday (1 = Sunday), so the reminder doesn't feel like a robot. */
+/** One line per weekday (1 = Sunday), so the reminder doesn't feel like a robot. Never guilt. */
 const NUDGES: Record<number, { title: string; body: string }> = {
-  1: { title: 'Sunday reset 🔁', body: 'Knock out your habits, then plan the week. Future you says thanks.' },
-  2: { title: 'New week, new quest 🏁', body: 'This week’s quest is live. 5× XP if you finish it.' },
-  3: { title: 'Keep the fire going 🔥', body: 'Two minutes on your habits keeps your streak alive.' },
-  4: { title: 'Halfway to Thursday 💪', body: 'Check off one habit right now. Momentum beats motivation.' },
-  5: { title: 'The leaderboard moved 👀', body: 'Your habits are waiting. Every one is XP.' },
-  6: { title: 'Friday flex 😤', body: 'Finish your habits before the weekend hits.' },
-  7: { title: 'Weekend mode ≠ off mode', body: 'One habit today keeps the streak. Go.' },
+  1: { title: 'Last day of the week', body: 'The board starts over tomorrow. Get your last XP in.' },
+  2: { title: 'New week, everyone’s at zero', body: 'Send your group a challenge before they send you one.' },
+  3: { title: 'See who moved', body: 'Check your challenges and add what you did today.' },
+  4: { title: 'Halfway through the week', body: 'Your group’s board is waiting.' },
+  5: { title: 'Got ten minutes?', body: 'Enough to add something to a challenge.' },
+  6: { title: 'It’s Friday', body: 'Good day to finish what you started.' },
+  7: { title: 'Free day', body: 'Run it, ride it or plank it. Then add it.' },
 };
 
 /** The hour of the daily reminder, or null if it's off. */
@@ -124,7 +79,7 @@ export function useNotificationRouting(enabled: boolean) {
     const open = (response: Notifications.NotificationResponse | null) => {
       const url = response?.notification.request.content.data?.url;
       if (typeof url !== 'string') return;
-      router.push(url as typeof WEEKLY_ROUTE);
+      router.push(url as '/');
       // Handled: clear it so the screen doesn't reopen every time the app starts.
       Notifications.clearLastNotificationResponseAsync().catch(() => {});
     };

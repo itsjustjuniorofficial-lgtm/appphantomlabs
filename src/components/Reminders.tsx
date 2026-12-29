@@ -11,13 +11,13 @@ import { colors, radius, space, type } from '../lib/theme';
 let ready: Promise<boolean> | null = null;
 const switchedOn = () => (ready ??= pushKey().then((k) => !!k, () => false));
 
-/** Website only: one small card on Track that offers reminders, until it's used or closed. */
+/** Website only: one small card on the Group tab that offers reminders, until it's used or closed. */
 export function RemindersCard() {
-  const { user, habits } = useStore();
+  const { user, group } = useStore();
   const me = user?.id;
   const [show, setShow] = useState(false);
-  // Not on day one: wait until someone has checked a few things off.
-  const settled = habits.reduce((n, h) => n + h.completions.length, 0) >= 3;
+  // Not before there's something to be reminded of.
+  const settled = !!group && group.members.length > 1 && group.live.length > 0;
 
   useEffect(() => {
     if (me) refreshPush(me).catch(() => {});
@@ -41,11 +41,11 @@ export function RemindersCard() {
   if (!show || !me) return null;
   return (
     <View style={styles.card}>
-      <Pressable onPress={() => router.push('/reminders')} style={styles.main} accessibilityRole="button" accessibilityLabel="Turn on reminders">
+      <Pressable onPress={() => router.push('/settings/reminders')} style={styles.main} accessibilityRole="button" accessibilityLabel="Turn on reminders">
         <Ionicons name="notifications" size={20} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <Text style={[type.body, { fontWeight: '700' }]}>Want a reminder?</Text>
-          <Text style={type.small}>One a day when you have habits left, and when a friend nudges you.</Text>
+          <Text style={type.small}>When a friend challenges you, or a challenge is about to end.</Text>
         </View>
       </Pressable>
       <Pressable
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
   },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

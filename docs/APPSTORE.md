@@ -67,54 +67,53 @@ https://developer.apple.com/support/age-assurance/
 
 In App Store Connect → your app.
 
-**Name** (30 max): `Phantom Labs` (if taken: `Phantom Labs: Habits & XP`)
+**Name** (30 max): `Phantom Labs` (if taken: `Phantom Labs: Challenges`)
 
-**Subtitle** (30 max): `Habits, gym crews, boss fights`
+**Subtitle** (30 max): `Challenge your friends`
 
 **Category**: Health & Fitness. Second: Lifestyle.
 
 **Promotional text** (170 max):
 
-> New: the 30-day Lock In. Pick a few habits, fill 30 squares, alone or with your crew. Miss a day? You never start over.
+> Start a group, send your friends the code, and find out who can actually do 100 pull-ups this week.
 
 **Keywords** (100 max):
 
 ```
-habit tracker,self improvement,glow up,lock in,workout,routine,streak,goals,skincare,gym log,sleep
+friends,challenge,fitness,push up,pull up,running,workout,compete,group,dare,habit,lock in,steps
 ```
 
 **Description**:
 
 ```
-Phantom Labs turns getting better into a game.
+You and your friends, one group, and a list of things to prove.
 
-Every habit you check off moves your ghost down the path. At the end there's a boss: The Snoozer, Doomscroll, The Excuse Ogre. Have a strong day and you beat it.
+Start a group and send your friends the code. Then challenge them: 100 pull-ups, run 5 miles, 50,000 steps, no phone in bed for 5 nights. Whoever has the most XP this week is on top.
 
-LOCK IN FOR 30 DAYS
-Pick a few habits. Every day you finish them fills a square. Miss a day and your squares stay: you never start over.
+HOW IT WORKS
+• Send a challenge to everyone or just one friend
+• Pick 1 day, 3 days or a week
+• Add what you did and earn XP as you go
+• The first one done gets extra
 
-TRAIN WITH A CREW
-• Make your own workouts or start from a suggested week
-• Crews of up to 8 see each other's workouts and take down a giant boss every week
-• Rank up every muscle
+NO FAKING IT
+Your friends vote on what you add: Legit or No way. Two people don't buy it? It doesn't count.
 
-A PLAN BUILT AROUND YOU
-Answer a few questions and get workout ideas, food ideas, a sleep plan and a skin and hair routine that fit your goals, your equipment and your schedule.
+MAKE YOUR OWN
+Free throws, guitar practice, pages read. If you can count it, it can be a challenge.
 
-A REASON TO COME BACK
-• One small mission a day, like 10 push-ups or a meal with no phone
-• 10 ranks to climb and 30 badges
-• 18 pieces of gear for your ghost, earned and never sold
-• A weekly streak freeze, because everyone has an off day
+JUST YOUR PEOPLE
+Groups are up to 8 friends. The only way in is the code. The chat is for your group and nobody else.
 
-BETTER WITH FRIENDS
-• Friend challenges and leaderboards
-• A community that celebrates wins
+ALSO
+• 10 ranks to climb
+• Nose taps to count push-ups on the floor
+• A picture to post when you finish
 
 MADE TO BE HEALTHY
-No looks scores. No crash diets. No shame for missing a day. Teens get extra safety rules, and skin and hair tips name the research behind them.
+No looks scores, no weight, nothing about skipping food or sleep. Dangerous dares are refused.
 
-Phantom Labs is for ages 13 and up. It gives general information, not medical advice. Talk to a doctor before starting a new workout or diet.
+Phantom Labs is for ages 13 and up. Go at your own pace, and talk to a doctor before starting something new if you have a health problem or an injury.
 ```
 
 **Support URL**: `https://itsjustjuniorofficial-lgtm.github.io/appphantomlabs/legal/support`
@@ -135,9 +134,9 @@ Answer honestly; these match the app as it is. The names may differ a little.
 | --- | --- |
 | Messaging and chat | Yes |
 | User-generated content | Yes |
-| Social media features (a feed people react to) | Yes |
+| Social media features (a feed people react to) | No (a private chat for up to 8 friends) |
 | Health or wellness topics | Yes |
-| Medical or treatment information | Infrequent |
+| Medical or treatment information | None |
 | Violence, weapons, sexual content, nudity, drugs, horror, bad language | None |
 | Gambling, contests, loot boxes | None |
 | Ads | No |
@@ -153,27 +152,27 @@ Everything is **linked to the person**, used for **App Functionality** only, and
 | Kind | What |
 | --- | --- |
 | Contact info | Name, email address |
-| Health & fitness | Health (height, weight, injuries), fitness (workouts) |
-| User content | Photos, messages, other (habits, goals, check-ins) |
+| Health & fitness | Fitness (what people add to a challenge) |
+| User content | Photos (profile picture), messages, other (challenge and group names) |
 | Identifiers | User ID |
 | Other data | Birthday |
 
 ### Notes for the reviewer
 
-Make a new account in the app for Apple: a made-up name, 18+ birthday, finish the
-check-in, add three habits. Put its email and password in **App Review
+Make two new accounts for Apple with made-up names and 18+ birthdays. Start a group
+with one, join it with the other, and send a challenge or two. Put the first one's email and password in **App Review
 Information** → **Sign-in required**. Then paste this in **Notes**:
 
 ```
-Phantom Labs is a habit and fitness app with a small community, for ages 13+.
+Phantom Labs lets small groups of friends (up to 8, by invite code only) challenge each other to things like 100 pull-ups or a 5-mile run. Ages 13+.
 
-Community safety: messages go through a filter before they post. Tap any message to report it or block the person. Moderators review reports in the app and can remove messages and ban people. Rules: Community → Rules, and Terms of use on the sign-up screen.
+The account above is already in a group. To see joining, make a new account and use the code on the Group tab.
+
+Safety: chat, group names and challenge names go through a filter before they post. Tap any message to report it or block the person. Moderators review reports in the app and can remove messages and ban people. Under-18s and adults can't be in the same group. Terms of use are on the sign-up screen.
 
 Account deletion: You tab → Settings → Delete account.
 
 No purchases: everything in this version is free.
-
-The app gives no looks scores or ratings.
 ```
 
 ## 7. Submit
@@ -186,12 +185,10 @@ The app gives no looks scores or ratings.
 
 ## Rules to keep in mind
 
-- **Money**: the phone app shows no prices or plans, because Apple only allows
-  selling through its own payments. Don't run `plans.sql` on the live project
-  before that's built: phone users would hit locked pages with no way to unlock
-  them.
+- **Money**: the app shows no prices or plans. If that changes, Apple only allows
+  selling through its own payments. Don't run `plans.sql` on the live project.
 - **Reports**: the terms say reports are looked at within about 24 hours. Someone
-  really has to check You → Community reports every day.
+  really has to check You → Settings → Reported messages every day.
 - **Nothing half-done**: Apple rejects "coming soon" pages.
 - **Supabase's free plan** pauses projects nobody uses for a week and has size
   limits. Look at the paid plan before a real launch.

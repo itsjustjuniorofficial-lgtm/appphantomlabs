@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
   }
   event.waitUntil(
     self.registration.showNotification(m.title || 'Phantom Labs', {
-      body: m.body || 'Your ghost is ready to move.',
+      body: m.body || 'Something’s going on in your group.',
       icon: 'icon-192.png',
       tag: m.tag || 'phantom',
       data: { path: typeof m.path === 'string' ? m.path : '' },

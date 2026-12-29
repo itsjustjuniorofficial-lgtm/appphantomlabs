@@ -39,15 +39,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Phantom Labs uses your photos so you can choose a profile picture and add progress photos.",
-          "cameraPermission": "Phantom Labs uses the camera so you can snap a photo to prove a habit or quest and take progress photos.",
+          "photosPermission": "Phantom Labs uses your photos so you can choose a profile picture.",
+          "cameraPermission": false,
           "microphonePermission": false
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#3D6BFF"
+          "color": "#FFFFFF"
         }
       ]
     ]

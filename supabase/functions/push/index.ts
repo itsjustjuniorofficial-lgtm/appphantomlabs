@@ -9,7 +9,8 @@
 //   test   sends one to your own devices (signed in, once a minute)
 //   tick   sends what's due; called by the database's clock (cron) with its secret
 //
-// Who gets what, and when, is decided in SQL: push_claim() in the daily file.
+// Who gets what, and when, is decided in SQL: push_claim() in the newest
+// file in supabase/migrations that has it.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 import { createClient } from 'npm:@supabase/supabase-js@^2.120.0';
@@ -36,36 +37,29 @@ type Keys = { public_key: string; private_jwk: JsonWebKey; cron_secret: string }
 
 // ─────────────────────────────── The words ────────────────────────────────
 
-// Must match BOSSES in src/lib/path.ts.
-const BOSSES = ['The Snoozer', 'Doomscroll', 'The Excuse Ogre', 'Captain Later', 'The Quitter', 'Old You'];
-
 /** Friendly, never guilt: this goes to people 13 and up. */
 function words(kind: string, d: Record<string, unknown>): Message {
-  const from = `@${d.from ?? 'someone'}`;
+  const from = String(d.from ?? 'Someone');
+  const title = String(d.title ?? 'your challenge');
+  const path = d.id ? `/challenge/${d.id}` : '/';
   switch (kind) {
-    case 'nudge':
-      return { tag: kind, path: '/', title: `👊 ${from} nudged you`, body: 'They want to see you win today. Start with your easiest habit.' };
-    case 'challenge':
-      return { tag: kind, path: '/challenges', title: `⚔️ ${from} challenged you`, body: '7 days, head to head. Tap to answer.' };
-    case 'friend':
-      return { tag: kind, path: '/friends', title: `👋 ${from} wants to be friends`, body: 'Add them back and keep each other going.' };
-    case 'boss': {
-      const beaten = Math.max(0, Number(d.beaten) || 0);
-      return { tag: kind, path: '/', title: `💀 ${BOSSES[beaten % BOSSES.length]} is awake`, body: 'Boss fight today! Every bit of XP is a hit. Beat it for +100 XP.' };
+    case 'new':
+      return { tag: kind, path, title: `${from} challenged you`, body: `${title}. The first one done gets 25 XP extra.` };
+    case 'done':
+      return { tag: kind, path, title: `${from} finished it`, body: `${title}. Your turn.` };
+    case 'joined':
+      return { tag: kind, path, title: `${from} is in ${d.group ?? 'your group'}`, body: 'Send them a challenge.' };
+    case 'daily': {
+      const left = Math.round(Number(d.left) * 100) / 100;
+      const hours = Number(d.hours);
+      const unit = d.unit === 'reps' || d.unit === 'times' ? '' : ` ${left === 1 ? String(d.unit).replace(/s$/, '') : d.unit}`;
+      const when = hours < 24 ? 'It ends today.' : hours < 48 ? 'It ends tomorrow.' : `${Math.floor(hours / 24)} days left.`;
+      return { tag: kind, path, title: `${left.toLocaleString('en-US')}${unit} to go`, body: `${title}. ${when}` };
     }
     case 'test':
-      return { tag: kind, path: '/', title: '👻 It works!', body: 'This is how your reminders will look.' };
+      return { tag: kind, path, title: 'It works', body: 'This is how your reminders will look.' };
   }
-  const left = Number(d.left) || 0;
-  const streak = Number(d.streak) || 0;
-  if (Number(d.total) === 0) return { tag: 'daily', path: '/', title: '👻 Today’s mission is ready', body: 'It only takes a few minutes. +15 XP.' };
-  if (left === 1) return { tag: 'daily', path: '/', title: 'One habit left 👀', body: 'Finish it for a perfect day and +25 bonus XP.' };
-  return {
-    tag: 'daily',
-    path: '/',
-    title: left === Number(d.total) ? 'Your ghost is ready to move 👻' : `${left} habits to go 💪`,
-    body: streak > 1 ? `You’re on a ${streak}-day streak. One habit is one step on the path.` : 'One habit is one step on the path. Pick the easiest one.',
-  };
+  return { tag: 'news', path: '/', title: 'Phantom Labs', body: 'Something’s going on in your group.' };
 }
 
 // ──────────────────── Web push (RFC 8291, 8188 and 8292) ───────────────────

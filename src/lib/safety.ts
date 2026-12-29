@@ -1,6 +1,6 @@
 /**
  * When someone types that they want to hurt themselves, or about starving or
- * purging, they get help right away (Community shows it only to them). This
+ * purging, they get help right away (the chat shows it only to them). This
  * runs on their own phone: nobody is told and nothing extra is stored.
  */
 const CRISIS = /kill(ing)? my ?self|suicid|end it all|want to die|wanna die|self.?harm|cut(ting)? myself|hurt(ing)? myself|don'?t want to (live|be here)|(gonna|wanna|imma|want to|going to|i'?ll|should) kms\b/i;

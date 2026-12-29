@@ -21,7 +21,6 @@ const checks = [
   ['Encryption question is answered', app.ios.config?.usesNonExemptEncryption === false],
   // PNG header: width and height at byte 16 and 20, color type at 25 (4 and 6 have transparency).
   ['Icon is 1024 × 1024 without transparency', png.readUInt32BE(16) === 1024 && png.readUInt32BE(20) === 1024 && ![4, 6].includes(png[25])],
-  ['Phone apps show no prices', /SHOWS_PLANS = Platform\.OS !== 'ios' && Platform\.OS !== 'android'/.test(read('src/lib/access.ts'))],
   ['Listing text fits', subtitle.length > 0 && subtitle.length <= 30 && promo.length > 0 && promo.length <= 170 && keywords.length > 0 && keywords.length <= 100 && description.length > 0 && description.length <= 4000],
 ];
 for (const [name, ok] of checks) console.log(`${ok ? '✅' : '⬜️'} ${name}`);

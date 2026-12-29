@@ -14,14 +14,27 @@ const SECTIONS: LegalSection[] = [
   {
     title: 'Someone is being mean, or posted something bad',
     lines: [
-      'Tap their message, then Report. You can also tap Block: you stop seeing their messages, and they can’t add you as a friend.',
+      'Tap their message, then Report. You can also tap Block: you stop seeing their messages.',
+      'Whoever started the group can take someone out: Group → tap the group’s name. You can also leave from there.',
       'We aim to review reports within 24 hours.',
       'If you’re in danger, call your local emergency number. If you’re thinking about hurting yourself, call or text 988 (US).',
     ],
   },
   {
-    title: 'My plan doesn’t fit me',
-    lines: ['Workouts: My Plan → Gym → Your week. Tap a day to make it your own.', 'Food, sleep and looks: You → Your check-in → Redo check-in. Your workouts, habits and XP stay.'],
+    title: 'How does the XP work?',
+    lines: [
+      'You get XP as you go: half the challenge done is half its XP. The first one to finish gets 25 more.',
+      'If two people vote “No way” on something you added, and fewer vote “Legit”, it stops counting.',
+      'The group’s board starts over every Monday. Your total XP and your rank stay.',
+    ],
+  },
+  {
+    title: 'My friend’s code doesn’t work',
+    lines: [
+      'Check it letter by letter. It’s 6 letters and numbers, and never has the letters I or O, or the numbers 0 or 1.',
+      'A group holds 8 people. Under-18s and adults can’t be in the same group.',
+      'You can be in one group at a time. Leave yours first: Group → tap the group’s name → Leave the group.',
+    ],
   },
   {
     title: 'How do I delete my account?',

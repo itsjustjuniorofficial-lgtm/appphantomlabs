@@ -58,7 +58,7 @@ export default function EditProfile() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Pressable onPress={choosePhoto} style={{ alignItems: 'center', gap: space.md }} accessibilityLabel="Change profile picture">
             <View>
-              <Avatar uri={avatarUri} name={user.name} size={108} ringColor={rankFor(totalXp).color} />
+              <Avatar uri={avatarUri} name={user.username} size={108} me ringColor={rankFor(totalXp).color} />
               <View style={styles.camBadge}>
                 <Ionicons name="camera" size={16} color={colors.onPrimary} />
               </View>
@@ -90,7 +90,7 @@ export default function EditProfile() {
             />
             {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
             <Text style={[type.small, { fontSize: 12 }]}>
-              Everyone can see your bio. Handles and links are fine; phone numbers and emails aren’t.
+              People who open your profile can see your bio. Handles and links are fine; phone numbers and emails aren’t.
             </Text>
           </View>
 
