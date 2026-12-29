@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   popular: {
     alignSelf: 'flex-start',
     backgroundColor: colors.gold,
-    color: '#1A1305',
+    color: colors.onPrimary,
     fontWeight: '800',
     fontSize: 11,
     paddingHorizontal: 8,
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   },
   price: { color: colors.text, fontSize: 26, fontWeight: '800' },
   btn: { marginTop: space.sm, borderRadius: radius.pill, paddingVertical: 12, alignItems: 'center', borderWidth: 1 },
-  btnCurrent: { borderColor: soft(colors.success, 0.5), backgroundColor: soft(colors.success, 0.12) },
+  btnCurrent: { borderColor: colors.border, backgroundColor: soft(colors.success, 0.12) },
   btnGhost: { borderColor: colors.border },
   btnSoon: { borderColor: colors.border, backgroundColor: colors.surfaceRaised },
   btnText: { fontWeight: '700' },

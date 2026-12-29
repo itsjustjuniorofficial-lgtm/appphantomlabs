@@ -166,8 +166,8 @@ export function Tour() {
 }
 
 const styles = StyleSheet.create({
-  dimAll: { backgroundColor: 'rgba(3, 6, 18, 0.75)', zIndex: 20, alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  dim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(3, 6, 18, 0.6)' },
+  dimAll: { backgroundColor: 'rgba(0, 0, 0, 0.8)', zIndex: 20, alignItems: 'center', justifyContent: 'center', padding: space.lg },
+  dim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(0, 0, 0, 0.7)' },
   askCard: {
     width: '100%',
     maxWidth: 420,

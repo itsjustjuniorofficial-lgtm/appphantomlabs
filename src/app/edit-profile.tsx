@@ -60,7 +60,7 @@ export default function EditProfile() {
             <View>
               <Avatar uri={avatarUri} name={user.name} size={108} ringColor={rankFor(totalXp).color} />
               <View style={styles.camBadge}>
-                <Ionicons name="camera" size={16} color="#fff" />
+                <Ionicons name="camera" size={16} color={colors.onPrimary} />
               </View>
             </View>
             <Text style={{ color: colors.accent, fontWeight: '600' }}>{avatarUri ? 'Change photo' : 'Add a profile picture'}</Text>

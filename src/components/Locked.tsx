@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cta: { backgroundColor: '#fff', borderRadius: radius.pill, paddingVertical: 14, alignItems: 'center' },
-  ctaText: { color: '#2B2F8F', fontWeight: '800', fontSize: 16 },
+  ctaText: { color: colors.onPrimary, fontWeight: '800', fontSize: 16 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: soft(colors.gold, 0.1),
     borderWidth: 1,
-    borderColor: soft(colors.gold, 0.35),
+    borderColor: colors.border,
   },
-  bannerEnded: { backgroundColor: colors.primarySoft, borderColor: soft(colors.primary, 0.5) },
+  bannerEnded: { backgroundColor: colors.primarySoft, borderColor: colors.border },
   badge: {
     position: 'absolute',
     top: -4,

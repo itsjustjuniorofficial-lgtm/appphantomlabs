@@ -48,7 +48,7 @@ export function GhostShape({ color, outfit }: { color: string; outfit?: Outfit |
   );
 }
 
-const DARK = '#0A1024';
+const DARK = '#0A0A0B';
 
 function Face({ id }: { id?: string | null }) {
   const eyes = (fill: string) => (

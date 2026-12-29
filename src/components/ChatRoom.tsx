@@ -256,7 +256,7 @@ export function ChatRoom({ crewId = null, placeholder, empty }: { crewId?: strin
             accessibilityRole="button"
             accessibilityLabel="Send message"
           >
-            <Ionicons name="arrow-up" size={20} color="#fff" />
+            <Ionicons name="arrow-up" size={20} color={colors.onPrimary} />
           </Pressable>
         </View>
       </View>

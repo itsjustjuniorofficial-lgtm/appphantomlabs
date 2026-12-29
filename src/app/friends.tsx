@@ -102,7 +102,7 @@ function FriendsScreenUnlocked() {
             accessibilityRole="button"
             accessibilityLabel="Send friend request"
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="person-add" size={18} color="#fff" />}
+            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="person-add" size={18} color={colors.onPrimary} />}
           </Pressable>
         </View>
         {note ? <Text style={[type.small, { color: note.ok ? colors.success : colors.danger }]}>{note.text}</Text> : null}

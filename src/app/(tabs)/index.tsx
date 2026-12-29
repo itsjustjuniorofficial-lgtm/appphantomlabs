@@ -103,7 +103,7 @@ export default function Track() {
         ) : null}
 
         {savedBy && streak > 0 ? (
-          <View style={[styles.nudge, { borderColor: soft(colors.sleep, 0.45), backgroundColor: soft(colors.sleep, 0.1) }]}>
+          <View style={[styles.nudge, { borderColor: colors.border, backgroundColor: soft(colors.sleep, 0.1) }]}>
             <Text style={{ fontSize: 18 }}>❄️</Text>
             <Text style={[type.body, { flex: 1 }]}>
               Your streak freeze saved your <Text style={{ color: colors.sleep, fontWeight: '800' }}>{streak}-day streak</Text>. You get a new one
@@ -144,7 +144,7 @@ export default function Track() {
       {toast ? (
         <View
           pointerEvents="none"
-          style={[styles.toast, toast.tone === 'bad' && { borderColor: colors.danger, backgroundColor: '#2A1424' }]}
+          style={[styles.toast, toast.tone === 'bad' && { borderColor: colors.danger, backgroundColor: '#1F0E0E' }]}
         >
           <Text style={[type.body, { color: toast.tone === 'bad' ? colors.danger : colors.success }]}>{toast.text}</Text>
         </View>
@@ -268,8 +268,8 @@ function HabitList({
             delayLongPress={350}
             style={({ pressed }) => [styles.habit, done && styles.habitDone, pressed && { opacity: 0.85 }]}
           >
-            <View style={[styles.habitIcon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
-              <Ionicons name={(done ? 'checkmark' : h.icon) as IconName} size={18} color={done ? colors.success : colors.accent} />
+            <View style={[styles.habitIcon, done && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+              <Ionicons name={(done ? 'checkmark' : h.icon) as IconName} size={18} color={done ? colors.onPrimary : colors.accent} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.heading, done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>{h.title}</Text>
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.flame, 0.5),
+    borderColor: colors.border,
     backgroundColor: soft(colors.flame, 0.1),
   },
   habit: {
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: space.md,
   },
-  habitDone: { borderColor: 'rgba(61, 220, 151, 0.35)' },
+  habitDone: { backgroundColor: colors.bg },
   habitIcon: {
     width: 38,
     height: 38,
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.success,
-    backgroundColor: '#123029',
+    backgroundColor: colors.surfaceRaised,
   },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: space.xl },
   sheet: {

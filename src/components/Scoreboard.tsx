@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import type * as api from '../lib/api';
 import { challengeKind, challengeLead, fraction, timeLeft } from '../lib/games';
-import { colors, radius, soft, space, type } from '../lib/theme';
+import { colors, radius, space, type } from '../lib/theme';
 
 /** A live 1v1: two bars, who's ahead, time left. Compact is one line (Track). */
 export function Scoreboard({ c, compact }: { c: api.Challenge; compact?: boolean }) {
@@ -66,7 +66,7 @@ function Bar({ label, value, top, color, unit }: { label: string; value: number;
 }
 
 const styles = StyleSheet.create({
-  board: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: soft(colors.flame, 0.4), padding: space.lg, gap: space.sm },
+  board: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: soft(colors.flame, 0.4),
+    borderColor: colors.border,
   },
   score: { color: colors.text, fontWeight: '800', fontVariant: ['tabular-nums'] },
   track: { height: 10, borderRadius: 10, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
-import { BackHeader, Button, Card, Chip, Screen, type IconName } from '../components/ui';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { BackHeader, Button, Card, Chip, Screen, type IconName, Toggle } from '../components/ui';
 import * as api from '../lib/api';
 import { winFeel } from '../lib/feel';
 import { pushState, turnOffPush, turnOnPush, type PushState } from '../lib/push';
@@ -117,12 +117,12 @@ export default function Reminders() {
       {state === 'off' || state === 'on' ? (
         <Card style={{ gap: space.md }}>
           <Row title="Reminders" sub={state === 'on' ? 'On for this phone' : 'Off'}>
-            <Switch value={state === 'on'} onValueChange={flip} disabled={busy} trackColor={{ true: colors.primary, false: colors.surfaceRaised }} accessibilityLabel="Reminders" />
+            <Toggle value={state === 'on'} onValueChange={flip} disabled={busy} accessibilityLabel="Reminders" />
           </Row>
           {state === 'on' && prefs ? (
             <>
               <Row title="Daily reminder" sub={prefs.daily ? `Around ${hourLabel(prefs.hour)}, if you have habits left` : 'Off'}>
-                <Switch value={prefs.daily} onValueChange={(daily) => change({ daily })} trackColor={{ true: colors.primary, false: colors.surfaceRaised }} accessibilityLabel="Daily reminder" />
+                <Toggle value={prefs.daily} onValueChange={(daily) => change({ daily })} accessibilityLabel="Daily reminder" />
               </Row>
               {prefs.daily ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -132,7 +132,7 @@ export default function Reminders() {
                 </View>
               ) : null}
               <Row title="Friends" sub="Nudges, challenges and friend requests">
-                <Switch value={prefs.friends} onValueChange={(friends) => change({ friends })} trackColor={{ true: colors.primary, false: colors.surfaceRaised }} accessibilityLabel="Friend reminders" />
+                <Toggle value={prefs.friends} onValueChange={(friends) => change({ friends })} accessibilityLabel="Friend reminders" />
               </Row>
               <Button label="Send me a test" variant="ghost" icon="paper-plane-outline" disabled={busy} onPress={test} />
             </>

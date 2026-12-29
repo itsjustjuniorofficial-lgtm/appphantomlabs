@@ -139,7 +139,7 @@ export function Celebrations() {
             ) : win.kind === 'badge' ? (
               <>
                 <View style={[styles.badgeCircle, { backgroundColor: win.badge.color }]}>
-                  <Ionicons name={win.badge.icon} size={44} color="#0A1024" />
+                  <Ionicons name={win.badge.icon} size={44} color="#000000" />
                 </View>
                 <Text style={styles.kicker}>Badge unlocked</Text>
                 <Text style={styles.big}>{win.badge.title}</Text>
@@ -160,7 +160,7 @@ export function Celebrations() {
                 {win.also.map((b) => (
                   <View key={b.key} style={styles.alsoRow}>
                     <View style={[styles.alsoIcon, { backgroundColor: b.color }]}>
-                      <Ionicons name={b.icon} size={14} color="#0A1024" />
+                      <Ionicons name={b.icon} size={14} color="#000000" />
                     </View>
                     <Text style={styles.alsoText}>Badge unlocked: {b.title}</Text>
                   </View>
@@ -280,7 +280,7 @@ function Confetti() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(5, 8, 20, 0.75)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.8)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
   card: { alignItems: 'center', padding: space.xl, gap: space.sm, borderRadius: radius.lg },
   kicker: { ...type.label, color: 'rgba(255,255,255,0.85)', marginTop: space.sm },
   big: { ...type.display, color: '#fff', textAlign: 'center' },

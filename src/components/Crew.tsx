@@ -132,11 +132,11 @@ function MyCrewView({ crew, activity, me, reload }: { crew: api.MyCrew; activity
 
       {lockIn ? (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={() => router.push('/gym')} style={[styles.tile, { borderColor: soft(colors.gym, 0.4) }]} accessibilityRole="button" accessibilityLabel={`Crew workouts this week: ${workouts}. Open the gym page`}>
+          <Pressable onPress={() => router.push('/gym')} style={[styles.tile, { borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel={`Crew workouts this week: ${workouts}. Open the gym page`}>
             <Text style={[type.title, { color: colors.gym }]}>💪 {workouts}</Text>
             <Text style={[type.small, { fontSize: 12 }]}>crew workout{workouts === 1 ? '' : 's'} this week</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/lock-in')} style={[styles.tile, { borderColor: soft(colors.sleep, 0.4) }]} accessibilityRole="button" accessibilityLabel={`${lockedIn} of ${crew.members.length} locked in. Open the Lock In`}>
+          <Pressable onPress={() => router.push('/lock-in')} style={[styles.tile, { borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel={`${lockedIn} of ${crew.members.length} locked in. Open the Lock In`}>
             <Text style={[type.title, { color: colors.sleep }]}>
               🔒 {lockedIn}/{crew.members.length}
             </Text>
@@ -289,7 +289,7 @@ function NoCrew({ board, reload }: { board: api.CrewRow[]; reload: () => Promise
             accessibilityRole="button"
             accessibilityLabel="Join crew"
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800' }}>Join</Text>}
+            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Join</Text>}
           </Pressable>
         </View>
         {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : null}
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.sleep, 0.35),
+    borderColor: colors.border,
     padding: space.lg,
     gap: space.md,
   },

@@ -36,11 +36,11 @@ export function RankIcon({ rank, size = 40, locked = false }: { rank: Rank; size
 
 /** The badge's shapes on a 100 × 100 grid, to draw inside another <Svg>. */
 export function RankArt({ rank, locked = false }: { rank: Rank; locked?: boolean }) {
-  const base = locked ? '#46527A' : rank.color;
+  const base = locked ? '#3A3A3E' : rank.color;
   const id = `r${rank.tier}${locked ? 'l' : ''}`;
   const light = shade(base, 0.45);
   const dark = shade(base, -0.45);
-  const emblem = locked ? '#6A7699' : shade(base, -0.62);
+  const emblem = locked ? '#6E6E75' : shade(base, -0.62);
   const shell = rank.tier >= 5 ? HEX : SHIELD;
 
   return (

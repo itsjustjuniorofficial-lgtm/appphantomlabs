@@ -254,7 +254,7 @@ function Compare({ before, after }: { before: ProgressPhoto; after: ProgressPhot
       </View>
       <View style={[styles.line, { left: cut - 1 }]} pointerEvents="none">
         <View style={styles.knob}>
-          <Ionicons name="code-outline" size={18} color="#0A1024" />
+          <Ionicons name="code-outline" size={18} color="#000000" />
         </View>
       </View>
       <Text style={[styles.corner, { left: 10 }]} pointerEvents="none">
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: soft(colors.sleep, 0.1),
     borderWidth: 1,
-    borderColor: soft(colors.sleep, 0.35),
+    borderColor: colors.border,
   },
   compare: {
     width: '100%',
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '700',
-    backgroundColor: 'rgba(5,8,20,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
     top: 6,
     left: 6,
     backgroundColor: colors.primary,
-    color: '#fff',
+    color: colors.onPrimary,
     fontSize: 10,
     fontWeight: '800',
     paddingHorizontal: 6,
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(5, 8, 20, 0.85)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.88)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
   viewer: { width: '100%', maxWidth: 420, gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
   big: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.bg },
 });

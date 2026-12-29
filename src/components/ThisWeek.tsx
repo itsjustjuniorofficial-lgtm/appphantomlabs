@@ -67,7 +67,7 @@ export function ThisWeek() {
       {questOpen ? (
         <Pressable
           onPress={() => router.push('/quest')}
-          style={[styles.banner, { borderColor: colors.gold, backgroundColor: soft(colors.gold, 0.12) }]}
+          style={[styles.banner, { borderColor: colors.border, backgroundColor: colors.surfaceRaised }]}
           accessibilityRole="button"
           accessibilityLabel="Weekly quest"
         >
@@ -86,7 +86,7 @@ export function ThisWeek() {
         <Pressable
           key={c.id}
           onPress={() => router.push('/challenges')}
-          style={[styles.banner, { borderColor: colors.flame, backgroundColor: soft(colors.flame, 0.12) }]}
+          style={[styles.banner, { borderColor: colors.border, backgroundColor: colors.surfaceRaised }]}
           accessibilityRole="button"
           accessibilityLabel={`${c.otherUsername} challenged you. Open challenges`}
         >
@@ -99,7 +99,7 @@ export function ThisWeek() {
       ))}
 
       {justWon ? (
-        <Pressable onPress={() => router.push('/challenges')} style={[styles.banner, { borderColor: colors.gold, backgroundColor: soft(colors.gold, 0.12) }]} accessibilityRole="button">
+        <Pressable onPress={() => router.push('/challenges')} style={[styles.banner, { borderColor: colors.border, backgroundColor: colors.surfaceRaised }]} accessibilityRole="button">
           <Text style={{ fontSize: 20 }}>🏆</Text>
           <Text style={[type.body, { flex: 1 }]}>
             You beat <Text style={{ fontWeight: '800' }}>@{justWon.otherUsername}</Text>! +100 XP
@@ -180,7 +180,7 @@ export function ThisWeek() {
 
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1 },
-  crew: { backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: soft(colors.sleep, 0.35), padding: space.md, gap: space.sm },
+  crew: { backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: space.sm },
   cta: {
     flex: 1,
     flexDirection: 'row',

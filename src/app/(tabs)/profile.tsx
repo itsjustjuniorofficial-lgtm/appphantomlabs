@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BadgeGrid } from '../../components/Badges';
 import { LockBadge } from '../../components/Locked';
 import { currentPlanName, hasPaidPlan, inTrial, SHOWS_PLANS, trialDaysLeft } from '../../lib/access';
@@ -11,7 +11,7 @@ import { Dropdown } from '../../components/Dropdown';
 import { Linkified } from '../../components/Linkified';
 import { Ghost } from '../../components/PathArt';
 import { RankIcon } from '../../components/RankIcon';
-import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type IconName } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ProgressBar, RankBadge, Screen, Stat, type IconName, Toggle } from '../../components/ui';
 import { isModerator } from '../../lib/api';
 import { badgesFor } from '../../lib/badges';
 import type { Feature } from '../../lib/access';
@@ -310,10 +310,9 @@ export default function Profile() {
                   Every Sunday at 6pm
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 value={weeklyReminder}
                 onValueChange={toggleReminder}
-                trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
               />
             </View>
             <View style={[styles.rankRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md }]}>
@@ -323,10 +322,9 @@ export default function Profile() {
                   {nudge === null ? 'Off' : `Every day at ${hourLabel(nudge)}`}
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 value={nudge !== null}
                 onValueChange={(on) => setDaily(on ? 19 : null)}
-                trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
               />
             </View>
             {nudge !== null ? (
@@ -406,7 +404,7 @@ function Shortcut({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={[styles.shortcut, { borderColor: soft(color, 0.4) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
+    <Pressable onPress={onPress} style={[styles.shortcut, { borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
       <View style={[styles.shortcutIcon, { backgroundColor: soft(color, 0.18) }]}>
         <Ionicons name={icon} size={20} color={color} />
         {locked ? <LockBadge /> : null}
@@ -425,7 +423,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.gold, 0.4),
+    borderColor: colors.border,
     backgroundColor: soft(colors.gold, 0.08),
   },
   shortcut: {

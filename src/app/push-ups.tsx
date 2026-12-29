@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Dropdown } from '../components/Dropdown';
 import { Ghost } from '../components/PathArt';
 import { askForMotion, CAN_COUNT_WITH_CAMERA, RepCamera } from '../components/RepCamera';
-import { BackHeader, Button, Card, Chip, Screen } from '../components/ui';
+import { BackHeader, Button, Card, Chip, Screen, Toggle } from '../components/ui';
 import { bigWinFeel, tapFeel } from '../lib/feel';
 import { siteBase } from '../lib/invite';
 import { cheer, PUSHUP_XP, pushupCounter, REP_CHOICES, tapCounter, type Count } from '../lib/pushups';
@@ -74,10 +74,9 @@ function Setup({ onStart, loud }: { onStart: (m: Mode) => void; loud: boolean })
           <Text style={type.heading}>Morning lock</Text>
           <Text style={type.small}>From 4am to noon, Phantom Labs stays locked until your push-ups are done.</Text>
         </View>
-        <Switch
+        <Toggle
           value={wake.set.on}
           onValueChange={(on) => setWakeUp({ ...wake.set, on })}
-          trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
           accessibilityLabel="Morning lock"
         />
       </Card>

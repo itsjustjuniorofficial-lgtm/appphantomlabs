@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: soft(colors.gold, 0.4),
+    borderColor: colors.border,
     backgroundColor: soft(colors.bg, 0.75),
   },
   pillText: { color: colors.text, fontSize: 11, fontWeight: '700' },

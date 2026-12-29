@@ -29,8 +29,8 @@ export function WorkoutRow() {
         accessibilityRole="button"
         accessibilityLabel={`Today’s workout: ${title}`}
       >
-        <View style={[styles.icon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
-          <Ionicons name={done ? 'checkmark' : 'barbell'} size={18} color={done ? colors.success : colors.gym} />
+        <View style={[styles.icon, done && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+          <Ionicons name={done ? 'checkmark' : 'barbell'} size={18} color={done ? colors.onPrimary : colors.gym} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.label, { color: done ? colors.success : colors.gym }]}>{done || empty ? 'Gym' : 'Today’s workout'}</Text>
@@ -56,18 +56,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.gym, 0.45),
+    borderColor: colors.border,
     backgroundColor: soft(colors.gym, 0.08),
   },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11, paddingHorizontal: space.md },
   close: { paddingRight: space.md, paddingVertical: space.md },
-  done: { borderColor: soft(colors.success, 0.35), backgroundColor: colors.surface },
+  done: { borderColor: colors.border, backgroundColor: colors.surface },
   icon: {
     width: 38,
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: soft(colors.gym, 0.5),
+    borderColor: colors.border,
     backgroundColor: soft(colors.gym, 0.15),
     alignItems: 'center',
     justifyContent: 'center',

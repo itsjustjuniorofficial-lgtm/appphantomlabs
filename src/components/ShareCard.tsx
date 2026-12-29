@@ -32,10 +32,10 @@ export type CardData =
   | { card: 'lockin'; filled: number };
 
 const BACKGROUND: Record<CardData['card'], [string, string, string]> = {
-  week: ['#101B4A', '#23308A', '#4B2A9C'],
-  rank: ['#0B1233', '#1E2C7E', '#3A2486'],
-  boss: ['#1A0D2E', '#4A1747', '#7C1F3E'],
-  lockin: ['#071A2E', '#0F3F63', '#2A3FA8'],
+  week: ['#000000', '#0D0D0E', '#232326'],
+  rank: ['#000000', '#0D0D0E', '#232326'],
+  boss: ['#000000', '#0D0D0E', '#232326'],
+  lockin: ['#000000', '#0D0D0E', '#232326'],
 };
 
 type Props = { data: CardData; username: string; rank: Rank; outfit?: Outfit | null; width: number; ref?: Ref<Svg> };
@@ -151,7 +151,7 @@ function LockedIn({ filled }: { filled: number }) {
         return (
           <G key={i}>
             <Rect x={x} y={y} width={cell} height={cell} rx="10" fill={on ? colors.sleep : '#FFFFFF'} fillOpacity={on ? 1 : 0.1} />
-            {on ? <Path d={`M${x + 11} ${y + 20} l6 6 l11 -13`} stroke="#071A2E" strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {on ? <Path d={`M${x + 11} ${y + 20} l6 6 l11 -13`} stroke="#000000" strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
           </G>
         );
       })}

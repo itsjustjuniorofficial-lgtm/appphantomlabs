@@ -105,7 +105,7 @@ export function InviteWelcome() {
         padding: space.lg,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: soft(colors.primary, 0.5),
+        borderColor: colors.border,
         backgroundColor: soft(colors.primary, 0.12),
       }}
     >

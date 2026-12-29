@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import * as api from '../lib/api';
 import { tapFeel } from '../lib/feel';
 import { COMMUNITY_XP, communityText, fraction, timeLeft, winText } from '../lib/games';
@@ -9,7 +9,7 @@ import { errorText, useStore } from '../lib/store';
 import { colors, radius, soft, space, type } from '../lib/theme';
 import { timeAgo } from './ChatRoom';
 import { MiniGhost } from './PathArt';
-import { Avatar, ProgressBar } from './ui';
+import { Avatar, ProgressBar, Toggle } from './ui';
 
 /** This week's shared goal for everyone: a progress bar and what you added. */
 export function CommunityGoalCard({ cc, compact, onPress }: { cc: api.CommunityChallenge; compact?: boolean; onPress?: () => void }) {
@@ -226,7 +226,7 @@ export function ShareWinsToggle() {
           <Text style={type.body}>Share my wins</Text>
           <Text style={[type.small, { fontSize: 12 }]}>Rank-ups, badges and boss wins in Community. Off also hides old ones.</Text>
         </View>
-        <Switch
+        <Toggle
           value={share}
           onValueChange={(v) => {
             setShare(v);
@@ -236,7 +236,6 @@ export function ShareWinsToggle() {
               setError(errorText(e));
             });
           }}
-          trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
           accessibilityLabel="Share my wins in Community"
         />
       </View>
@@ -250,7 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.diet, 0.35),
+    borderColor: colors.border,
     padding: space.lg,
     gap: space.sm,
   },

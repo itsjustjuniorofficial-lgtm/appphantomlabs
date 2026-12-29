@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.accent, 0.45),
+    borderColor: colors.border,
     backgroundColor: soft(colors.accent, 0.1),
   },
   gotIt: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised },
@@ -175,5 +175,5 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontWeight: '700', fontSize: 13, maxWidth: 90 },
   stat: { color: colors.textMuted, fontSize: 11 },
   nudgeBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  nudgeText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  nudgeText: { color: colors.onPrimary, fontSize: 13, fontWeight: '800' },
 });

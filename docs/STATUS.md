@@ -1,15 +1,21 @@
 # Status
 
-_Last updated: 2026-12-29 (Regimen Phase 1 built, waiting for the owner to test it). Update this file at the end of every session:
+_Last updated: 2026-12-29 (all-black look committed but **not pushed**; new direction waiting for the owner). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
-## Waiting on the owner: Regimen (2026-12-29)
+## Waiting on the owner: friend challenges (2026-12-29)
 
-The owner asked for a makeover and sent a full brief for "Regimen": bone paper by day, a rooftop at
-3am by night, built around a Routine, Lock In and Debrief. **Phase 1 is live as a preview at
-`<website>/regimen`** (nothing links to it, no SQL, saved only on the phone, no account needed). The live app is
-unchanged. **Don't start Phase 2 before their go-ahead.** Everything about it is in `docs/REGIMEN.md`,
-with the questions to settle first (photos between users, ages in crews, what happens to today's features).
+- The owner's new idea: an app where friends join a group with a code, challenge each other (run 5 miles, 100 pull-ups)
+  and see who gets the most XP. In their words it no longer needs the habit tracker, looks, workouts, diet or community.
+  Four screens were drawn and shown (join, group, new challenge, live challenge). **Nothing is built. Wait for their yes.**
+- Suggested to them: build it on crews (code, up to 8 people, group chat, XP), keep everyone's saved data, and friends tap
+  "Legit" or "No way" on what someone adds. Still to decide: crews keep under-18s and adults apart, so friends aged 17 and 18 can't share a group.
+- **All-black look** ("how about an all black app nothing crazy"): done in the code, **not live**. Pushing puts it on the
+  website friends use, so **ask the owner before pushing**. Colors are in `src/lib/theme.ts`: black, grays, white for the thing
+  to press (`onPrimary` is the text on it). Color is only for ranks, bosses, ghost gear and errors. `unit/theme.test.ts` checks it.
+  Still open: web `everyday.js` printed `moderator: false` (the numbers page) in the all-at-once run; cause not known yet.
+- **Regimen**: the owner tried Phase 1 and said "i dont like it". Don't continue it. The preview is still at
+  `<website>/regimen`; ask before taking it down. Details in `docs/REGIMEN.md`.
 
 ## Done (newest first)
 

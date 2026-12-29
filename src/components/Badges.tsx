@@ -44,7 +44,7 @@ function BadgeTile({ badge, got, selected, onPress }: { badge: Badge; got: boole
       accessibilityLabel={`${badge.title} badge, ${got ? 'unlocked' : 'locked'}. ${badge.how}`}
     >
       <View style={[styles.circle, got ? { backgroundColor: badge.color } : styles.locked]}>
-        <Ionicons name={got ? badge.icon : 'lock-closed'} size={22} color={got ? '#0A1024' : colors.textFaint} />
+        <Ionicons name={got ? badge.icon : 'lock-closed'} size={22} color={got ? '#000000' : colors.textFaint} />
       </View>
       <Text style={[styles.name, !got && { color: colors.textFaint }]} numberOfLines={2}>
         {badge.title}

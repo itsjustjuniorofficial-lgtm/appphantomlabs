@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useId, type ComponentProps, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { rankFor } from '../lib/ranks';
@@ -92,7 +92,7 @@ export function GradientCard({
 export function StreakFlame({ days, activeToday }: { days: number; activeToday: boolean }) {
   return (
     <View
-      style={[styles.flame, activeToday ? { borderColor: colors.flame, backgroundColor: 'rgba(255, 122, 69, 0.16)' } : null]}
+      style={[styles.flame, activeToday ? { borderColor: colors.flame, backgroundColor: colors.primarySoft } : null]}
       accessibilityLabel={`${days} day streak${activeToday ? '' : ', do something today to keep it'}`}
     >
       <Ionicons name={activeToday ? 'flame' : 'flame-outline'} size={18} color={activeToday ? colors.flame : colors.textMuted} />
@@ -173,7 +173,7 @@ export function Button({
   disabled?: boolean;
 }) {
   const bg = variant === 'primary' ? colors.primary : 'transparent';
-  const fg = variant === 'danger' ? colors.danger : variant === 'ghost' ? colors.accent : '#fff';
+  const fg = variant === 'danger' ? colors.danger : variant === 'ghost' ? colors.accent : colors.onPrimary;
   return (
     <Pressable
       onPress={onPress}
@@ -206,10 +206,18 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
   );
 }
 
+/** An on/off switch: white with a black dot when it's on. */
+export function Toggle(props: SwitchProps) {
+  const dot = props.value ? colors.onPrimary : colors.textMuted;
+  // The website colors the "on" dot itself (teal) unless it's told not to.
+  const web = Platform.OS === 'web' ? { activeThumbColor: colors.onPrimary } : null;
+  return <Switch trackColor={{ true: colors.primary, false: colors.surfaceRaised }} thumbColor={dot} {...web} {...props} />;
+}
+
 /** Profile picture, or the first letter of the name on a tinted circle. */
 export function Avatar({ uri, name, size = 40, ringColor }: { uri?: string; name: string; size?: number; ringColor?: string }) {
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
-  const tints = ['#2A3F8F', '#4A3284', '#1F5D78', '#7A3A62'];
+  const tints = ['#2C2C2F', '#3A3A3E', '#232326', '#47474C'];
   const style = {
     width: size,
     height: size,

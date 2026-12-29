@@ -193,7 +193,7 @@ export function CheckInForm({
                       accessibilityRole="button"
                       accessibilityLabel={q.multi ? 'Add answer' : 'Send answer'}
                     >
-                      <Ionicons name={q.multi ? 'add' : 'arrow-up'} size={20} color="#fff" />
+                      <Ionicons name={q.multi ? 'add' : 'arrow-up'} size={20} color={colors.onPrimary} />
                     </Pressable>
                   </View>
                   {inputError ? <Text style={[type.small, { color: colors.danger }]}>{inputError}</Text> : null}

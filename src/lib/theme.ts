@@ -1,38 +1,36 @@
-// Phantom Labs design tokens: deep navy + electric blue, with a bright color
-// for each part of the app so screens feel open and alive, not pitch black.
+// Phantom Labs design tokens: all black (owner, 2026-12-29: "an all black app nothing crazy").
+// True black, grays, and white for the one thing to press. Color is only for rank crests,
+// the bosses and errors, so don't add a tint to anything else.
 export const colors = {
-  bg: '#0A1024',
-  surface: '#131C38',
-  surfaceRaised: '#1B2749',
-  border: '#27365F',
-  primary: '#4F7DFF',
-  primarySoft: 'rgba(79, 125, 255, 0.18)',
-  accent: '#8DB8FF',
-  text: '#F3F6FF',
-  textMuted: '#A6B2CF',
-  textFaint: '#6D7A9C',
-  success: '#3DDC97',
-  successSoft: 'rgba(61, 220, 151, 0.15)',
-  danger: '#FF6B86',
-  dangerSoft: 'rgba(255, 107, 134, 0.14)',
-  gold: '#FFCB57',
-  goldSoft: 'rgba(255, 203, 87, 0.15)',
-  // One color per section.
-  gym: '#FF9548',
-  diet: '#3DDC97',
-  looks: '#B58CFF',
-  sleep: '#43D2F5',
-  flame: '#FF7A45',
+  bg: '#000000',
+  surface: '#0D0D0E',
+  surfaceRaised: '#1A1A1C',
+  border: '#28282B',
+  primary: '#FFFFFF',
+  /** Words and icons on top of `primary`. */
+  onPrimary: '#000000',
+  primarySoft: 'rgba(255, 255, 255, 0.09)',
+  accent: '#DADADD',
+  text: '#FFFFFF',
+  textMuted: '#A5A5AB',
+  textFaint: '#7E7E85',
+  success: '#FFFFFF',
+  successSoft: 'rgba(255, 255, 255, 0.09)',
+  danger: '#FF5C5C',
+  dangerSoft: 'rgba(255, 92, 92, 0.12)',
+  gold: '#FFFFFF',
+  goldSoft: 'rgba(255, 255, 255, 0.09)',
+  // The sections had a color each. The names stay so a screen can still say which one it is.
+  gym: '#FFFFFF',
+  diet: '#FFFFFF',
+  looks: '#FFFFFF',
+  sleep: '#FFFFFF',
+  flame: '#FFFFFF',
 };
 
-/** Two-color fills for hero cards (top-left → bottom-right). */
-export const gradients = {
-  hero: ['#3E63F5', '#7B4DEB'] as const,
-  gym: ['#FF8A3D', '#F5507A'] as const,
-  diet: ['#1FC98A', '#1C9BD8'] as const,
-  looks: ['#A66BFF', '#5B6CFF'] as const,
-  quest: ['#FFB547', '#FF6F61'] as const,
-};
+/** Fills for hero cards (top-left → bottom-right): a little light on black. */
+const LIFT = ['#232326', '#0D0D0E'] as const;
+export const gradients = { hero: LIFT, gym: LIFT, diet: LIFT, looks: LIFT, quest: LIFT };
 
 /** A color at some opacity, e.g. soft(colors.gym, 0.15) for a tinted background. */
 export function soft(hex: string, alpha: number): string {

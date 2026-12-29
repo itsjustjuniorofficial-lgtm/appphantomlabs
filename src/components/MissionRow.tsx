@@ -54,8 +54,8 @@ export function MissionRow({ onResult }: { onResult: (t: { text: string; tone: '
         accessibilityRole="button"
         accessibilityLabel={`Today’s mission: ${m.title}${done ? ', done' : ''}`}
       >
-        <View style={[styles.icon, done && { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
-          <Ionicons name={done ? 'checkmark' : m.icon} size={18} color={done ? colors.success : colors.gold} />
+        <View style={[styles.icon, done && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+          <Ionicons name={done ? 'checkmark' : m.icon} size={18} color={done ? colors.onPrimary : colors.gold} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.label, { color: done ? colors.success : colors.gold }]}>{done ? 'Mission done' : 'Today’s mission'}</Text>
@@ -79,17 +79,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.gold, 0.45),
+    borderColor: colors.border,
     backgroundColor: soft(colors.gold, 0.08),
   },
-  done: { borderColor: soft(colors.success, 0.35), backgroundColor: colors.surface },
+  done: { borderColor: colors.border, backgroundColor: colors.surface },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11, paddingHorizontal: space.md },
   icon: {
     width: 38,
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: soft(colors.gold, 0.5),
+    borderColor: colors.border,
     backgroundColor: soft(colors.gold, 0.15),
     alignItems: 'center',
     justifyContent: 'center',

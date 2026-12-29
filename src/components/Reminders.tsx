@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { pushKey } from '../lib/api';
 import { hidePushCard, pushCardHidden, pushState, refreshPush } from '../lib/push';
 import { useStore } from '../lib/store';
-import { colors, radius, soft, space, type } from '../lib/theme';
+import { colors, radius, space, type } from '../lib/theme';
 
 /** Whether reminders can be turned on at all; asked once per app start. */
 let ready: Promise<boolean> | null = null;
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.primary, 0.5),
+    borderColor: colors.border,
     backgroundColor: colors.primarySoft,
   },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },

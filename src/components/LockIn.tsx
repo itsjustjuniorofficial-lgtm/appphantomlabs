@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     backgroundColor: soft(colors.sleep, 0.07),
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: soft(colors.sleep, 0.4),
+    borderColor: colors.border,
     padding: space.lg,
     gap: space.md,
   },

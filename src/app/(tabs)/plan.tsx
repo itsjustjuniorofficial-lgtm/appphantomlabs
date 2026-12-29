@@ -72,7 +72,7 @@ export default function PlanScreen() {
           <Pressable
             key={t.href}
             onPress={() => router.push(t.href)}
-            style={({ pressed }) => [styles.tile, { borderColor: soft(t.color, 0.45), backgroundColor: soft(t.color, 0.08) }, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             accessibilityLabel={t.locked ? `${t.title}, locked` : `Open ${t.title}`}
           >

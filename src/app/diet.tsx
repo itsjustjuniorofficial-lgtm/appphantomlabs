@@ -6,7 +6,7 @@ import { LockedScreen } from '../components/Locked';
 import { BackHeader, Button, Card, Screen, SectionLabel, Segmented, type IconName } from '../components/ui';
 import { foodsFor } from '../lib/plan/diet';
 import { useStore } from '../lib/store';
-import { colors, radius, soft, space, type } from '../lib/theme';
+import { colors, radius, space, type } from '../lib/theme';
 import type { FoodItem, Macros } from '../lib/types';
 
 const MACRO_ROWS: { key: keyof Macros['why']; label: string; unit: string; color: string }[] = [
@@ -57,7 +57,7 @@ function DietScreenUnlocked() {
           <>
             <View style={styles.tiles}>
               {MACRO_ROWS.map((r) => (
-                <View key={r.key} style={[styles.tile, { backgroundColor: soft(r.color, 0.12), borderColor: soft(r.color, 0.35) }]}>
+                <View key={r.key} style={[styles.tile, { backgroundColor: colors.surfaceRaised, borderColor: colors.border }]}>
                   <Text style={[styles.tileValue, { color: r.color }]}>
                     {macros[r.key].toLocaleString('en-US')}
                     {r.unit ? <Text style={styles.tileUnit}> {r.unit}</Text> : null}
