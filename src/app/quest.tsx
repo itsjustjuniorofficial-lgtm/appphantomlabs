@@ -63,13 +63,13 @@ function QuestUnlocked() {
 
   return (
     <Screen>
-      <BackHeader eyebrow="One a week · 3× XP" title="Weekly quest" />
+      <BackHeader eyebrow="One a week · 5× XP" title="Weekly quest" />
       {state === 'none' ? (
         <GradientCard colors={gradients.quest} style={{ alignItems: 'center', padding: space.xl }}>
           <Ionicons name="flag" size={40} color="#fff" />
           <Text style={[type.title, { textAlign: 'center', color: '#fff' }]}>This week’s quest is waiting</Text>
           <Text style={[type.body, { color: 'rgba(255,255,255,0.92)', textAlign: 'center' }]}>
-            A real-world challenge: a run, a hike, a swim… Finish it with a photo for +{QUEST_XP} XP (3× a hard habit). You get 24 hours once you start, and one swap if
+            A real-world challenge: a run, a hike, a swim… Finish it with a photo for +{QUEST_XP} XP (more than 5 habits’ worth). You get 24 hours once you start, and one swap if
             you can’t do it.
           </Text>
           {busy ? (

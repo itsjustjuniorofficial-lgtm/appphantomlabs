@@ -14,7 +14,7 @@ const ok = (name: string, pass: boolean, got?: unknown) => {
 const root = process.cwd() + '/../../';
 const sql = readFileSync(root + 'supabase/migrations/20261228000000_lock_in.sql', 'utf8');
 const T = '2027-01-10';
-const habit = (id: string, done: string[]): Habit => ({ id, title: id, icon: 'x', difficulty: 'easy', createdAt: '', completions: done, proofs: {} }) as unknown as Habit;
+const habit = (id: string, done: string[]): Habit => ({ id, title: id, icon: 'x', createdAt: '', completions: done, proofs: {} }) as unknown as Habit;
 const info = (days: number, ids = ['a', 'b'], more: Partial<NonNullable<LockInInfo['now']>> = {}): LockInInfo => ({
   finished: 0,
   now: { startedOn: '2027-01-01', finishedAt: null, habitIds: ids, days: Array.from({ length: days }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`), ...more },

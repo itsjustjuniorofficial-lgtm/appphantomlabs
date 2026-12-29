@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Feature } from './access';
 import { BOSS_REWARD } from './path';
-import { XP_BY_DIFFICULTY, XP_PERFECT_DAY, XP_WEEKLY_REVIEW } from './types';
+import { PAID_HABITS_PER_DAY, XP_HABIT, XP_PERFECT_DAY, XP_WEEKLY_REVIEW } from './types';
 
 /**
  * The app tour: a welcome pop-up the first time someone lands in the app
@@ -23,8 +23,6 @@ export type TourStep = {
   needs?: Feature;
 };
 
-const [easy, , hard] = [XP_BY_DIFFICULTY.easy, XP_BY_DIFFICULTY.medium, XP_BY_DIFFICULTY.hard];
-
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'track',
@@ -33,7 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
     icon: 'checkmark-circle',
     title: 'Track: your daily habits',
     lines: [
-      `Tap a habit when you’ve done it to earn XP (${easy} to ${hard} XP, by how hard it is).`,
+      `Tap a habit when you’ve done it. Every habit is worth ${XP_HABIT} XP, for your first ${PAID_HABITS_PER_DAY} a day.`,
       'Some habits, like the gym, need a quick photo as proof.',
       `Finish every habit in a day for a +${XP_PERFECT_DAY} bonus and to keep your streak alive.`,
       `Today’s mission is one small thing, like 10 push-ups. Missions, habits and workouts each move your ghost one step down the path. At the end there’s a boss: have a big XP day to beat it for +${BOSS_REWARD} XP.`,

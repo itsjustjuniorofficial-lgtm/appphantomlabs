@@ -1,6 +1,5 @@
 import { list, str, type Answers } from './plan/answers';
 import { checkBodyFat, checkHeight, checkWeight, parseWeightLb } from './plan/macros';
-import type { Difficulty } from './types';
 
 /**
  * The check-in. The first one only asks what the plan can't be
@@ -261,17 +260,17 @@ export function suggestProof(title: string): string | undefined {
   return undefined;
 }
 
-type HabitSeed = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
+type HabitSeed = { title: string; icon: string; proofPrompt?: string };
 
 /** Extra habits the weekly review can offer when someone asks to be pushed harder. */
 export const STRETCH_HABITS: HabitSeed[] = [
-  { title: 'Wake up before 7am', icon: 'sunny-outline', difficulty: 'hard' },
-  { title: '10 min of stretching', icon: 'body-outline', difficulty: 'easy' },
-  { title: 'Read 10 pages', icon: 'book-outline', difficulty: 'medium' },
-  { title: 'No phone for the first hour', icon: 'phone-portrait-outline', difficulty: 'medium' },
-  { title: 'No scrolling after 10pm', icon: 'moon-outline', difficulty: 'hard' },
-  { title: '10,000 steps', icon: 'footsteps-outline', difficulty: 'medium' },
-  { title: 'Cold shower', icon: 'snow-outline', difficulty: 'medium' },
+  { title: 'Wake up before 7am', icon: 'sunny-outline' },
+  { title: '10 min of stretching', icon: 'body-outline' },
+  { title: 'Read 10 pages', icon: 'book-outline' },
+  { title: 'No phone for the first hour', icon: 'phone-portrait-outline' },
+  { title: 'No scrolling after 10pm', icon: 'moon-outline' },
+  { title: '10,000 steps', icon: 'footsteps-outline' },
+  { title: 'Cold shower', icon: 'snow-outline' },
 ];
 
 /** Ideas shown on an empty Track tab. Tapping one only fills in the form. */

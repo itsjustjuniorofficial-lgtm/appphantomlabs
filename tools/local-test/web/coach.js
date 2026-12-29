@@ -91,19 +91,19 @@ const log = (...a) => console.log(...a);
   await p.getByText('Add habit', { exact: true }).last().click(); await p.waitForTimeout(2000);
   await p.getByText('Add habit', { exact: true }).last().click(); await p.waitForTimeout(500);
   await p.getByPlaceholder('New habit, e.g. Read 10 pages').fill('Read 10 pages');
-  await p.getByText('easy · 10 XP', { exact: true }).click();
+  log('no picking how much XP it’s worth:', await p.getByText(/^(easy|medium|hard)\b/).count() === 0);
   await p.getByText('Add habit', { exact: true }).last().click(); await p.waitForTimeout(2000);
   log('habits added:', await p.getByText('Go to the gym', { exact: true }).count(), await p.getByText('Read 10 pages', { exact: true }).count());
-  log('gym habit needs photo:', await p.getByText(/hard · 📸 photo|medium · 📸 photo/).count() > 0);
+  log('gym habit needs photo:', await p.getByText('📸 photo', { exact: true }).count() > 0);
 
   // Hold to edit
   await hold(p.getByText('Read 10 pages', { exact: true }));
   log('habit editor opened:', await p.getByText('Edit habit', { exact: true }).count() > 0);
   await p.getByLabel('Habit name').fill('Read 15 pages');
-  await p.getByText('hard · 35 XP', { exact: true }).last().click();
+  log('nor when editing:', await p.getByText(/^(easy|medium|hard)\b/).count() === 0);
   await shot('05-edit-habit');
   await p.getByText('Save changes', { exact: true }).click(); await p.waitForTimeout(2000);
-  log('habit renamed + now hard (+35):', await p.getByText('Read 15 pages', { exact: true }).count() > 0, await p.getByText('+35').count() >= 1);
+  log('habit renamed, both pay +20:', await p.getByText('Read 15 pages', { exact: true }).count() > 0, await p.getByText('+20', { exact: true }).count() === 2);
 
   // Delete a habit from the editor
   await hold(p.getByText('Read 15 pages', { exact: true }));

@@ -14,7 +14,7 @@ import { applySplit, leaveSplit, type ReadySplit } from './plan/splits';
 import { turnOffPush } from './push';
 import { loadWakeUp, saveWakeUp, saveWakeUpDay, WAKE_OFF, type WakeUp } from './pushups';
 import { supabase } from './supabase';
-import type { CheckIn, Difficulty, Goal, Habit, Plan, User, WeeklyReview, WorkoutDay, XpEvent } from './types';
+import type { CheckIn, Goal, Habit, Plan, User, WeeklyReview, WorkoutDay, XpEvent } from './types';
 
 export type { ToggleResult } from './api';
 
@@ -110,12 +110,12 @@ type Store = State & {
   completeMission: (id: string) => Promise<boolean>;
   /** Put gear on your ghost, or take a slot off (null). */
   wear: (slot: Slot, item: string | null) => Promise<void>;
-  addHabit: (title: string, difficulty: Difficulty, proofPrompt?: string) => Promise<void>;
+  addHabit: (title: string, proofPrompt?: string) => Promise<void>;
   /** Start a Lock In (or change its habits) with habits you have, plus ideas that become new habits. */
   setLockIn: (habitIds: string[], ideas: LockInIdea[]) => Promise<void>;
   stopLockIn: () => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
-  editHabit: (id: string, changes: { title: string; difficulty: Difficulty; photoProof: boolean }) => Promise<void>;
+  editHabit: (id: string, changes: { title: string; photoProof: boolean }) => Promise<void>;
   submitWeeklyReview: (r: ReviewInput) => Promise<void>;
   /** Finish today's plan workout with a photo: +35 XP and muscle points. */
   logWorkout: (w: { focus: string; primary: string[]; secondary: string[] }, photoUri?: string) => Promise<api.WorkoutResult>;
@@ -351,9 +351,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     },
 
-    async addHabit(title, difficulty, proofPrompt) {
+    async addHabit(title, proofPrompt) {
       await api.addHabits([
-        { title: title.trim(), icon: proofPrompt ? 'camera-outline' : 'checkmark-circle-outline', difficulty, proofPrompt },
+        { title: title.trim(), icon: proofPrompt ? 'camera-outline' : 'checkmark-circle-outline', proofPrompt },
       ]);
       await refresh();
     },
@@ -380,13 +380,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await refresh();
     },
 
-    async editHabit(id, { title, difficulty, photoProof }) {
+    async editHabit(id, { title, photoProof }) {
       const habit = state.habits.find((h) => h.id === id);
       if (!habit) return;
       const proofPrompt = photoProof ? (habit.proofPrompt ?? suggestProof(title) ?? 'Snap a photo to prove it and earn your XP.') : null;
       await api.updateHabit(id, {
         title: title.trim(),
-        difficulty,
         proofPrompt,
         icon: photoProof ? 'camera-outline' : habit.icon === 'camera-outline' ? 'checkmark-circle-outline' : habit.icon,
       });

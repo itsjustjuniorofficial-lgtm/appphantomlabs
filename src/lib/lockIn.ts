@@ -1,5 +1,5 @@
 import type { IconName } from '../components/ui';
-import type { Difficulty, Habit } from './types';
+import type { Habit } from './types';
 
 /**
  * The 30-day Lock In: pick a few of your habits, and every day you finish all
@@ -54,32 +54,32 @@ export function lockInText(v: LockInView): string {
     : `${need} more habit${need === 1 ? '' : 's'} to fill today’s square.`;
 }
 
-export type LockInIdea = { title: string; icon: IconName; difficulty: Difficulty };
+export type LockInIdea = { title: string; icon: IconName };
 
 /** Ideas for people who don't have the habit yet. Nothing about food limits, weight or looks. */
 export const LOCK_IN_IDEAS: { group: string; items: LockInIdea[] }[] = [
   {
     group: 'Gym and moving',
     items: [
-      { title: 'Lift weights or do push-ups', icon: 'barbell-outline', difficulty: 'hard' },
-      { title: '30-minute walk', icon: 'walk-outline', difficulty: 'medium' },
-      { title: '10 min of stretching', icon: 'body-outline', difficulty: 'easy' },
+      { title: 'Lift weights or do push-ups', icon: 'barbell-outline' },
+      { title: '30-minute walk', icon: 'walk-outline' },
+      { title: '10 min of stretching', icon: 'body-outline' },
     ],
   },
   {
     group: 'Less phone',
     items: [
-      { title: 'No phone for the first hour', icon: 'phone-portrait-outline', difficulty: 'medium' },
-      { title: '2 hours with no scrolling', icon: 'hourglass-outline', difficulty: 'medium' },
-      { title: 'Phone out of my room at night', icon: 'moon-outline', difficulty: 'hard' },
+      { title: 'No phone for the first hour', icon: 'phone-portrait-outline' },
+      { title: '2 hours with no scrolling', icon: 'hourglass-outline' },
+      { title: 'Phone out of my room at night', icon: 'moon-outline' },
     ],
   },
   {
     group: 'Everyday',
     items: [
-      { title: 'In bed by 11pm', icon: 'bed-outline', difficulty: 'medium' },
-      { title: 'Read 10 pages', icon: 'book-outline', difficulty: 'medium' },
-      { title: 'Homework or work before games', icon: 'school-outline', difficulty: 'medium' },
+      { title: 'In bed by 11pm', icon: 'bed-outline' },
+      { title: 'Read 10 pages', icon: 'book-outline' },
+      { title: 'Homework or work before games', icon: 'school-outline' },
     ],
   },
 ];

@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { addDays, dayKey } from './dates';
 import type { LockInInfo } from './lockIn';
 import { supabase } from './supabase';
-import type { ChatMessage, CheckIn, Difficulty, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
+import type { ChatMessage, CheckIn, Goal, Habit, Plan, PublicProfile, User, WeeklyReview, XpEvent } from './types';
 import type { WorkoutLog } from './muscles';
 import { uid } from './uid';
 
@@ -245,7 +245,7 @@ export async function loadMyData(userId: string): Promise<MyData> {
   const since = dayKey(addDays(new Date(), -HISTORY_DAYS));
   const [checkIns, habits, completions, goals, xp, reviews, workouts, quests, missions] = await Promise.all([
     supabase.from('check_ins').select('answers, plan, created_at').order('created_at', { ascending: false }).limit(1),
-    supabase.from('habits').select('id, title, icon, difficulty, proof_prompt, created_at').is('archived_at', null).order('created_at'),
+    supabase.from('habits').select('id, title, icon, proof_prompt, created_at').is('archived_at', null).order('created_at'),
     supabase.from('habit_completions').select('habit_id, day, proof_path').gte('day', since),
     supabase.from('goals').select('id, title, why, created_at, completed_at, milestones(id, title, done, position)').order('created_at'),
     supabase
@@ -281,7 +281,6 @@ export async function loadMyData(userId: string): Promise<MyData> {
         id: h.id,
         title: h.title,
         icon: h.icon,
-        difficulty: h.difficulty as Difficulty,
         proofPrompt: h.proof_prompt ?? undefined,
         createdAt: h.created_at,
         completions: mine.map((c) => c.day),
@@ -385,14 +384,15 @@ export async function saveCheckIn(c: CheckIn, plan: Plan) {
   fail(error);
 }
 
-type NewHabit = { title: string; icon: string; difficulty: Difficulty; proofPrompt?: string };
+type NewHabit = { title: string; icon: string; proofPrompt?: string };
 
 /** Adds them and gives back their ids. */
 export async function addHabits(habits: NewHabit[]): Promise<string[]> {
   if (!habits.length) return [];
   const { data, error } = await supabase
     .from('habits')
-    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: h.difficulty, proof_prompt: h.proofPrompt ?? null })))
+    // The table still has a difficulty column from when people picked one. It changes nothing.
+    .insert(habits.map((h) => ({ title: h.title, icon: h.icon, difficulty: 'medium', proof_prompt: h.proofPrompt ?? null })))
     .select('id');
   fail(error);
   return (data ?? []).map((h) => h.id as string);
@@ -404,7 +404,8 @@ export async function archiveHabits(ids: string[]) {
   fail(error);
 }
 
-export type ToggleResult = 'done' | 'undone' | 'needs-photo' | 'too-many';
+/** 'done-no-xp': it counts, but it's past the first few habits that pay XP today. */
+export type ToggleResult = 'done' | 'done-no-xp' | 'undone' | 'needs-photo' | 'too-many';
 
 export async function toggleHabit(userId: string, habitId: string, day: string, photoUri?: string): Promise<ToggleResult> {
   const proofPath = photoUri ? await upload('proofs', userId, photoUri) : null;
@@ -436,10 +437,10 @@ export async function logWorkout(
   return data as WorkoutResult;
 }
 
-export async function updateHabit(id: string, h: { title: string; difficulty: Difficulty; proofPrompt: string | null; icon: string }) {
+export async function updateHabit(id: string, h: { title: string; proofPrompt: string | null; icon: string }) {
   const { error } = await supabase
     .from('habits')
-    .update({ title: h.title, difficulty: h.difficulty, proof_prompt: h.proofPrompt, icon: h.icon })
+    .update({ title: h.title, proof_prompt: h.proofPrompt, icon: h.icon })
     .eq('id', id);
   fail(error);
 }

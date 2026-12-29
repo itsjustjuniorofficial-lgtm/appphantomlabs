@@ -1,6 +1,7 @@
-export type Difficulty = 'easy' | 'medium' | 'hard';
-
-export const XP_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 35 };
+/** Every habit pays the same, so there's nothing to pick (or cheat with). Must match toggle_habit in the set XP SQL file. */
+export const XP_HABIT = 20;
+/** Only the first few habits each day pay XP. The rest still count for everything else. */
+export const PAID_HABITS_PER_DAY = 6;
 export const XP_PERFECT_DAY = 25;
 export const XP_WEEKLY_REVIEW = 50;
 
@@ -31,7 +32,6 @@ export type Habit = {
   id: string;
   title: string;
   icon: string; // Ionicons name
-  difficulty: Difficulty;
   completions: string[]; // YYYY-MM-DD
   createdAt: string;
   /** If set, completing the habit needs a photo taken with the camera. */

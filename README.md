@@ -33,7 +33,7 @@ open it in a browser.
 
 | Tab | What it does |
 | --- | --- |
-| **Track** | Your XP circle, the Phantom's path (see below) and your own daily habits (nothing is added for you), with one small daily mission on top. Tap a habit to complete it and earn XP; finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit to edit or delete it. |
+| **Track** | Your XP circle, the Phantom's path (see below) and your own daily habits (nothing is added for you), with one small daily mission on top. Tap a habit to complete it and earn 20 XP (your first 6 a day; more still count for the streak and the path); finish every habit for a perfect-day bonus. Habits can require a camera photo as proof. A habit can only be checked/unchecked 3 times a day. Hold a habit to edit or delete it. |
 | **My Plan** | Opens three pages. **Gym** (each part is a drop-down; Today starts open): you make your own workout for each day (`/workout`: name it, pick exercises by muscle or type your own, sets and reps, cardio) and tap **Finish workout** for +35 XP and muscle points. **Suggested workouts** offers two weeks to start from: one built from your check-in, and the Phantom split (the founder's own week: 4 lifting days, run/swim + sauna days, Sunday off). **Muscle ranks** is a front/back body map where each muscle has its own rank. **Diet**: exact daily calories, protein, carbs and fat from your typed weight (plus height and body fat if known) and goal; water; a food list (proteins like 90/10 vs 80/20 beef, chicken and steak cuts, carbs, healthy fats, fruit, veg) with the macros per serving; and a day of meal ideas with what to add to hit your protein. The suggested week also adds the cardio you like (StairMaster, running, swimming…) and the sauna if your gym has one. **Looks**: your looks profile (skin, hair, how far you want to go, what you're willing to do, sun, colors, scent), a glow-up plan in order, a morning/night skin routine for your skin type, **Your colors** (color theory: your season, best colors, basics and colors to skip, from your vein color, sun reaction, hair and eyes), **Your scent** (vanilla, bourbon & whiskey, tobacco or fresh: a matching cologne, body wash and lotion), sections for skin, tan (self-tanner, no sun damage), sleep, food, eye area (whiter eyes), mouth and lips (pinker lips), teeth (whitening), facial hair, hair and body, each tip linked to its study or guideline, product picks per category with the team's favorites marked "Phantom pick" (Based Body Works, La Roche-Posay, Manscaped), and a "skip these" list of harmful trends. |
 | **Ranks** | Top 10 today, top 500 this week, top 500 this month, ranked by XP earned in that period. |
 | **Community** | Group chat with a built-in filter (no swearing or slurs, no phone numbers, emails or links; social handles are fine) and emoji reactions (🔥 💪 😂 👻). Tap a message to react, report it or block the person; hold to report. Tap anyone to see their profile. |
@@ -143,7 +143,7 @@ Also:
   keep the plan, make it easier (drop habits), push harder (add a challenge) or
   redo the workout/diet plan. +50 XP, saved on your profile.
 
-XP: easy habit 10, medium 20, hard 35, perfect day +25, goal milestone 50
+XP: every habit 20 (the first 6 a day; nobody picks the amount), perfect day +25, goal milestone 50
 (first 3 a day), goal complete 200 (goals at least 2 days old), weekly
 check-in 50. Limits: 15 habits at a time and 10 new a day; 5 active goals,
 5 new a week, 8 milestones each. Logged workout 35 (one a day).
@@ -277,14 +277,17 @@ in the app or share it.
    click **Run**. It turns on the 30-day Lock In, and shows crews each other's
    workouts and Lock In squares. Until it's run, the Lock In stays hidden. If
    you ever re-run step 14, run this one again after it.
-19. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
+19. New query again: paste `supabase/migrations/20261229000000_set_xp.sql` and
+   click **Run**. Every habit now pays a set 20 XP, for the first 6 a day. Until
+   it's run, habits people marked easy or hard still pay the old 10 or 35.
+20. **Authentication → Sign In / Providers → Email**: "Confirm email" is on by
    default, so new accounts must click the link in their inbox before logging
    in. Turn it off while testing if you want instant sign-up. If you keep it
    on, set **Authentication → URL Configuration → Site URL** to wherever the
    link should land.
-20. **Password reset emails**: they only go out once Supabase has an email
+21. **Password reset emails**: they only go out once Supabase has an email
    account to send from. Steps in `docs/APPSTORE.md` (step 1).
-21. **Turn off the old AI parts** (only on a project that had them):
+22. **Turn off the old AI parts** (only on a project that had them):
    **Edge Functions** → `mcp` (and `coach`, if it's there) → delete it. Then
    **Authentication** → **OAuth Server** → turn it off.
 

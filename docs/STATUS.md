@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-27 (30-day Lock In, cards to post). Update this file at the end of every session:
+_Last updated: 2026-12-29 (every habit pays the same XP). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Done (newest first)
@@ -8,6 +8,20 @@ move finished work to "Done", record new decisions and open questions._
 Each round below came with its own SQL file in `supabase/migrations/`, except
 where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
+
+**Every habit pays a set 20 XP** (`20261229000000_set_xp.sql`, README step 19; owner asked 2026-12-29)
+- **The owner has to run the SQL** (step 19). Until then new habits pay 20, and habits
+  people had marked easy or hard still pay 10 or 35.
+- A daily user pointed out that picking easy / medium / hard let people cheat. Nobody
+  picks now, and `habits.difficulty` is a leftover column nothing reads.
+- **Only the first 6 habits checked off in a day pay XP** (owner picked 6 over 10 or no
+  limit). The rest still count for the streak, path, Lock In and perfect day. It's counted from
+  `xp_events`, so deleting and re-adding habits doesn't get around it. `toggle_habit` is now
+  defined in this file and can return `done-no-xp`.
+- The numbers are `XP_HABIT` and `PAID_HABITS_PER_DAY` in `lib/types.ts` and must match the SQL
+  (a unit test checks). XP people already had stays.
+- Still on trust: workouts, missions and push-ups (once a day each).
+- Tests: `db/test16-setxp.sql`, `unit/setxp.test.ts`, web `setxp.js`.
 
 **30-day Lock In, cards to post, more gym and crews** (`20261228000000_lock_in.sql`, README step 18; owner asked 2026-12-27)
 - **SQL run by the owner** (step 18; checked 2026-12-27: `lock_ins`, `my_lock_in` and
@@ -40,7 +54,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 - **All AI is gone** (owner: "remove all of it"): the AI coach, Face check, the
   Claude/ChatGPT connection and their functions. Old sections below that mention them are
   history. The owner deleted the `mcp` function and turned off the OAuth server in Supabase
-  (README step 21; both confirmed gone 2026-12-27).
+  (README step 22; both confirmed gone 2026-12-27).
 - **The coach chat is gone too** (owner, 2026-12-24: "i thought i said get rid of the ai its still
   there the phantom coach"). It was scripted, but it looked like AI. Removed: the floating
   button, "Just talk", the workout-editing chat (`/edit-routine`), and the chat look of the

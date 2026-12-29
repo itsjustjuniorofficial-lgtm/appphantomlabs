@@ -71,7 +71,7 @@ export const NUDGE_HOURS = [8, 12, 17, 19, 21];
 /** One line per weekday (1 = Sunday), so the reminder doesn't feel like a robot. */
 const NUDGES: Record<number, { title: string; body: string }> = {
   1: { title: 'Sunday reset 🔁', body: 'Knock out your habits, then plan the week. Future you says thanks.' },
-  2: { title: 'New week, new quest 🏁', body: 'This week’s quest is live. 3× XP if you finish it.' },
+  2: { title: 'New week, new quest 🏁', body: 'This week’s quest is live. 5× XP if you finish it.' },
   3: { title: 'Keep the fire going 🔥', body: 'Two minutes on your habits keeps your streak alive.' },
   4: { title: 'Halfway to Thursday 💪', body: 'Check off one habit right now. Momentum beats motivation.' },
   5: { title: 'The leaderboard moved 👀', body: 'Your habits are waiting. Every one is XP.' },

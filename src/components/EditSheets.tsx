@@ -3,8 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { errorText, useStore } from '../lib/store';
 import { colors, radius, space, type } from '../lib/theme';
-import { XP_BY_DIFFICULTY, type Difficulty, type Habit } from '../lib/types';
-import { Button, Chip } from './ui';
+import type { Habit } from '../lib/types';
+import { Button } from './ui';
 
 function confirmDelete(title: string, onYes: () => void) {
   if (Platform.OS === 'web') {
@@ -42,7 +42,6 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 export function HabitEditor({ habit, onClose }: { habit: Habit; onClose: () => void }) {
   const { editHabit, removeHabit } = useStore();
   const [title, setTitle] = useState(habit.title);
-  const [difficulty, setDifficulty] = useState<Difficulty>(habit.difficulty);
   const [photo, setPhoto] = useState(!!habit.proofPrompt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,11 +69,6 @@ export function HabitEditor({ habit, onClose }: { habit: Habit; onClose: () => v
         placeholderTextColor={colors.textFaint}
         accessibilityLabel="Habit name"
       />
-      <View style={styles.chips}>
-        {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-          <Chip key={d} label={`${d} · ${XP_BY_DIFFICULTY[d]} XP`} selected={difficulty === d} onPress={() => setDifficulty(d)} />
-        ))}
-      </View>
       <Pressable onPress={() => setPhoto((p) => !p)} style={styles.toggle} accessibilityRole="checkbox" accessibilityState={{ checked: photo }}>
         <Ionicons name={photo ? 'checkbox' : 'square-outline'} size={20} color={photo ? colors.primary : colors.textMuted} />
         <Text style={[type.body, { flex: 1 }]}>Needs a photo to earn XP</Text>
@@ -88,7 +82,7 @@ export function HabitEditor({ habit, onClose }: { habit: Habit; onClose: () => v
           <Button
             label="Save changes"
             disabled={!title.trim()}
-            onPress={() => run(() => editHabit(habit.id, { title, difficulty, photoProof: photo }))}
+            onPress={() => run(() => editHabit(habit.id, { title, photoProof: photo }))}
           />
           <Pressable
             onPress={() => confirmDelete(`Delete “${habit.title}”?`, () => run(() => removeHabit(habit.id)))}
@@ -129,7 +123,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   addStep: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },

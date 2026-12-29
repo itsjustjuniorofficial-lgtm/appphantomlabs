@@ -30,9 +30,9 @@ import { takeProofPhoto } from '../../lib/photos';
 import { activeDays, errorText, useStore, xpSince, type ToggleResult } from '../../lib/store';
 import { colors, radius, soft, space, type } from '../../lib/theme';
 import {
-  XP_BY_DIFFICULTY,
+  PAID_HABITS_PER_DAY,
+  XP_HABIT,
   XP_WEEKLY_REVIEW,
-  type Difficulty,
   type Habit,
 } from '../../lib/types';
 import { reviewIsDue } from '../../lib/weekly';
@@ -155,6 +155,9 @@ export default function Track() {
 
 type Toast = { text: string; tone: 'good' | 'bad' };
 
+const doneText = (result: ToggleResult, h: Habit) =>
+  result === 'done' ? `+${XP_HABIT} XP · ${h.title}` : `Done · ${h.title}. XP is for your first ${PAID_HABITS_PER_DAY} a day, but this still counts.`;
+
 function HabitList({
   habits,
   setToast,
@@ -166,16 +169,24 @@ function HabitList({
   adding: boolean;
   setAdding: (on: boolean) => void;
 }) {
-  const { toggleHabit, addHabit, missions } = useStore();
+  const { toggleHabit, addHabit, missions, xpLog } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [title, setTitle] = useState('');
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [photoProof, setPhotoProof] = useState(false);
   const [proofFor, setProofFor] = useState<Habit | null>(null);
   const [busy, setBusy] = useState(false);
   const today = dayKey();
 
   const allDone = habits.length > 0 && habits.every((h) => h.completions.includes(today)) && (!missions || missions.some((m) => m.day === today));
+
+  // What today's habits paid, by habit. Past the limit, a habit shows a check but no XP.
+  const paid = new Map(
+    xpLog.flatMap((e): [string, number][] => {
+      const [kind, id, day] = (e.ref ?? '').split(':');
+      return kind === 'habit' && day === today ? [[id, e.amount]] : [];
+    })
+  );
+  const xpOf = (h: Habit) => paid.get(h.id) ?? (paid.size >= PAID_HABITS_PER_DAY ? 0 : XP_HABIT);
 
   const fail = (e: unknown) => setToast({ text: errorText(e), tone: 'bad' });
 
@@ -186,12 +197,12 @@ function HabitList({
     } catch (e) {
       return fail(e);
     }
-    if (result === 'done') winFeel();
+    if (result === 'done' || result === 'done-no-xp') winFeel();
     else if (result === 'undone') tapFeel();
     if (result === 'needs-photo') setProofFor(h);
     else if (result === 'too-many')
       setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
-    else if (result === 'done') setToast({ text: `+${XP_BY_DIFFICULTY[h.difficulty]} XP · ${h.title}`, tone: 'good' });
+    else if (result === 'done' || result === 'done-no-xp') setToast({ text: doneText(result, h), tone: 'good' });
   }
 
   async function snap() {
@@ -206,9 +217,9 @@ function HabitList({
         return;
       }
       const result = await toggleHabit(proofFor.id, res.uri);
-      if (result === 'done') {
+      if (result === 'done' || result === 'done-no-xp') {
         winFeel();
-        setToast({ text: `📸 Verified · +${XP_BY_DIFFICULTY[proofFor.difficulty]} XP`, tone: 'good' });
+        setToast({ text: `📸 ${doneText(result, proofFor)}`, tone: 'good' });
       }
       if (result === 'too-many')
         setToast({ text: "You've changed this habit too many times today. It's locked until tomorrow.", tone: 'bad' });
@@ -262,13 +273,11 @@ function HabitList({
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.heading, done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>{h.title}</Text>
-              <Text style={type.small}>
-                {streak > 0 ? `🔥 ${streak} day streak · ` : ''}
-                {h.difficulty}
-                {h.proofPrompt ? ' · 📸 photo' : ''}
-              </Text>
+              {streak > 0 || h.proofPrompt ? (
+                <Text style={type.small}>{[streak > 0 && `🔥 ${streak} day streak`, h.proofPrompt && '📸 photo'].filter(Boolean).join(' · ')}</Text>
+              ) : null}
             </View>
-            <Text style={[styles.xp, done && { color: colors.success }]}>+{XP_BY_DIFFICULTY[h.difficulty]}</Text>
+            {xpOf(h) ? <Text style={[styles.xp, done && { color: colors.success }]}>+{xpOf(h)}</Text> : null}
           </Pressable>
         );
       })}
@@ -287,11 +296,6 @@ function HabitList({
             autoFocus
             maxLength={60}
           />
-          <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-            {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-              <Chip key={d} label={`${d} · ${XP_BY_DIFFICULTY[d]} XP`} selected={difficulty === d} onPress={() => setDifficulty(d)} />
-            ))}
-          </View>
           <Pressable onPress={() => setPhotoProof((p) => !p)} style={styles.proofToggle}>
             <Ionicons name={photoProof ? 'checkbox' : 'square-outline'} size={20} color={photoProof ? colors.primary : colors.textMuted} />
             <View style={{ flex: 1 }}>
@@ -310,7 +314,6 @@ function HabitList({
                 onPress={() => {
                   addHabit(
                     title,
-                    difficulty,
                     photoProof ? (suggestProof(title) ?? 'Snap a photo to prove it and earn your XP.') : undefined
                   ).catch(fail);
                   setTitle('');
@@ -327,6 +330,11 @@ function HabitList({
       <Text style={[type.small, { textAlign: 'center', fontSize: 12 }, allDone && { color: colors.success, fontSize: 13, fontWeight: '700' }]}>
         {allDone ? 'Everything done today 🏆 See you tomorrow.' : 'Tap to complete · hold to edit or delete · finish all for +25 bonus'}
       </Text>
+      {habits.length > PAID_HABITS_PER_DAY ? (
+        <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>
+          Your first {PAID_HABITS_PER_DAY} habits each day pay {XP_HABIT} XP. The rest still move your ghost and keep your streak.
+        </Text>
+      ) : null}
 
       {editing ? <HabitEditor habit={editing} onClose={() => setEditing(null)} /> : null}
 

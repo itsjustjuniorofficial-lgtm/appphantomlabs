@@ -150,7 +150,6 @@ export default function WeeklyReviewScreen() {
                 >
                   <Ionicons name={on ? 'add-circle' : 'ellipse-outline'} size={22} color={on ? colors.success : colors.textFaint} />
                   <Text style={[type.body, { flex: 1 }]}>{o.title}</Text>
-                  <Text style={type.small}>{o.difficulty}</Text>
                 </Pressable>
               );
             })}
