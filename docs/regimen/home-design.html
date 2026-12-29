@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Home, day and night</title><style>
+/*FONTS*/
+@property --n{syntax:'<number>';inherits:true;initial-value:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#3a3a38;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#fit{width:390px;height:844px;flex:none;transform-origin:center}
+.ph{--n:0;width:390px;height:844px;position:relative;overflow:hidden;background:#F2EEE4;transition:--n 7s cubic-bezier(.45,.05,.35,1)}
+.ph.night{--n:1}.ph.cut{transition:none}
+.layer{position:absolute;inset:0}.layer>svg{position:absolute;inset:0;display:block}
+.day{color:#161616;filter:brightness(calc(1 - var(--n)*.62)) saturate(calc(1 + var(--n)*.9))}
+.nite{color:#E8EAED;background:#08090B;-webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--n)*160% - 60%),transparent calc(var(--n)*160%));mask-image:linear-gradient(to bottom,#000 calc(var(--n)*160% - 60%),transparent calc(var(--n)*160%))}
+.day .top,.day h1,.day .sub,.day .go,.day .line{opacity:calc(1 - var(--n)*5)}.nite .top,.nite h1,.nite .sub,.nite .go,.nite .line{opacity:calc(var(--n)*3.4 - 2)}
+#sun{transform:translateY(calc(var(--n)*170px))}
+.grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+.top{position:absolute;left:30px;right:30px;top:50px;display:flex;justify-content:space-between;align-items:flex-start}
+.day .date{font:400 15px/21px CT}.nite .date{font:500 15px/21px Ba;color:#9AA1AC}
+.mini{width:70px;height:42px;display:flex;align-items:center;justify-content:center;font:600 23px/1 Co;color:#1b1916;background:#FBF8F0;padding-bottom:3px}
+.day .mini{box-shadow:0 0 0 .6px rgba(22,22,22,.28),0 5px 12px -4px rgba(60,48,24,.38)}
+.nite .mini{background:#E6E0D1;box-shadow:0 8px 18px rgba(0,0,0,.7)}
+h1{position:absolute;left:30px;right:20px;font-weight:400}
+.day h1{top:124px;font:400 71px/67px CD;letter-spacing:-1.6px;margin-left:-3px;text-shadow:0 1px 0 rgba(255,255,255,.95),0 -.6px .4px rgba(0,0,0,.35)}
+.nite h1{top:128px;font:900 119px/98px BS;letter-spacing:-1.5px;margin-left:-4px;text-transform:uppercase}
+.sub{position:absolute;left:30px;width:286px}
+.day .sub{top:276px;font:400 16px/25px CT}.nite .sub{top:246px;font:500 18px/26px Ba;color:#B9BFC8}
+.go{position:absolute;left:30px;right:30px;top:672px;height:58px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.day .go{background:#161616;color:#F2EEE4;font:400 21px/1 CT;box-shadow:inset 0 0 0 3px #161616,inset 0 0 0 3.8px rgba(242,238,228,.5)}
+.nite .go{background:#F2DC8C;color:#08090B;font:900 27px/1 BS;letter-spacing:.8px;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,15px 100%,0 calc(100% - 15px))}
+.line{position:absolute;left:30px;right:30px;top:764px;display:grid;grid-template-columns:1fr 1fr 1fr}
+.line div{position:relative;padding-top:17px}.line div:nth-child(2){text-align:center}.line div:nth-child(3){text-align:right}
+.line:before{content:'';position:absolute;left:0;right:0;top:5px;height:1px;background:currentColor;opacity:.32}
+.line i{position:absolute;top:1px;width:9px;height:9px;border-radius:50%;left:0}.line div:nth-child(2) i{left:calc(50% - 4.5px)}.line div:nth-child(3) i{left:auto;right:0}
+.day .line{font:400 14px/19px CT;color:#161616}.day .line i{background:#F2EEE4;box-shadow:inset 0 0 0 1px #161616}.day .line .on i{background:#7A1420;box-shadow:none}.day .line .on{color:#7A1420}
+.nite .line{font:700 18px/19px BS;letter-spacing:.5px;text-transform:uppercase;color:#8A919C}.nite .line i{background:#8A919C}.nite .line .on{color:#F2DC8C}.nite .line .on i{background:#F2DC8C;box-shadow:0 0 0 4px rgba(242,220,140,.16)}
+#rain{animation:rain .9s linear infinite}@keyframes rain{to{transform:translate(-26px,120px)}}
+#fog{animation:fog 26s ease-in-out infinite alternate}@keyframes fog{to{transform:translateX(-46px)}}
+.lamp{opacity:0}.night .lamp{animation:lamp 1.5s 6.300s both}.cut.night .lamp{animation:none;opacity:1}
+@keyframes lamp{0%,9%{opacity:0}10%{opacity:.7}14%,30%{opacity:.08}34%{opacity:.85}40%{opacity:.3}60%,100%{opacity:1}}
+#ctl{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:500 14px/1 Ba,sans-serif;color:#F2EEE4;background:rgba(20,20,20,.82);border:1px solid rgba(242,238,228,.35);padding:12px 18px;cursor:pointer;white-space:nowrap}
+#ctl:focus-visible,.go:focus-visible{outline:2px solid #7A1420;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.ph{transition:none}#rain,#fog{animation:none}.night .lamp{animation:none;opacity:1}}
+</style></head><body><div id="fit"><div class="ph" id="ph">
+<section class="layer day" aria-label="Home, morning"><svg id="ds" width="390" height="844" viewBox="0 0 390 844"></svg>
+<svg class="grain" width="390" height="844"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9 .62" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .36  0 0 0 0 .26  0 0 0 .30 -.06"/></filter><rect width="390" height="844" filter="url(#g)"/></svg>
+<div class="top"><p class="date">Tuesday<br>7:02</p><div class="mini" aria-label="Your card. Discipline Score 84">84</div></div>
+<h1>The<br>Routine</h1><p class="sub">Five items, under a minute. Nobody is watching. Do it properly.</p>
+<button class="go">Begin</button><div class="line"><div class="on"><i></i>Routine</div><div><i></i>Lock In</div><div><i></i>Debrief</div></div></section>
+<section class="layer nite" aria-label="Home, night"><svg id="ns" width="390" height="844" viewBox="0 0 390 844"></svg>
+<div class="top"><p class="date">Tuesday<br>22:41</p><div class="mini" aria-label="Your card. Discipline Score 86">86</div></div>
+<h1>Debrief</h1><p class="sub">One honest line. Three targets for tomorrow. Then sleep.</p>
+<button class="go">Begin</button><div class="line"><div><i></i>Routine</div><div><i></i>Lock In</div><div class="on"><i></i>Debrief</div></div></section>
+</div></div><button id="ctl">Let the sun set</button><script>
+// One skyline, drawn twice: engraved on paper by day, lit by a single lamp at night.
+let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const BASE=640; // the ledge
+const B=[[-8,46,150,'flat'],[40,34,206,'set'],[76,40,118,'tank'],[118,30,246,'spire'],[150,44,164,'set'],[196,30,112,'flat'],[228,40,226,'set'],[270,34,140,'tank'],[306,42,192,'flat'],[350,48,128,'set']];
+const FAR=[[14,30,196],[64,24,150],[104,22,170],[140,26,214],[186,30,186],[222,20,160],[258,28,206],[296,22,232],[334,30,170],[366,30,196]];
+const shape=(x,w,h,k)=>{const y=BASE-h;
+ if(k==='set'){const a=w*.18,b=w*.34;return `M${x} ${BASE}V${y+34}H${x+a}V${y+14}H${x+b}V${y}H${x+w-b}V${y+14}H${x+w-a}V${y+34}H${x+w}V${BASE}Z`}
+ if(k==='spire'){const c=x+w/2;return `M${x} ${BASE}V${y+46}H${x+4}V${y+28}H${x+9}L${c-1} ${y+6}V${y-26}H${c+1}V${y+6}L${x+w-9} ${y+28}H${x+w-4}V${y+46}H${x+w}V${BASE}Z`}
+ return `M${x} ${BASE}V${y}H${x+w}V${BASE}Z`};
+const tank=(x,w,h)=>{const c=x+w*.52,y=BASE-h;return {legs:`M${c-7} ${y}V${y-10}M${c+7} ${y}V${y-10}M${c} ${y}V${y-10}`,body:`M${c-9} ${y-10}V${y-25}L${c} ${y-33}L${c+9} ${y-25}V${y-10}Z`}};
+// ── day
+let d='<defs>';B.forEach(([x,w,h,k],i)=>d+=`<clipPath id="c${i}"><path d="${shape(x,w,h,k)}"/></clipPath>`);
+d+=`<clipPath id="sc"><circle cx="286" cy="430" r="56"/></clipPath><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2EEE4" stop-opacity="0"/><stop offset="1" stop-color="#F2EEE4"/></linearGradient></defs>`;
+let sun='';for(let y=376,s=1.7;y<488;y+=s){sun+=`<path d="M228 ${y.toFixed(1)}H344"/>`;s=1.700+(488-y)*.022}
+d+=`<g id="sun"><g clip-path="url(#sc)" stroke="#161616" stroke-width=".75">${sun}</g><circle cx="286" cy="430" r="56" fill="none" stroke="#161616" stroke-width=".9"/></g>`;
+FAR.forEach(([x,w,h])=>{d+=`<path d="M${x} ${BASE}V${BASE-h}H${x+w}V${BASE}" fill="#F2EEE4" stroke="#161616" stroke-width=".45" opacity=".95"/>`;for(let l=x+2.500;l<x+w;l+=2.900)d+=`<path d="M${l.toFixed(1)} ${BASE-h}V${BASE}" stroke="#161616" stroke-width=".28"/>`});
+B.forEach(([x,w,h,k],i)=>{const y=BASE-h;
+ if(k==='tank'){const t=tank(x,w,h);d+=`<path d="${t.legs}" stroke="#161616" stroke-width=".9"/><path d="${t.body}" fill="#F2EEE4" stroke="#161616" stroke-width=".9"/>`;const c=x+w*.52;for(let l=c-1;l<c+9;l+=1.700)d+=`<path d="M${l} ${y-27}V${y-10}" stroke="#161616" stroke-width=".5"/>`}
+ d+=`<path d="${shape(x,w,h,k)}" fill="#F2EEE4"/><g clip-path="url(#c${i})" stroke="#161616">`;
+ const e=x+w*.60;for(let q=y-30;q<BASE;q+=1.750)d+=`<path d="M${e.toFixed(1)} ${q.toFixed(1)}H${x+w}" stroke-width=".62"/>`;
+ for(let q=y+(k==='spire'?56:k==='set'?42:12);q<BASE-4;q+=9.500)for(let v=x+4.500;v<e-4;v+=5.800)d+=`<path d="M${v.toFixed(1)} ${q}v4.600" stroke-width="1.500"/>`;
+ d+=`</g><path d="${shape(x,w,h,k)}" fill="none" stroke="#161616" stroke-width=".95"/>`});
+d+=`<rect y="590" width="390" height="52" fill="url(#pf)"/><path d="M30 642H360" stroke="#161616" stroke-width="1"/><path d="M30 645.500H360" stroke="#161616" stroke-width=".4"/>`;
+ds.innerHTML=d;
+// ── night
+const LX=330,LY=466; let n=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08090B"/><stop offset=".45" stop-color="#0D1014"/><stop offset=".78" stop-color="#262C35"/><stop offset="1" stop-color="#1B1F26"/></linearGradient>
+<linearGradient id="cone" gradientUnits="userSpaceOnUse" x1="${LX}" y1="${LY}" x2="150" y2="650"><stop offset="0" stop-color="#F2DC8C" stop-opacity=".72"/><stop offset=".5" stop-color="#F2DC8C" stop-opacity=".26"/><stop offset="1" stop-color="#F2DC8C" stop-opacity=".10"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#F2DC8C" stop-opacity=".9"/><stop offset=".25" stop-color="#F2DC8C" stop-opacity=".28"/><stop offset="1" stop-color="#F2DC8C" stop-opacity="0"/></radialGradient>
+<linearGradient id="pool" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#F2DC8C" stop-opacity=".5"/><stop offset="1" stop-color="#F2DC8C" stop-opacity=".12"/></linearGradient>
+<filter id="bl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="17"/></filter><filter id="b2"><feGaussianBlur stdDeviation="2.200"/></filter></defs><rect width="390" height="844" fill="url(#sky)"/>`;
+FAR.forEach(([x,w,h])=>n+=`<path d="M${x} ${BASE}V${BASE-h}H${x+w}V${BASE}Z" fill="#1B2027"/>`);
+n+=`<g filter="url(#bl)" opacity=".55"><ellipse cx="120" cy="588" rx="190" ry="26" fill="#3A424D"/></g>`;
+B.forEach(([x,w,h,k])=>{const y=BASE-h;if(k==='tank'){const t=tank(x,w,h);n+=`<path d="${t.legs}" stroke="#0C0E11" stroke-width="1.500"/><path d="${t.body}" fill="#0C0E11"/>`}
+ n+=`<path d="${shape(x,w,h,k)}" fill="#0C0E11"/><path d="M${x+w-.5} ${BASE}V${y+(k==='flat'||k==='tank'?0:k==='spire'?46:34)}" stroke="#2C333D" stroke-width="1"/>`;
+ for(let q=y+(k==='spire'?56:k==='set'?44:14);q<BASE-30;q+=9.500)for(let v=x+5;v<x+w-6;v+=6.500)if(R()>.80)n+=`<rect x="${v.toFixed(1)}" y="${q}" width="2.600" height="4.600" fill="#59636F" opacity="${(.3+R()*.5).toFixed(2)}"/>`});
+n+=`<g id="fog" filter="url(#bl)"><ellipse cx="90" cy="622" rx="200" ry="22" fill="#55606D" opacity=".42"/><ellipse cx="350" cy="604" rx="150" ry="18" fill="#4A5461" opacity=".38"/></g>`;
+let rain='';for(let i=0;i<120;i++){const x=R()*450,y=-140+R()*820,l=12+R()*20;rain+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${(-l*.216).toFixed(1)} ${l.toFixed(0)}"/>`}
+// the ledge, and the stairhead with the only lamp in the city
+n+=`<path d="M0 640H390V844H0Z" fill="#08090B"/><path d="M0 640H390" stroke="#2C333D" stroke-width="1"/><path d="M338 640V474H390V640Z" fill="#050607"/><path d="M332 474H390V468H332Z" fill="#101318"/><path d="M352 640V520H378V640" fill="none" stroke="#14181D" stroke-width="1.500"/>`;
+const fig='M54 4 C66 5 74 15 75 29 C76 37 80 42 86 48 C94 60 95 84 94 108 L98 146 L84 141 L74 148 L62 142 L50 149 L38 142 L24 147 L12 139 L-10 144 C4 124 16 100 21 78 C24 64 27 54 33 47 C38 41 37 34 37 27 C38 13 44 4 54 4Z';
+n+=`<g class="lamp"><path d="M${LX} ${LY} L48 646 L306 646Z" fill="url(#cone)"/><path d="M54 640H308V652L36 652Z" fill="url(#pool)"/><circle cx="${LX}" cy="${LY+1}" r="46" fill="url(#glow)"/></g>
+<path d="M332 474l-7 -6v-3h13v9Z" fill="#1B1F26"/><path class="lamp" d="M323 470h10l-2 4h-6Z" fill="#FFF6D6"/>
+<path d="M158 641 L120 641 L-10 653 L60 653Z" fill="#040506" class="lamp"/>
+<g transform="translate(106 510) scale(.9)"><path d="${fig}" fill="#090A0D"/><path d="M56 14 C65 15 69 23 68 32 C67 41 62 46 56 48 C49 46 43 41 43 32 C42 22 47 14 56 14Z" fill="#000"/>
+<path d="M44 52 C40 80 36 112 26 144 M60 54 C62 84 62 114 60 140 M74 56 C80 84 82 112 82 138" stroke="#1D2229" stroke-width="1.500" fill="none"/>
+<path d="M37 27 C38 13 44 4 54 4" stroke="#3A424D" stroke-width="1.200" fill="none"/>
+<g class="lamp"><path d="M54 4 C66 5 74 15 75 29 C76 37 80 42 86 48 C94 60 95 84 94 108 L98 146" stroke="#F2DC8C" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M75 30 C72 40 66 47 58 51 M87 60 C89 84 88 112 90 140" stroke="#F2DC8C" stroke-width="1.100" fill="none" opacity=".55"/><path d="M46 31.500 L54 34.800 L53 37 L47 35.500Z M66 31.500 L58 34.800 L59 37 L65 35.500Z" fill="#FFF6D6"/></g></g>
+<g id="rain" stroke="#B8C2CF" stroke-width=".7" opacity=".3">${rain}</g><path d="M0 652H390V844H0Z" fill="#08090B"/>`;
+ns.innerHTML=n;
+const q=new URLSearchParams(location.search).get('mode');const set=(on)=>{ph.classList.toggle('night',on);ctl.textContent=on?'Back to morning':'Let the sun set'};
+if(q){ph.classList.add('cut');set(q==='night');ctl.remove()}else ctl.onclick=()=>set(!ph.classList.contains('night'));
+const fit=()=>{if(q)return;const k=Math.min(innerWidth/390,(innerHeight-72)/844);document.getElementById('fit').style.transform=`translateY(-32px) scale(${k})`};fit();addEventListener('resize',fit);
+</script></body></html>
