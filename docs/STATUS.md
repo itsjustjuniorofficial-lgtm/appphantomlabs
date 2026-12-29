@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-29 (friend challenges built and tested here, **not pushed**: waiting for the owner). Update this
+_Last updated: 2026-12-29 (friend challenges went live). Update this
 file at the end of every session: move finished work to "Done", record new decisions and open questions.
 What came before friend challenges is in `docs/HISTORY.md` (not loaded automatically)._
 
@@ -9,19 +9,16 @@ What came before friend challenges is in `docs/HISTORY.md` (not loaded automatic
 - Owner's idea: friends join a group with a code, challenge each other (run 5 miles, 100 pull-ups) and see who gets
   the most XP. "we dont need the habit tracker loooks or workout or diet or community anymore". They saw four drawn
   screens and said **"Build it"**. They were promised real screens before anything goes live.
-- **Nothing is pushed.** Two local commits are waiting: the all-black look (`9cb3f5b`) and this. Pushing puts both on the website
-  friends use, so **ask first**. The order when they say yes:
-  1. The owner runs `20261230000000_friend_challenges.sql` (README step 20). The old website keeps working after it.
-  2. The owner puts the new `push/index.ts` into the `rapid-task` function.
-  3. Push, check the deploy, and offer a short message for their friends (500 characters at most).
-  Pushed before step 1, everyone who opens the website is stuck on "Groups aren't switched on yet".
+- **Live since 2026-12-29.** The owner said "Put it live", ran the SQL (README step 20; checked: the tables and functions exist and are
+  closed to signed-out people) and said the new `push/index.ts` is deployed in `rapid-task` (it answers, but nothing outside shows which
+  version it is: the test push now says "It works" without a ghost).
 - **The old app is gone from the code**: habits, workouts, diet, looks, public community, friends list, bosses, missions,
   ghost gear, badges, streaks, Lock In, wins, leaderboards, weekly quest, morning lock, plans, app tour. The last commit with all of
   it is `9cb3f5b`. No tables were dropped. XP from before counts for ranks, not for the group board.
 - How it works: README → "What's in it". Rules live in the SQL (`settle_challenge` works XP out again from the logs every time).
 - Kept: groups are the old `crews` tables, chat is `messages` with `crew_id`. The camera push-up counter is now a
   way to add to a push-up challenge.
-- **To decide with the owner before launch:** under-18s and adults can't be in one group, so friends of 17 and 18 can't
+- **Still to decide with the owner** (told twice, no answer yet): under-18s and adults can't be in one group, so friends of 17 and 18 can't
   play together. Changing it means an adult could be in a private chat with a teen, so think it through with them.
 - Not tested: live chat updates on the real Supabase (no realtime server in the test kit; the group itself refreshes every 15 s).
 
@@ -68,7 +65,7 @@ What came before friend challenges is in `docs/HISTORY.md` (not loaded automatic
 
 ## SQL on the live project
 
-Steps 1 to 19 of the README are run (19 checked 2026-12-29), except `plans.sql` (step 9), which **must not be run**. Step 20 isn't run yet.
+Steps 1 to 19 of the README are run (19 checked 2026-12-29), except `plans.sql` (step 9), which **must not be run**. Step 20 was run on 2026-12-29.
 
 ## Prizes, if they come back
 
