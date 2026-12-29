@@ -1,7 +1,14 @@
 # Status
 
-_Last updated: 2026-12-29 (every habit pays the same XP). Update this file at the end of every session:
+_Last updated: 2026-12-29 (Regimen: plan and home design, waiting for a go-ahead). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
+
+## Waiting on the owner: Regimen (2026-12-29)
+
+The owner asked for a makeover, then sent a full brief for "Regimen": bone paper by day, rooftop at
+3am by night, built around a Routine, Lock In and Debrief. Brief, plan and open questions are in
+`docs/REGIMEN.md`. **They asked for a stop after the plan and after each phase**, so write no app
+code before their go-ahead, and check there whether they agreed to stay on Expo (the brief says Next.js).
 
 ## Done (newest first)
 
