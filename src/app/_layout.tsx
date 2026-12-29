@@ -1,4 +1,4 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Celebrations } from '../components/Celebration';
@@ -27,11 +27,13 @@ const theme = {
 function RootNavigator() {
   const { stage, checkIn, retry } = useStore();
   const ready = stage === 'ready';
+  // The Regimen preview (docs/REGIMEN.md) needs no account, and nothing from the live app covers it.
+  const preview = useSegments()[0] === 'regimen';
   useNotificationRouting(ready && !!checkIn);
 
   if (openedRecovery) return <NewPassword recovery={openedRecovery} />;
 
-  if (stage === 'offline') {
+  if (stage === 'offline' && !preview) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
         <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Can’t reach Phantom Labs</Text>
@@ -41,7 +43,7 @@ function RootNavigator() {
     );
   }
 
-  if (stage === 'loading') {
+  if (stage === 'loading' && !preview) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} />
@@ -57,6 +59,9 @@ function RootNavigator() {
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/support" />
         <Stack.Screen name="invite/[username]" />
+        {['index', 'routine', 'lock-in', 'debrief', 'card', 'compare', 'stocks', 'settings'].map((name) => (
+          <Stack.Screen key={name} name={`regimen/${name}`} options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+        ))}
         <Stack.Protected guard={stage === 'signed-out'}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
@@ -97,9 +102,9 @@ function RootNavigator() {
           <Stack.Screen name="stats" />
         </Stack.Protected>
       </Stack>
-      {ready && checkIn ? <Tour /> : null}
-      {ready && checkIn ? <WakeLock /> : null}
-      {ready && checkIn ? <Celebrations /> : null}
+      {ready && checkIn && !preview ? <Tour /> : null}
+      {ready && checkIn && !preview ? <WakeLock /> : null}
+      {ready && checkIn && !preview ? <Celebrations /> : null}
     </View>
   );
 }

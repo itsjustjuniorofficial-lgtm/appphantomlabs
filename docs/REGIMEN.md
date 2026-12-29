@@ -3,36 +3,48 @@
 The owner's brief from 2026-12-29 is at the bottom, word for word. They also said "i do like 1 tho"
 about an earlier mockup (heavy condensed capitals, cut corners, city at night), so night mode uses it.
 
-**Status: plan and home design shown, waiting for the owner's go-ahead. No app code yet.**
+**Status (2026-12-29): Phase 1 is built, at `<website>/regimen`. Waiting for the owner to test it
+and say go before Phase 2.** They said "Start Phase 1" to the plan below, so all of it is agreed.
 
-`regimen/home-design.html` is the home screen in both modes (one skyline: engraved by day, one lamp
-at night). It falls back to system fonts there; the real ones are Libre Caslon Display and Text,
-Cormorant SC (card), Big Shoulders Display and Barlow, all from `@expo-google-fonts`.
-Add `?mode=day` or `?mode=night` to see one without the sunset.
+`regimen/home-design.html` is the first mockup of the home screen (it uses system fonts).
 
-## Proposed, not agreed yet
+## Agreed
 
-- **Where:** inside this app, same accounts, at a separate preview address until the owner says
-  switch. The live app stays as it is for the people using it.
-- **Tech:** Expo and Supabase, not Next.js as the brief says. The website, sign-in, reminders and
-  the iPhone build already work here, and a Next.js site would need separate work to become an iPhone app.
-- **Discipline Score:** each of the last 14 days is worth 0 to 100 (Routine 60, Lock In 20,
-  Debrief 20) and the score is the average, so a fully missed day costs at most about 7 points.
-  Rest days and Alibis are left out of the average.
-- **Card stock:** earned by holding a score, never taken away: Standard at the start, Bone 40 for
-  7 days, Eggshell 55 for 14, Embossed 70 for 30, Black 80 for 60, Obsidian 90 for 100.
-- **Night** starts at local sunset, worked out from the phone's time zone, so no location permission.
+- **Where:** inside this app, at a separate preview address, until the owner says switch. The live
+  app doesn't link to it, and nothing in the live app changed.
+- **Tech:** Expo and Supabase, not Next.js as the brief says, because the website, sign-in,
+  reminders and the iPhone build already work here.
+- **The preview keeps everything on the phone** (AsyncStorage `regimen.preview.v1`). No account, no
+  SQL, nothing sent. The database comes with crews in Phase 2.
+- **Discipline Score:** the average of the last 14 days that count. A day is 0 to 100 (Routine 60, Lock In
+  20 for 25 minutes, Debrief 20), so a missed day costs about 7. Rest days and Alibis are left out,
+  and today only counts once it helps. New members start at 0. 50 points keep a streak alive.
+- **Card stock:** earned by holding a score, never taken away: Bone 40 for 7 days, Eggshell 55 for
+  14, Embossed 70 for 30, Black 80 for 60, Obsidian 90 for 100.
+- **Night** starts at local sunset, worked out from the phone's time zone (no location permission).
+  Days turn over at 4am. The Debrief opens at 8pm. Sunday is the rest day unless changed (two at most).
 
-## Phase 1
+## How it's built (`src/regimen`)
 
-1. Design system: day and night colors, type, buttons, paper and rain, sunset change, reduced motion.
-2. Onboarding: pick 3 habits, get your card.
-3. The Routine: one habit per screen, swipe (or a button) to complete.
-4. Lock In: 25/50/90 or custom, solo. Leaving early is logged.
-5. Debrief: today, one honest line, 3 targets for tomorrow.
-6. Score and the business card, all six stocks, with sample people.
+- `rules.ts` (score, streak, Alibis, stock, what to do now), `sun.ts` (sunset), `state.ts` (saved
+  state and `act`), `copy.ts` (every word), `sample.ts` (the made-up member and people).
+- `look.ts`: colors, fonts and heading sizes. `parts/`: `Shell` (page), `controls`, `Card`, `Scene`
+  (skyline, rooftop, rain), `Tower` (one window per minute). `screens/`: one file per screen;
+  `src/app/regimen/` only points at them.
+- Fonts are cut-down copies in `assets/fonts` (open licenses, `LICENSES.txt`); they have no "№", so write "No.".
+  Card papers are drawn by `tools/regimen/cards.py`.
+- **Settings → Preview tools** pretends it's 7:02, 14:10, 22:41 or the next morning, and tries on cards.
+  Take these out before this becomes the real app.
+- The honest line, targets and own habits go through `helpFor` (988). When it shows, the Debrief ends gently, with no jokes.
+- Tests: `unit/regimen.test.ts`, web `regimen.js`.
 
-Then stop, tell the owner how to test it, and wait.
+## Phases
+
+1. **Done:** day and night, joining, Routine, Lock In, Debrief, score and card.
+2. Crews, chat, voice notes, Duels, Pacts, Signals.
+3. Live voice rooms, push notifications, Cases, sounds and polish.
+
+After each phase: stop, tell the owner how to test it, and wait.
 
 ## Settle before Phases 2 and 3
 

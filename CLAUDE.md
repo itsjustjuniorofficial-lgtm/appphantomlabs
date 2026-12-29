@@ -96,6 +96,8 @@ the owner's Supabase setup steps.
   in `push/index.ts` must match `src/lib/path.ts` (a unit test checks both).
 - Screens behind a plan use the pattern
   `can(f) ? <XUnlocked/> : <LockedScreen feature=… />` (see `src/components/Locked.tsx`).
+- `src/regimen/` and `src/app/regimen/`: the redesign, a preview at `/regimen` that nothing links to and that
+  keeps everything on the phone. Built in phases, each waiting for the owner's go-ahead: read `docs/REGIMEN.md` first.
 - Badges are computed by `badges_of()` in SQL and listed in `src/lib/badges.ts`.
 
 **Database rules**

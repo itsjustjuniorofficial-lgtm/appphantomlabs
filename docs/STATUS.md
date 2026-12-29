@@ -1,14 +1,15 @@
 # Status
 
-_Last updated: 2026-12-29 (Regimen: plan and home design, waiting for a go-ahead). Update this file at the end of every session:
+_Last updated: 2026-12-29 (Regimen Phase 1 built, waiting for the owner to test it). Update this file at the end of every session:
 move finished work to "Done", record new decisions and open questions._
 
 ## Waiting on the owner: Regimen (2026-12-29)
 
-The owner asked for a makeover, then sent a full brief for "Regimen": bone paper by day, rooftop at
-3am by night, built around a Routine, Lock In and Debrief. Brief, plan and open questions are in
-`docs/REGIMEN.md`. **They asked for a stop after the plan and after each phase**, so write no app
-code before their go-ahead, and check there whether they agreed to stay on Expo (the brief says Next.js).
+The owner asked for a makeover and sent a full brief for "Regimen": bone paper by day, a rooftop at
+3am by night, built around a Routine, Lock In and Debrief. **Phase 1 is live as a preview at
+`<website>/regimen`** (nothing links to it, no SQL, saved only on the phone, no account needed). The live app is
+unchanged. **Don't start Phase 2 before their go-ahead.** Everything about it is in `docs/REGIMEN.md`,
+with the questions to settle first (photos between users, ages in crews, what happens to today's features).
 
 ## Done (newest first)
 
@@ -17,8 +18,7 @@ where it says "no SQL". The owner has to run each file by hand (README →
 "One-time setup").
 
 **Every habit pays a set 20 XP** (`20261229000000_set_xp.sql`, README step 19; owner asked 2026-12-29)
-- **The owner has to run the SQL** (step 19). Until then new habits pay 20, and habits
-  people had marked easy or hard still pay 10 or 35.
+- **SQL run by the owner** (step 19; checked 2026-12-29: `xp_for`, which the file drops, is gone from the live project).
 - A daily user pointed out that picking easy / medium / hard let people cheat. Nobody
   picks now, and `habits.difficulty` is a leftover column nothing reads.
 - **Only the first 6 habits checked off in a day pay XP** (owner picked 6 over 10 or no

@@ -77,6 +77,10 @@ const log = (...a) => console.log(...a);
   // Welcome pop-up
   log('welcome pop-up:', await has('Welcome to Phantom Labs'), await has('Show me around'), await has('I’ll explore on my own'));
   await shot('t1-welcome');
+  // The Regimen preview has nothing of the live app on top of it.
+  await p.goto(p.url().replace(/^(https?:\/\/[^/]+).*/, '$1/regimen')); await p.waitForTimeout(2500);
+  log('no pop-up over the Regimen preview:', (await p.getByText('Welcome to Phantom Labs').filter({ visible: true }).count()) === 0, (await p.getByRole('button', { name: 'Join' }).count()) === 1);
+  await p.goto(p.url().replace('/regimen', '/')); await p.waitForTimeout(2500);
   await p.getByText('Show me around', { exact: true }).click(); await p.waitForTimeout(1200);
 
   const expected = [['Track: your daily habits', '/'], ['My Plan: built from your check-in', '/plan'], ['Ranks: climb the ladder', '/ranks'],
